@@ -162,7 +162,7 @@ The admin issues a `recovery` invite for the user → flow 4.1 binds a new devic
 |---|---|---|
 | Database leak | only public keys and SHA-256 hashes of tokens/invites | none |
 | Traffic interception | HTTPS only: TLS at the operator's proxy; the app sends HSTS itself and refuses a non-HTTPS `PUBLIC_ORIGIN` (except localhost) ([ADR-0010](adr/0010-tls-at-operator-proxy.md)) | a misconfigured proxy (e.g. plain HTTP exposed) — mitigated by HSTS and the startup check |
-| XSS | **prevent:** CSP `default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'`, no `dangerouslySetInnerHTML`, user content (names) rendered as text only; an e2e test asserts the headers. **Contain:** key is non-extractable; new device enrollment and recovery-key changes are notified to all devices and audited with one-tap revoke | while a script runs it can act as the user and try to persist via an attacker device or recovery key — visible and revocable, but real. Likelihood is low (no rich user content) |
+| XSS | **prevent:** CSP `default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types edgepong` (one named policy that only admits the service-worker URL; no `default` policy), no `dangerouslySetInnerHTML`, user content (names) rendered as text only; an e2e test asserts the headers. **Contain:** key is non-extractable; new device enrollment and recovery-key changes are notified to all devices and audited with one-tap revoke | while a script runs it can act as the user and try to persist via an attacker device or recovery key — visible and revocable, but real. Likelihood is low (no rich user content) |
 | Invite code brute force | 60 bits of entropy, per-IP and global rate limits, short TTL | negligible |
 | Group invite leaked | `max_uses`, TTL ≤ 3 days, revocation, usage list in the admin UI (revoke the accounts it created) | strangers may join until the admin notices |
 | Signature replay | single-use nonce with 60 s TTL, `origin` (checked against `PUBLIC_ORIGIN`, never request headers) and `purpose` in the message | none |
@@ -171,6 +171,10 @@ The admin issues a `recovery` invite for the user → flow 4.1 binds a new devic
 | Browser storage cleared | `navigator.storage.persist()`, prompt to install the PWA, recovery file | Safari outside a PWA may wipe data after 7 days of inactivity |
 
 ## 7. API (summary)
+
+All REST endpoints live under the `/api` prefix (`/api/auth/challenge`, …); paths below and in the
+flows above omit it. Outside `/api` the server serves the SPA, so client routes such as `/admin/invites`
+never collide with the API; `/healthz`, `/readyz` and `/ws` stay at the root.
 
 | Method | Path | Access |
 |---|---|---|

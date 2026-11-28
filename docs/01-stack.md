@@ -117,7 +117,7 @@ Pub/sub is in-memory behind an `EventBus` port; a Redis adapter only if multiple
 | WebSocket | `@nestjs/platform-ws` (`ws`) | own typed protocol |
 | ORM/migrations | Drizzle ORM + drizzle-kit, `better-sqlite3` | migrations on startup |
 | Logging | `nestjs-pino` | JSON logs |
-| Rate limiting | `@nestjs/throttler` | for `/auth/*` and invites |
+| Rate limiting | `@nestjs/throttler` | for `/api/auth/*` and invites |
 | Crypto (server) | `node:crypto` (Ed25519, ECDSA P-256, SHA-256) | no third-party libraries |
 | Client | React + Vite | |
 | Routing | React Router (SPA mode) | |

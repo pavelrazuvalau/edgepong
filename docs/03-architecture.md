@@ -159,6 +159,10 @@ without touching them.
 
 ### 3.3 Request authorization
 
+HTTP layout: REST under `/api/*`; `/healthz`, `/readyz`, `/ws` at the root; everything else serves the
+SPA (`index.html` fallback) or `display.html`.
+
+
 `identity` provides `SessionGuard` and `@Actor()` → `ActorContext { userId, deviceId, isAdmin }`.
 League permissions are checked by `leagues` via `LeaguePolicy` (`can(actor, 'match.correct', leagueId)`),
 exposed to other modules through `LeagueAccessPort`. The scoreboard gets a `DisplayContext` from a display

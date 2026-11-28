@@ -14,10 +14,12 @@ One JSON object per line on stdout (`nestjs-pino`); Docker handles rotation
 | `app.version`, `app.commit` | `0.2.0`, `d8f0cba` | which build produced the line |
 | `module`, `op` | `matches`, `append-score-events` | where: module and use case (command/query name) |
 | `msg` | `score event rejected` | short, stable, human-readable |
-| `reqId` | `r_01J…` | one HTTP request or one WS message |
-| `connId` | `c_01J…` | one WS connection (spans many messages) |
+| `reqId` | `r_<uuid>` | one HTTP request or one WS message |
+| `connId` | `c_<uuid>` | one WS connection (spans many messages) |
 | `clientId` | `d_7f3a…` | pseudonymous device ID (the device UUID, never a name) |
-| `traceId` | `t_01J…` | the client action that started it all (sent by the client, see §3) |
+| `traceId` | `t_<uuid>` | the client action that started it all (sent by the client, see §3) |
+
+ID format: a type prefix + a UUID (the server generates UUIDv7; the client may send any UUID version).
 | domain IDs | `leagueId`, `matchId`, `tournamentId`, `seq`, `epoch` | the business object involved |
 | `durationMs` | `12` | on completion lines |
 | `err.code`, `err.message`, `err.cause`, `err.stack` | `LEASE_REVOKED`, … | errors only (§2) |
@@ -48,7 +50,7 @@ Rules:
 
 - Web and APK generate a `traceId` per user action and send it as the `X-Trace-Id` header / WS envelope field.
 - Uncaught errors, failed requests and offline-queue conflicts are buffered on the device and sent to
-  `POST /client-errors` (rate-limited, max 50 per device per hour, size-limited) with: `traceId`, app version,
+  `POST /api/client-errors` (rate-limited, max 50 per device per hour, size-limited) with: `traceId`, app version,
   platform (web/android, browser/WebView version), route, error code/message/stack, and the last
   10 breadcrumbs (route changes, WS state, outbox size).
 - The server logs them at `warn` with `source: client`, so a user's report ("the score didn't show") can be
@@ -57,7 +59,7 @@ Rules:
 ## 4. Redaction — never in logs
 
 Invite codes, session tokens, display tokens, share-link tokens, nonces, signatures, public or private
-keys, recovery files, passphrases, raw request bodies of `/auth/*`, IP addresses beyond the rate-limit
+keys, recovery files, passphrases, raw request bodies of `/api/auth/*`, IP addresses beyond the rate-limit
 key (stored hashed). Display names are not logged — use IDs. A pino `redact` list plus a unit test that
 feeds known secrets through the logger and asserts they never appear enforces this.
 
