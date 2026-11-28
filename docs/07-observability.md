@@ -1,0 +1,78 @@
+# 07. Observability
+
+Goal (PRD OP-6…OP-9): someone who has **only the logs** — a self-hoster, or a maintainer reading a bug
+report — can tell what failed, where, and why, without access to the running code or the server.
+
+## 1. Log format
+
+One JSON object per line on stdout (`nestjs-pino`); Docker handles rotation
+(`json-file`, `max-size: 10m`, `max-file: 5` in `compose.yml`). Every line carries:
+
+| Field | Example | Purpose |
+|---|---|---|
+| `time`, `level` | `2026-11-28T12:00:00.123Z`, `info` | |
+| `app.version`, `app.commit` | `0.2.0`, `d8f0cba` | which build produced the line |
+| `module`, `op` | `matches`, `append-score-events` | where: module and use case (command/query name) |
+| `msg` | `score event rejected` | short, stable, human-readable |
+| `reqId` | `r_01J…` | one HTTP request or one WS message |
+| `connId` | `c_01J…` | one WS connection (spans many messages) |
+| `clientId` | `d_7f3a…` | pseudonymous device ID (the device UUID, never a name) |
+| `traceId` | `t_01J…` | the client action that started it all (sent by the client, see §3) |
+| domain IDs | `leagueId`, `matchId`, `tournamentId`, `seq`, `epoch` | the business object involved |
+| `durationMs` | `12` | on completion lines |
+| `err.code`, `err.message`, `err.cause`, `err.stack` | `LEASE_REVOKED`, … | errors only (§2) |
+
+Correlation IDs are kept in an async context (`AsyncLocalStorage`), so code never passes them by hand
+and every line inside a request/WS message gets them automatically.
+
+## 2. What is logged, at which level
+
+| Level | When | Examples |
+|---|---|---|
+| `error` | the system failed to do what it should; needs attention | unhandled exception, DB error, backup failed, migration failed |
+| `warn` | a rejected or suspicious action, or degraded state | `SEQ_GAP`, `LEASE_REVOKED`, invite brute-force rate limit hit, disk < 10%, WS heartbeat lost |
+| `info` | lifecycle and business state changes | startup (version, config summary), migration applied, match started/finished/corrected, device registered/revoked, tournament stage advanced, backup done |
+| `debug` | detail for troubleshooting, off by default (`LOG_LEVEL=debug`) | every WS message type, every HTTP request, fold results |
+
+Rules:
+
+- Every error/warn line has an **error code from the catalog** (`packages/contracts/errors`) — the same
+  code the client receives — and the **cause chain** (`err.cause`), so a log line maps to one known situation.
+- A **domain rejection** (e.g. invalid event) is `warn` with the reason and the IDs needed to replay it
+  (`matchId`, `seq`, event type) — enough to reproduce with the fold and the test vectors.
+- **Startup** logs version, commit, Node version, enabled features and a redacted config summary.
+- One line per **completed** request/WS message at `debug` (method/type, status/result, `durationMs`);
+  slow ones (> 500 ms) at `warn`.
+
+## 3. Client errors (OP-7)
+
+- Web and APK generate a `traceId` per user action and send it as the `X-Trace-Id` header / WS envelope field.
+- Uncaught errors, failed requests and offline-queue conflicts are buffered on the device and sent to
+  `POST /client-errors` (rate-limited, max 50 per device per hour, size-limited) with: `traceId`, app version,
+  platform (web/android, browser/WebView version), route, error code/message/stack, and the last
+  10 breadcrumbs (route changes, WS state, outbox size).
+- The server logs them at `warn` with `source: client`, so a user's report ("the score didn't show") can be
+  followed from the phone to the server by `traceId`.
+
+## 4. Redaction — never in logs
+
+Invite codes, session tokens, display tokens, share-link tokens, nonces, signatures, public or private
+keys, recovery files, passphrases, raw request bodies of `/auth/*`, IP addresses beyond the rate-limit
+key (stored hashed). Display names are not logged — use IDs. A pino `redact` list plus a unit test that
+feeds known secrets through the logger and asserts they never appear enforces this.
+
+## 5. Health, metrics, diagnostics
+
+- `/healthz` — process is alive. `/readyz` — DB writable, migrations at the expected version, disk space
+  above threshold, last backup younger than 26 h.
+- `/metrics` (OP-9, off by default, `METRICS_ENABLED=true`) — Prometheus format: requests and errors by
+  code, WS connections, outbox lag, backup age.
+- `edgepong diag` (OP-8) — writes a redacted bundle: version/commit, config without secrets, migration
+  state, table row counts, `/readyz` result, the last 500 `warn`/`error` log lines. Safe to attach to a
+  public bug report.
+
+## 6. Audit log vs. technical logs
+
+`audit_events` (DB, `audit` module) answers *who did what* (device revoked, result corrected) and is shown
+in the app. Technical logs (stdout) answer *what went wrong and where*. Security-relevant events go to both;
+the technical log line carries the IDs only.

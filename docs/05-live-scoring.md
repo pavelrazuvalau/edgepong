@@ -1,0 +1,178 @@
+# 05. Live scoring: scorer, scoreboard, offline
+
+## 1. Scoring rules (`packages/domain/scoring`)
+
+```ts
+interface MatchRules {
+  gamesToWin: 1 | 2 | 3 | 4;        // Bo1 / Bo3 / Bo5 / Bo7
+  pointsPerGame: 11 | 21;
+  winBy: 2;
+  servesPerTurn: 2 | 5;             // 11 → 2, 21 → 5
+  deuceServesPerTurn: 1;            // at 10:10 (20:20) serve alternates every point
+  swapEndsInDecider: boolean;       // change ends at 5 points in the deciding game
+}
+```
+
+Match state is a **pure fold over events**: `state = events.reduce(applyEvent, initial(rules))`.
+The same function runs on the scorer (instant feedback, offline) and on the server (authoritative check).
+
+| Event | Payload | Note |
+|---|---|---|
+| `match.started` | `firstServer: 'A' \| 'B'`, `sides` | |
+| `point.won` | `side: 'A' \| 'B'`, `reason?: PointReason` | end of game/match is computed, not sent; `reason` defaults to `rally` |
+| `let.called` | `reason?: 'net-serve' \| 'disturbance' \| 'other'` | rally replayed: no score or serve change, logged only |
+| `timeout.taken` | `side` | 1 per player per match (ITTF); a second one is rejected |
+| `card.issued` | `side`, `card: 'yellow' \| 'yellow-red' \| 'red'`, `note?` | see §1.1 for penalty points |
+| `expedite.started` | — | expedite system from now to the end of the match (§1.1) |
+| `server.corrected` | `server: 'A' \| 'B'` | fixes a wrong serving order; score stays as played (ITTF) |
+| `sides.swapped` | — | manual change of ends (if not playing by the rule) |
+| `event.undone` | — | undoes the last undoable event (point, let, timeout, card, …), including across a game boundary |
+| `match.abandoned` | `reason: 'retired' \| 'walkover' \| 'disqualified' \| 'other'`, `winner?` | not Elo-rated; tournament points per TR-10 |
+| `result.corrected` | `games: [a, b][]`, `winner`, `reason` | organizer correction after the match; overrides the folded result, kept in the log for audit |
+
+`PointReason`: `rally` · `service-fault` · `obstruction` · `double-bounce` · `volley` · `penalty` ·
+`expedite-13-returns` · `other`. Reasons do not change the score logic; they make the log readable and
+feed future statistics.
+
+Derived (computed) facts: current server, game score, games won, `gamePoint` / `matchPoint`,
+timeouts and cards per player, expedite mode, `isFinished`, winner. Test vectors:
+`packages/domain/src/scoring/__vectors__/*.json` (event sequence → expected state) — the main
+guarantee of correctness.
+
+### 1.1 Referee rules applied by the fold (ITTF baseline)
+
+- **Cards.** First offence: `yellow` (warning, no points). Next offence: `yellow-red` — the fold
+  awards the penalty itself: 1 point to the opponent the first time, 2 points every further time. The
+  penalty points are **derived** from the stored `card.issued` (counted with reason `penalty`), not stored
+  as separate events — so undoing the card also removes its penalty. `red` = disqualification: the organizer ends the match
+  with `match.abandoned {reason: 'disqualified'}`.
+- **Timeouts.** One per player per match; the scorer shows a 1-minute countdown; no score change.
+- **Expedite.** Started by the scorer (the scorer suggests it when a game is unfinished after 10 minutes,
+  unless both players have at least 9 points). From then on the serve alternates every point; the scorer shows a
+  return counter, and 13 successful returns by the receiver give the receiver the point
+  (`reason: 'expedite-13-returns'`). It stays on until the end of the match.
+- **Wrong server.** `server.corrected` sets the correct server from the next point; points already played stand.
+
+**Scorer UI:** the main screen keeps only big `+1` buttons and undo (casual play). Referee actions —
+let, point reason, timeout, cards, expedite, server correction — sit in a "Referee" panel, so a casual
+match never needs them and an officiated match logs everything. The scoreboard shows timeouts,
+cards and expedite status; the match history lists every logged event.
+
+## 2. Scorer lease — one scorer per match
+
+- Creating the match and acquiring the first lease need the server (one round-trip); any league member
+  may take the first lease. After that the scorer works fully offline.
+- A scorer acquires a lease: `match.lease.acquire` → `{leaseId, epoch}`.
+- Events are accepted only with the current `leaseId` and `epoch`.
+- Takeover ("Keep score here") is allowed for match participants and organizers: `epoch + 1`;
+  the old scorer receives `lease.revoked` and switches to view mode.
+- A lease never expires on a timer (an offline scorer must be able to flush its events later),
+  but it can be taken over.
+
+## 3. Offline queue (outbox)
+
+```
+"+1" tapped
+  → event {eventId: uuidv7, matchId, leaseId, epoch, seq: lastLocalSeq+1, type, payload, clientTs}
+  → applyEvent locally (UI updates instantly)
+  → written to the IndexedDB outbox (before sending)
+  → sent if the WS is connected
+```
+
+The server handles an event as follows:
+
+| Condition | Response |
+|---|---|
+| `eventId` already accepted | `ack` (idempotency — retries are safe) |
+| `seq == lastSeq + 1`, lease current, event valid under the rules | persist, `ack {seq}`, broadcast to subscribers |
+| `seq > lastSeq + 1` (gap) | `nack {code: SEQ_GAP, lastSeq}` → the client resends from `lastSeq + 1` |
+| lease outdated | `nack {code: LEASE_REVOKED}` → the queue is frozen, never silently dropped (see below) |
+| event invalid (match finished, etc.) | `nack {code: INVALID_EVENT}` → the client resyncs state from the server |
+
+When the connection returns, the outbox is sent as a batch in `seq` order; entries are deleted after `ack`.
+Scorer indicator: "● online" / "◐ 3 events pending" / "○ offline".
+
+**Takeover conflict.** If the lease was taken over while this scorer still had unsent events, it shows
+both states ("your score 9:7 — server 8:7"). The person explicitly chooses: **discard** the local events,
+or **hand them over** — they are sent as a `match.suggestion`, stored in `match_suggestions` and
+delivered to the current scorer as `match.suggestion.received` (also included in the match `snapshot`
+as `pendingSuggestions`, so an offline scorer sees it after reconnecting). The current scorer applies
+them (as new events under the current lease) or dismisses them. If the match has already finished, the
+suggestion goes to the league organizers as a correction hint. Every choice is recorded in the audit log.
+
+## 4. WebSocket protocol (`packages/contracts/src/realtime`)
+
+Envelope: `{ v: 1, type: string, id?: string, traceId?: string, ... }`; `id` correlates requests and
+responses; `traceId` links the message to the client action in logs ([07-observability.md](07-observability.md)).
+
+**Client → server**
+
+| type | Purpose |
+|---|---|
+| `auth` | `{session}` or `{displayToken}` — the first message after connecting |
+| `subscribe` / `unsubscribe` | `{channel}` |
+| `match.lease.acquire` | `{matchId, takeover?: boolean}` |
+| `match.events.append` | `{matchId, events: ScoreEvent[]}` |
+| `match.suggestion` | `{matchId, events: ScoreEvent[]}` — handover after a takeover conflict |
+| `ping` | heartbeat every 20 s |
+
+**Server → client**
+
+| type | Purpose |
+|---|---|
+| `auth.ok` / `auth.error` | |
+| `snapshot` | full channel state on subscribe and after reconnect |
+| `match.event` | a newly accepted event + `seq` |
+| `match.ack` / `match.nack` | response to `append` |
+| `lease.granted` / `lease.revoked` | |
+| `match.suggestion.received` | handed-over events for the current scorer |
+| `match.voided` | the tournament voided this match; the scorer stops |
+| `league.live` | the league's list of ongoing matches changed |
+| `table.current` | a different match started on the table (scoreboard switches) |
+| `pong` | |
+
+**Channels**
+
+| Channel | Who may subscribe | Contents |
+|---|---|---|
+| `match:{id}` | league members, display token of the league/table/tournament | match events and snapshots |
+| `table:{id}` | display token of the table/league | the table's current match |
+| `league:{id}:live` | league members, league display token | list of ongoing matches |
+| `tournament:{id}` | league members, tournament display token | group and bracket updates |
+| `user:{id}` | the user only | new inbox notifications (NT-1); the inbox itself is stored and fetched over REST |
+
+Reconnect: exponential backoff (0.5 → 10 s, with jitter); after `auth.ok` all channels are re-subscribed;
+the server replies with a `snapshot`, so missed events are not needed.
+
+## 5. Live match data flow
+
+```mermaid
+sequenceDiagram
+  participant P as Scorer
+  participant S as Server (matches)
+  participant B as EventBus
+  participant D as Scoreboard
+  participant R as rating / tournaments
+  D->>S: subscribe table:7
+  S-->>D: snapshot
+  P->>P: +1 A → applyEvent, outbox
+  P->>S: match.events.append [seq 42]
+  S->>S: lease ✓, seq ✓, applyEvent ✓ → INSERT match_events
+  S-->>P: match.ack {seq 42}
+  S->>D: match.event {seq 42}
+  Note over S: … last point of the match
+  S->>B: MatchFinished (after commit)
+  B->>R: Elo recompute, bracket advance
+  R->>D: tournament:{id} update
+```
+
+## 6. Scoreboard
+
+- A separate `display.html` entry: a minimal WS client + `widgets/scoreboard`, no router, forms or
+  crypto — loads fast on weak Smart TVs.
+- URL: `/display/table/{tableId}#t={displayToken}` or `/display/match/{id}#t=…`. The token sits in the
+  URL fragment, which browsers never send to the server, so it stays out of proxy and app logs; the page
+  sends it in the first WS message (`auth {displayToken}`). The token can be re-shown and revoked.
+- "Full screen" button, Wake Lock to keep the screen on, high-contrast dark theme,
+  font size scales with window width (`clamp()`).
+- If the connection drops, a "no connection" badge appears and the last known score stays on screen.

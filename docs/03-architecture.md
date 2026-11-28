@@ -1,0 +1,295 @@
+# 03. Architecture
+
+## 1. Principles
+
+1. **Modular monolith.** One process, one deployment, but the code is split into modules along
+   bounded contexts. A module could be extracted into a service without rewriting the rest (not a goal).
+2. **Hexagonal architecture inside each module:** `domain` ← `application` ← `infrastructure` / `interface`.
+   Dependencies point inward only.
+3. **Modules talk only through their public API** (`index.ts`: facade + event types) or through
+   domain events. Other modules' tables, repositories and internal files are off limits.
+4. **Pure shared domain.** Scoring rules, Elo and tournament algorithms live in `packages/domain` with
+   no dependencies: they run on the server (authoritative) and on the client (offline scorer).
+5. **Contract first.** All DTOs, WS messages and error codes are Zod schemas in `packages/contracts`.
+6. **Extension points are strategy registries**, not `switch` statements on types (see §6).
+7. **Small files:** one command/query per file; size limits are warnings (see 06-engineering-rules §1).
+
+## 2. Monorepo
+
+```
+edgepong/
+├─ apps/
+│  ├─ server/                 NestJS app (HTTP + WS + serving the SPA)
+│  └─ web/                    React + Vite (PWA), Capacitor (android/, later ios/)
+├─ packages/
+│  ├─ domain/                 pure TS: scoring, rating, tournament, shared
+│  ├─ contracts/              Zod schemas: REST DTOs, WS protocol, error codes
+│  ├─ auth-protocol/          canonical payloads for signatures, base64url, protocol versions
+│  └─ config/                 shared tsconfig, eslint, depcruise presets
+├─ infra/
+│  ├─ docker/Dockerfile       multi-stage: build web + server → one image
+│  ├─ compose.yml             app only (behind the operator's proxy)
+│  ├─ nginx.conf.example      TLS, HTTP → HTTPS, WebSocket upgrade
+│  ├─ compose.caddy.yml       optional profile: Caddy with automatic HTTPS
+│  ├─ Caddyfile
+│  └─ dev/                    mkcert setup for LAN testing, Caddy `tls internal` for e2e
+├─ docs/
+├─ pnpm-workspace.yaml · turbo.json · .nvmrc · CLAUDE.md
+```
+
+Package dependency graph (arrow = "may import"):
+
+```mermaid
+graph LR
+  web[apps/web] --> contracts
+  web --> domain
+  web --> authp[auth-protocol]
+  server[apps/server] --> contracts
+  server --> domain
+  server --> authp
+  contracts --> zod((zod))
+  authp --> contracts
+```
+
+`packages/domain` depends on nothing, not even `zod`.
+
+## 3. Server (`apps/server`)
+
+```
+apps/server/src/
+├─ main.ts                        bootstrap (Fastify adapter, WsAdapter, pino)
+├─ app.module.ts                  composition root: module imports only
+├─ platform/                      infrastructure with no business logic
+│  ├─ config/                     Zod validation of env
+│  ├─ database/                   Drizzle client, migrations, UnitOfWork, ids (UUIDv7)
+│  ├─ events/                     EventBus (port) + InMemoryEventBus
+│  ├─ realtime/                   WS gateway, ChannelRegistry, protocol, heartbeat
+│  ├─ http/                       ZodValidationPipe, AppExceptionFilter → error codes
+│  ├─ backup/                     daily SQLite backup, rotation
+│  ├─ observability/              logger, correlation context, redaction, client error intake, metrics
+│  ├─ health/                     /healthz, /readyz
+│  └─ static/                     serving the built SPA and display.html
+├─ modules/
+│  ├─ identity/                   accounts, devices, invites, sessions, challenges, recovery
+│  ├─ leagues/                    leagues, members and roles, invitations, access policies, tables, display tokens
+│  ├─ matches/                    match aggregate, event log, scorer lease, live
+│  ├─ rating/                     Elo projection, recomputation, leaderboard
+│  ├─ tournaments/                tournaments, registrations, stages, formats, standings
+│  ├─ notifications/              per-user inbox: subscribes to other modules' events, stores, pushes via `user:{id}`
+│  └─ audit/                      security and correction event log
+└─ cli/                           `admin:invite`, `backup:now`, `rating:recompute`
+```
+
+### 3.1 Module layout (using `matches` as the example)
+
+```
+modules/matches/
+├─ domain/                        ❗ no Nest, no Drizzle
+│  ├─ match.aggregate.ts          invariants, applies events via @edgepong/domain/scoring
+│  ├─ scorer-lease.ts
+│  ├─ match.events.ts             MatchStarted, MatchFinished, MatchCorrected, MatchDeleted,
+│  │                              ResultRecorded, ResultDisputed, SuggestionSent (published)
+│  └─ match.repository.ts         port (interface)
+├─ application/
+│  ├─ commands/
+│  │  ├─ create-match.command.ts
+│  │  ├─ append-score-events.command.ts
+│  │  ├─ record-result.command.ts
+│  │  ├─ correct-result.command.ts
+│  │  └─ acquire-scorer-lease.command.ts
+│  ├─ queries/
+│  │  ├─ get-match-state.query.ts
+│  │  └─ list-matches.query.ts
+│  └─ ports/                      what the module needs from outside (LeagueAccessPort, Clock)
+├─ infrastructure/
+│  ├─ matches.schema.ts           the module's Drizzle tables (`match_` prefix)
+│  ├─ drizzle-match.repository.ts
+│  └─ match.mapper.ts
+├─ interface/
+│  ├─ matches.controller.ts       REST, DTOs from contracts
+│  └─ matches.ws-handlers.ts      handlers for `match.*` WS messages
+├─ matches.module.ts
+└─ index.ts                       public API: MatchesFacade, event types
+```
+
+Rule: controllers and WS handlers are thin — parse → call the command → map the response.
+Business decisions live only in `domain/` and `application/`.
+
+### 3.2 Module interactions
+
+```mermaid
+graph TD
+  identity -->|ActorContext| leagues
+  leagues -->|LeagueAccessPort / members| matches
+  leagues -->|LeagueAccessPort / members| tournaments
+  matches -. MatchFinished / MatchCorrected / MatchDeleted .-> rating
+  matches -. MatchFinished / MatchCorrected / MatchDeleted .-> tournaments
+  tournaments -->|MatchesFacade.createMatch / correctResult / voidMatch| matches
+  identity -->|LeaguesFacade.grantMemberships| leagues
+  identity -. DeviceRegistered / DeviceRevoked .-> audit
+  matches -. MatchCorrected .-> audit
+  identity -. DeviceRegistered / RecoveryKeyChanged .-> notifications
+  leagues -. InvitationSent / JoinRequested .-> notifications
+  matches -. ResultRecorded / ResultDisputed / SuggestionSent .-> notifications
+```
+
+`notifications` only consumes events and never calls other modules, so it can grow (Web Push in v1.x)
+without touching them.
+
+- Solid arrows are synchronous facade calls (through a port declared by the consuming module).
+- Dashed arrows are domain events via `EventBus`; they are published **after the transaction commits**,
+  and handlers are idempotent. A failed handler is logged and repaired by a recompute command
+  (`rating:recompute`). If ever needed, a transactional outbox can be introduced without changing modules.
+- Cycles between modules are forbidden (depcruise). `tournaments → matches` is synchronous,
+  `matches → tournaments` is event-only — so there is no cycle.
+- **Shared transactions.** A synchronous facade call joins the caller's ambient transaction
+  (`platform/database` `UnitOfWork`). Example: registering with an invite that grants league memberships
+  creates the user, the device, consumes the invite (identity tables) and calls
+  `LeaguesFacade.grantMemberships` (leagues tables) in one SQLite transaction. Each module still writes
+  only its own tables; events are still published after commit.
+- **Tournaments are a projection.** Tournament state (standings, bracket) is recomputed from match results
+  by the `TournamentFormat` functions. A match created by a tournament carries `tournamentId` and is
+  **managed by the tournament**: `matches` rejects direct corrections/deletions of it
+  (`MATCH_MANAGED_BY_TOURNAMENT`). The organizer corrects it through `tournaments`, which first simulates
+  the change with the format functions; if it changes who qualifies/advances while dependent matches have
+  started, the command fails with `CORRECTION_AFFECTS_BRACKET` and the fixtures to void, and succeeds only
+  when repeated with explicit confirmation. Then `tournaments` calls `MatchesFacade.correctResult` and
+  `MatchesFacade.voidMatch` (status `voided`: kept in history, not rated, its scorer lease is revoked).
+  All calls go `tournaments → matches`, so there is no cycle.
+
+### 3.3 Request authorization
+
+`identity` provides `SessionGuard` and `@Actor()` → `ActorContext { userId, deviceId, isAdmin }`.
+League permissions are checked by `leagues` via `LeaguePolicy` (`can(actor, 'match.correct', leagueId)`),
+exposed to other modules through `LeagueAccessPort`. The scoreboard gets a `DisplayContext` from a display
+token (read-only, scoped to the given league/table/tournament).
+
+League visibility is part of the policy: an open league is readable in the catalog by any signed-in
+user; a private league is invisible to non-members (requests for it answer `404`, not `403`).
+
+## 4. Data
+
+Each module owns its tables; repositories never JOIN across modules (UI composition goes through
+facades/queries). IDs are UUIDv7 (time-sortable, generated by the app).
+
+| Module | Tables |
+|---|---|
+| identity | `identity_users` (incl. `is_admin`), `identity_devices`, `identity_invites`, `identity_sessions`, `identity_challenges`, `identity_recovery_keys`, `identity_instance_settings` (e.g. who may create leagues) |
+| leagues | `leagues` (incl. `visibility`, `join_mode`), `league_members`, `league_invitations`, `league_join_requests`, `league_share_links`, `league_tables`, `league_display_tokens` |
+| matches | `matches` (status incl. `voided`, `disputed` flag), `match_events`, `match_scorer_leases`, `match_suggestions` |
+| rating | `rating_entries` (per match×player: before/after/Δ/K), `rating_standings` (current rating) |
+| tournaments | `tournaments`, `tournament_entries`, `tournament_stages`, `tournament_groups`, `tournament_fixtures` |
+| notifications | `notifications` (recipient, type, payload IDs, read_at) |
+| audit | `audit_events` |
+
+`match_events` is the source of truth for a live match; `matches` stores the denormalized final state
+(game scores, winner) for fast queries. A match entered after the fact has no events — only the result.
+Correcting a live match appends a `result.corrected` event (the log stays the only truth and the audit
+shows what changed); correcting an after-the-fact match updates its result and writes an audit entry.
+`identity_invites` carries `max_uses`, `use_count` and the league grants of the invite.
+Display tokens are stored in plain form on purpose so organizers can copy a table link again; they grant
+read-only access to public scoreboard data and can be revoked.
+
+## 5. Client (`apps/web`) — Feature-Sliced Design
+
+```
+apps/web/
+├─ index.html                     main app
+├─ display.html                   lightweight scoreboard entry (no heavy dependencies)
+├─ android/                       Capacitor
+└─ src/
+   ├─ app/                        providers (Query, Router, i18n), auth bootstrap, routes, styles
+   ├─ pages/                      league-home, league-catalog, leaderboard, match-scorer, match-view,
+   │                              tournament, notifications, settings-profile, settings-devices,
+   │                              join, recover, admin-invites, admin-users
+   ├─ widgets/                    scoreboard, referee-panel, bracket-view, group-table,
+   │                              leaderboard-table, device-list, notification-list
+   ├─ features/                   score-point, undo-event, referee-actions, start-match, record-result,
+   │                              take-over-scorer, resolve-scorer-conflict, dispute-result,
+   │                              invite-to-league, join-league, create-invite, revoke-device,
+   │                              export-recovery, import-recovery, seed-tournament
+   ├─ entities/                   match, member, league, tournament, device, notification: model + api + ui
+   ├─ display/                    scoreboard entry: minimal WS client + widgets/scoreboard
+   └─ shared/
+      ├─ api/                     HTTP client (types from contracts), WS client (reconnect, subscriptions)
+      ├─ crypto/                  keystore (IndexedDB), signer (WebCrypto), recovery-file
+      ├─ offline/                 outbox (IndexedDB), sync engine
+      ├─ observability/           traceId per action, breadcrumbs, client error reporter (07 §3)
+      ├─ servers/                 per-server-origin storage of keys/sessions/outbox (04 §4.0)
+      ├─ ui/                      design system (shadcn/ui)
+      ├─ i18n/ · config/ · lib/
+```
+
+FSD rules: a layer imports only lower layers (`app → pages → widgets → features → entities → shared`);
+slices of the same layer do not import each other; a slice is accessed only through its `index.ts`.
+Enforced by ESLint/depcruise.
+
+## 6. Extension points
+
+| Point | Interface | MVP implementations | Future |
+|---|---|---|---|
+| Scoring rules | `ScoringRuleset` (`packages/domain/scoring`) | ITTF-11, legacy-21 | custom |
+| Rating | `RatingCalculator` | `elo` | `glicko2`, `trueskill`, seasons |
+| Tournament format | `TournamentFormat` | `round-robin-groups`, `single-elimination` | `double-elimination`, `swiss` |
+| Authenticator | `AuthenticatorVerifier` | `device-key:Ed25519`, `device-key:ES256` | `webauthn` |
+| Event bus | `EventBus` | in-memory | Redis |
+| Storage | repository ports | Drizzle + SQLite | Drizzle + PostgreSQL |
+
+```ts
+// packages/domain/src/tournament/format.ts — format plugin contract
+export interface TournamentFormat<Config, State> {
+  readonly id: string;
+  validateConfig(input: unknown): Result<Config, DomainError>;
+  initialize(entries: SeededEntry[], config: Config): State;
+  pendingFixtures(state: State): Fixture[];
+  applyResult(state: State, result: FixtureResult): State;
+  standings(state: State): Standing[];
+  isComplete(state: State): boolean;
+}
+```
+
+A new format = a new folder in `packages/domain/src/tournament/formats/` + registration in the registry.
+The tournaments module core does not change.
+
+## 7. Deployment
+
+TLS is terminated by the operator's reverse proxy; the app speaks plain HTTP/WS
+([ADR-0010](adr/0010-tls-at-operator-proxy.md)).
+
+```mermaid
+graph LR
+  user[Browser / APK / TV] -- HTTPS + WSS --> proxy[Operator's proxy :443<br/>nginx / Traefik / Caddy profile]
+  proxy -- HTTP/WS --> app[edgepong :3000<br/>NestJS + SPA]
+  app --- vol[(/data<br/>edgepong.db<br/>backups/)]
+```
+
+```yaml
+# infra/compose.yml (sketch)
+services:
+  app:
+    image: ghcr.io/pavelrazuvalau/edgepong:1
+    environment:
+      PUBLIC_ORIGIN: https://pong.example.com   # required; the only source of the public origin
+      TRUST_PROXY: 172.16.0.0/12                 # whose X-Forwarded-For is trusted
+    ports: ["127.0.0.1:3000:3000"]               # reachable only by the local proxy
+    volumes: ["./data:/data"]
+    restart: unless-stopped
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "5" } }
+```
+
+- **Own proxy (e.g. nginx + Let's Encrypt):** proxy `https://pong.example.com` to `127.0.0.1:3000`
+  with WebSocket upgrade headers — `infra/nginx.conf.example`.
+- **No proxy yet:** `docker compose -f compose.yml -f compose.caddy.yml up -d` adds **Caddy**, which
+  obtains and renews Let's Encrypt certificates, redirects HTTP → HTTPS and proxies WebSockets; its
+  whole config is `pong.example.com { reverse_proxy app:3000 }`.
+- The app itself sends CSP, HSTS (when `PUBLIC_ORIGIN` is HTTPS) and other security headers, and never
+  derives its origin from `Host` / `X-Forwarded-*`.
+- **Development:** `http://localhost` needs no certificate. Phones and the APK on the LAN use a
+  `mkcert` certificate (local CA installed once on the device). e2e runs behind Caddy `tls internal`.
+
+Upgrade: `docker compose pull && docker compose up -d` — migrations run on startup, preceded by an
+automatic database backup.
+
+## 8. Observability
+
+Logging, correlation, redaction, client error reporting and diagnostics: [07-observability.md](07-observability.md).

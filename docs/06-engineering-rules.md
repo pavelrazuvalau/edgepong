@@ -1,0 +1,111 @@
+# 06. Engineering rules
+
+These rules apply to humans and to AI generation alike. **Boundaries (§2) and types (§3) are hard
+rules — violations break CI. Size limits (§1) are signals — they warn, they never fail the build.**
+
+## 1. Size and shape of code (signals)
+
+Small, single-purpose files keep code reviewable and cheap for AI to read and edit correctly. But a
+size number is a proxy, not the goal: chasing it produces mechanical splits that are worse than one
+cohesive file. So size limits are **warnings**.
+
+| Signal | Warns above | Check |
+|---|---|---|
+| Lines per file (excluding blanks and comments) | 300 | ESLint `max-lines` (`warn`) |
+| Lines per function | 60 | ESLint `max-lines-per-function` (`warn`) |
+| Cyclomatic complexity | 12 | ESLint `complexity` (`warn`) |
+| Function parameters | 4 (otherwise an object) | ESLint `max-params` (`warn`) |
+| React component | one per file; > 150 lines | review |
+
+Not checked at all: tests, generated migrations, JSON test vectors, i18n dictionaries, docs.
+
+**How to act on a warning:**
+
+- When a change **creates or grows** a file past a warning, decide in the same change: split it
+  **by responsibility** (a second reason to change lives in the file), or keep it and say why in the
+  commit/PR description (e.g. "one state machine, splitting would scatter it").
+- Never split mechanically (`part1.ts`, `helpers2.ts`) just to silence the warning.
+- Warnings already present in a file you only touch in passing are not your task.
+- Reviews (human or `requesting-code-review`) look at new warnings in the diff and challenge them.
+
+**Hard shape rule:** one command or query per file (use cases never accumulate in a "service").
+
+## 2. Dependency boundaries (dependency-cruiser)
+
+Server:
+
+- `modules/*/domain/**` → only `@edgepong/domain` and the same `domain/`. **No** `@nestjs/*`, `drizzle-orm`.
+- `modules/*/application/**` → own `domain/`, own `ports/`, `@edgepong/domain`, `@edgepong/contracts` (types).
+- `modules/*/infrastructure/**` → `application/`, `domain/`, `platform/database`, `drizzle-orm`.
+- `modules/*/interface/**` → `application/`, `@edgepong/contracts`, `@nestjs/*`.
+- `modules/A/**` → `modules/B/**` **only** through `modules/B/index.ts`.
+- No cycles between modules.
+- `platform/**` does not import `modules/**`.
+
+Packages:
+
+- `packages/domain` — **no** dependencies (no runtime deps, no Node APIs, no DOM).
+- `packages/contracts` → `zod` only.
+- `packages/auth-protocol` → `contracts`; no Node- or DOM-specific APIs (encodings implemented by hand).
+
+Client (FSD): `app → pages → widgets → features → entities → shared`; a slice is imported only
+through its `index.ts`; slices of the same layer do not import each other.
+
+## 3. TypeScript
+
+- `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`.
+- `any` is forbidden (`@typescript-eslint/no-explicit-any: error`); at boundaries use `unknown` + Zod.
+- Domain errors use `Result<T, E>` (`packages/domain/src/shared/result.ts`), no exceptions.
+  The application layer turns a domain error into an `AppError` with a code from `contracts/errors`.
+- Branded IDs (`type MatchId = Brand<string, 'MatchId'>`).
+- Time only through a `Clock` port (testability); randomness through a `RandomSource` port.
+
+## 4. Naming
+
+| What | Pattern |
+|---|---|
+| Command | `verb-noun.command.ts` → `class CreateMatchCommand` / handler `CreateMatchHandler` |
+| Query | `get-…/list-….query.ts` |
+| Port | `*.port.ts` or `*.repository.ts` (interface) |
+| Adapter | `drizzle-*.repository.ts`, `in-memory-*.repository.ts` (tests) |
+| Tables | module prefix: `match_events`, `identity_devices` |
+| WS types | lowercase `domain.action`: `match.events.append` |
+| Error codes | `UPPER_SNAKE` in `contracts/errors`: `INVITE_EXPIRED`, `LEASE_REVOKED` |
+
+## 5. Testing
+
+| Level | Where | Tool | Requirement |
+|---|---|---|---|
+| Domain | `packages/domain` | Vitest + JSON test vectors | ≥ 90% coverage, all scoring rules and formats |
+| Application | `modules/*/application` | Vitest + in-memory repositories | every command: happy path + failures |
+| Infrastructure | repositories | Vitest + real SQLite in a temp file | |
+| API / WS | `apps/server/test` | Fastify inject + `ws` client | contracts checked against Zod schemas |
+| Client | `apps/web` | Vitest + Testing Library | features and widgets |
+| E2E | `e2e/` | Playwright | the key journeys J1–J8 (PRD §1.3) over HTTPS (Caddy `tls internal`); security headers (CSP, HSTS) are asserted |
+| Security | `platform/observability` | Vitest | known secrets fed through the logger never appear in output (07 §4) |
+
+New behavior is written test-first (red → green → refactor).
+
+## 6. CI (GitHub Actions)
+
+1. `pnpm install --frozen-lockfile`
+2. `turbo run lint typecheck test` (ESLint, `tsc --noEmit`, Vitest)
+3. `depcruise` — architecture boundary check
+4. `turbo run build` → Docker image (pushed only from `main` / tags)
+5. Android APK build (`cap sync android` + Gradle) — on tags
+6. Playwright e2e against the built image — on PRs to `main`
+
+## 7. Git and ADRs
+
+- Conventional Commits (`feat(matches): …`, `fix(identity): …`).
+- A decision that changes the architecture or stack is first written up as an ADR in `docs/adr/`.
+- A PR for one module must not touch another module's internals (other than its `index.ts`).
+
+## 8. New module template (for humans and AI)
+
+1. `modules/<name>/domain/` — aggregates, events, repository ports.
+2. `modules/<name>/application/{commands,queries,ports}/` — one use case per file.
+3. `modules/<name>/infrastructure/` — `<name>.schema.ts`, Drizzle repositories, mappers.
+4. `modules/<name>/interface/` — controller and WS handlers; DTOs only from `@edgepong/contracts`.
+5. `modules/<name>/<name>.module.ts` and `index.ts` (public facade + event types).
+6. Contracts in `packages/contracts/src/<name>/`; tests next to the code (`*.spec.ts`).
