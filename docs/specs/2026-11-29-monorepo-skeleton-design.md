@@ -1,6 +1,6 @@
 # Phase 2: Monorepo skeleton — design
 
-- **Status:** Draft — awaiting approval · 2026-11-29
+- **Status:** Approved · 2026-11-29
 - **Roadmap:** PRD §7, Phase 2 — "Monorepo skeleton: packages, linters, depcruise, CI, Docker, empty modules"
   → outcome "green CI, `docker compose up`".
 - **Requirements touched:** OP-1, OP-2, OP-4, OP-5, OP-6 (logger part), PL-1 (PWA shell), PL-3 (i18n
