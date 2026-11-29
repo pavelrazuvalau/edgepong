@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # EdgePong image: build everything with pnpm/turbo, ship only the server's prod deps + built output.
 # Layout mirrors the repo (the server resolves its web root and migrations relative to its own dist):
 #   /app/apps/server/{dist,drizzle,package.json,node_modules}   /app/apps/web/dist
