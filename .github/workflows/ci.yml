@@ -32,7 +32,8 @@ jobs:
           key: turbo-${{ runner.os }}-${{ github.sha }}
           restore-keys: turbo-${{ runner.os }}-
       - run: pnpm format:check
-      - run: pnpm turbo run lint typecheck
+      - run: pnpm lint
+      - run: pnpm turbo run typecheck
       - name: Test (shuffled, seed = run id)
         env:
           VITEST_SEED: ${{ github.run_id }}
@@ -172,5 +173,5 @@ jobs:
           TAGS: ${{ needs.build.outputs.tags }}
         run: |
           while IFS= read -r tag; do
-            [ -n "$tag" ] && docker push "$tag"
+            if [ -n "$tag" ]; then docker push "$tag"; fi
           done <<< "$TAGS"
