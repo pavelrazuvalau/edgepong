@@ -1,17 +1,28 @@
 import { existsSync } from 'node:fs';
 import { relative } from 'node:path';
 import fastifyStatic from '@fastify/static';
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { FastifyInstance } from 'fastify';
 import { LOG_EVENTS } from '../observability/log-events.js';
 import { cacheControlFor } from './cache-policy.js';
 
-type NotFoundHandler = (request: FastifyRequest, reply: FastifyReply) => unknown;
-
 export type FallbackTarget = 'api' | 'asset' | 'display' | 'index';
+
+/** Lowercased, percent-decoded, duplicate slashes collapsed: for the `/api` check only. */
+function normalizedPathname(url: string): string | undefined {
+  const raw = url.split('?', 1)[0] ?? '';
+  try {
+    return decodeURIComponent(raw)
+      .toLowerCase()
+      .replace(/\/{2,}/g, '/');
+  } catch {
+    return undefined; // invalid encoding: not an API call we can recognise
+  }
+}
 
 /** Decides what an unknown path gets, from the pathname only (query stripped), never route patterns. */
 export function classifyUnknownPath(method: string, url: string): FallbackTarget {
-  const pathname = url.split('?', 1)[0] ?? '';
+  const pathname = normalizedPathname(url);
+  if (pathname === undefined) return method === 'GET' || method === 'HEAD' ? 'index' : 'api';
   if (pathname === '/api' || pathname.startsWith('/api/')) return 'api';
   if (method !== 'GET' && method !== 'HEAD') return 'api';
   if (pathname.startsWith('/assets/')) return 'asset';
@@ -20,15 +31,14 @@ export function classifyUnknownPath(method: string, url: string): FallbackTarget
 }
 
 /**
- * Serves the built web client and the SPA/scoreboard fallback. Must run before `app.init()`:
- * Nest installs its own not-found handler (which raises NotFoundException into AppExceptionFilter)
- * during init, and Fastify allows only one, so ours wraps it: SPA paths are answered here and
- * everything else is delegated to Nest's handler unchanged. Skipped with a warning when the web
- * root does not exist (API-only runs and tests).
+ * Serves the built web client and the SPA/scoreboard fallback. Must run before `app.init()`.
+ * The fallback is an `onRequest` hook gated on `request.is404` (no route matched): SPA paths are
+ * answered here, `/api` and non-GET/HEAD requests fall through untouched to Nest's own not-found
+ * handler, which raises NotFoundException into AppExceptionFilter (JSON NOT_FOUND). Skipped with
+ * a warning when the web root does not exist (API-only runs and tests).
  */
 export async function registerStatic(
   fastify: FastifyInstance,
-  setNotFoundHandler: (wrap: (nest: NotFoundHandler) => NotFoundHandler) => void,
   webRoot: string,
   logger: { warn(fields: object, message: string): void },
 ): Promise<void> {
@@ -47,10 +57,11 @@ export async function registerStatic(
       void reply.header('Cache-Control', cacheControlFor(relative(webRoot, path)));
     },
   });
-  setNotFoundHandler((nest) => (request, reply) => {
+  fastify.addHook('onRequest', async (request, reply) => {
+    if (!request.is404) return;
     switch (classifyUnknownPath(request.method, request.url)) {
       case 'api':
-        return nest(request, reply);
+        return;
       case 'asset':
         return reply.code(404).type('text/plain; charset=utf-8').send('Not found');
       case 'display':

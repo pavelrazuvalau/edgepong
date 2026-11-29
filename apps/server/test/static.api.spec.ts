@@ -48,6 +48,16 @@ describe('static serving', () => {
     },
   );
 
+  it.each(['/API/x', '/%61pi/x', '//api/x', '/Api', '/%2e%2e/api/x'])(
+    'answers %s with a JSON NOT_FOUND (normalized /api check)',
+    async (url) => {
+      const res = await get(url);
+      expect(res.statusCode).toBe(404);
+      expect(res.headers['content-type']).toContain('application/json');
+      expect(ErrorResponse.parse(res.json()).error.code).toBe('NOT_FOUND');
+    },
+  );
+
   it('answers an unknown path with a non-GET method with JSON NOT_FOUND', async () => {
     const res = await get('/admin/invites', 'POST');
     expect(res.statusCode).toBe(404);

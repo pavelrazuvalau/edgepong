@@ -81,8 +81,9 @@ apps/server/src/
 ```
 
 - `createApp` also calls `app.init()`, so anything that must exist before init (adapters, `@fastify/static`,
-  hooks, not-found handlers) is installed inside `createApp`, never by the caller. The static not-found handler
-  wraps Nest's own, which is how `/api/*` misses still reach `AppExceptionFilter` as JSON `NOT_FOUND`.
+  hooks, not-found handlers) is installed inside `createApp`, never by the caller. The SPA fallback is an
+  `onRequest` hook gated on `request.is404`; `/api` misses fall through to Nest's own not-found handler, so they
+  still reach `AppExceptionFilter` as JSON `NOT_FOUND`.
 - Fastify's `ignoreTrailingSlash` is global: a controller must not declare both `x` and `x/`.
 
 ### 3.1 Module layout (using `matches` as the example)

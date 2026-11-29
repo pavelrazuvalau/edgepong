@@ -1,7 +1,6 @@
 import type { Type } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
-import type { FastifyInstance } from 'fastify';
 import { Logger, PinoLogger } from 'nestjs-pino';
 import { AppModule } from '../app.module.js';
 import type { AppConfig } from '../platform/config/config.schema.js';
@@ -50,20 +49,8 @@ export async function createApp(
   const { logger } = await app.resolve(PinoLogger);
   registerCorrelation(adapter.getInstance(), logger);
   registerSecurityHeaders(adapter.getInstance(), config);
-  // before init(): Nest installs its not-found handler there, and ours has to wrap it
-  const nestSetNotFound = adapter.setNotFoundHandler.bind(adapter);
-  await registerStatic(
-    adapter.getInstance(),
-    (wrap) => {
-      // Nest calls setNotFoundHandler(handler, globalPrefix); the typed signature omits the prefix
-      adapter.setNotFoundHandler = (...args: unknown[]) => {
-        const [handler, ...rest] = args as [Parameters<typeof wrap>[0], ...unknown[]];
-        return (nestSetNotFound as (...a: unknown[]) => FastifyInstance)(wrap(handler), ...rest);
-      };
-    },
-    options.webRoot ?? defaultWebRoot(),
-    logger,
-  );
+  // before init(): the SPA fallback hook is installed here, like every other pre-init hook
+  await registerStatic(adapter.getInstance(), options.webRoot ?? defaultWebRoot(), logger);
   try {
     // runs onModuleInit (data dir check, migrations) so a broken data dir fails startup, not listen
     await app.init();
