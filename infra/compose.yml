@@ -1,0 +1,18 @@
+# EdgePong, app only. Put your own TLS proxy in front (see nginx.conf.example) or add the Caddy
+# profile: docker compose -f compose.yml -f compose.caddy.yml up -d   (ADR-0010)
+services:
+  app:
+    image: ghcr.io/pavelrazuvalau/edgepong:1
+    environment:
+      PUBLIC_ORIGIN: https://edgepong.example.com # required; the only source of the public origin
+      TRUST_PROXY: 172.16.0.0/12 # whose X-Forwarded-For is trusted
+    ports:
+      - '127.0.0.1:3000:3000' # reachable only by the local proxy
+    volumes:
+      - ./data:/data
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '5'
