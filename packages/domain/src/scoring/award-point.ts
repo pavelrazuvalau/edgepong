@@ -51,7 +51,10 @@ export function withDerived(s: FoldState, rules: MatchRules): FoldState {
 /** Recomputes `gamePoint`, `matchPoint` and `isDecidingGame` from the score, then serve and ends. */
 export function withScoreFlags(s: FoldState, rules: MatchRules): FoldState {
   if (s.status !== 'in-progress') {
-    return { ...s, gamePoint: null, matchPoint: null, isDecidingGame: false };
+    const over = s.status === 'finished' || s.status === 'abandoned';
+    const idle = { gamePoint: null, matchPoint: null, isDecidingGame: false };
+    // Once the match is over nobody serves; `leftEnd` keeps its last value.
+    return over ? { ...s, ...idle, server: null, receiver: null } : { ...s, ...idle };
   }
   const gamePoint = SIDES.find((side) => hasWonGame(plusOne(s.current, side), side, rules)) ?? null;
   const matchPoint =

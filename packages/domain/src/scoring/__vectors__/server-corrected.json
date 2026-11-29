@@ -145,5 +145,44 @@
       "code": "MATCH_FINISHED",
       "atIndex": 12
     }
+  },
+  {
+    "name": "server.corrected after the match finished is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 1,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAAAA"
+      },
+      {
+        "type": "server.corrected",
+        "server": "B"
+      }
+    ],
+    "expectError": {
+      "code": "MATCH_FINISHED",
+      "atIndex": 12
+    }
+  },
+  {
+    "name": "sides.swapped before match.started is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "sides.swapped"
+      }
+    ],
+    "expectError": {
+      "code": "MATCH_NOT_STARTED",
+      "atIndex": 0
+    }
   }
 ]

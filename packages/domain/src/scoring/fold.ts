@@ -2,14 +2,9 @@ import { err, ok, type Result } from '../shared/result.js';
 import type { ScoreEvent, ScoringError } from './events.js';
 import { initialFoldState, toMatchState, type FoldState } from './fold-state.js';
 import { handlers, type Handler } from './handlers/index.js';
+import { resolveUndos } from './undo.js';
 import type { MatchRules } from './rules.js';
 import type { MatchState } from './state.js';
-
-/** An effective event with its index in the input log (for `atIndex`). */
-interface IndexedEvent {
-  readonly event: ScoreEvent;
-  readonly index: number;
-}
 
 /** Looks the handler up by `type`; a missing handler is a programming error. */
 function handlerFor(event: ScoreEvent): Handler<ScoreEvent> {
@@ -24,9 +19,10 @@ export function foldMatch(
   rules: MatchRules,
   events: readonly ScoreEvent[],
 ): Result<MatchState, ScoringError> {
-  const effective: readonly IndexedEvent[] = events.map((event, index) => ({ event, index }));
+  const resolved = resolveUndos(events);
+  if (!resolved.ok) return resolved;
   let state: FoldState = initialFoldState(rules);
-  for (const { event, index } of effective) {
+  for (const { event, index } of resolved.value) {
     const next = handlerFor(event)(state, event, rules);
     if (!next.ok) return err({ ...next.error, atIndex: index });
     state = next.value;

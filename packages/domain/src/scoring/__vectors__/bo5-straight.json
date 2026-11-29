@@ -230,5 +230,28 @@
       "gamePoint": "B",
       "matchPoint": null
     }
+  },
+  {
+    "name": "server and receiver are null once the match is finished",
+    "preset": "ittf-11",
+    "gamesToWin": 1,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAAAA"
+      }
+    ],
+    "expect": {
+      "status": "finished",
+      "server": null,
+      "receiver": null,
+      "leftEnd": "B"
+    }
   }
 ]

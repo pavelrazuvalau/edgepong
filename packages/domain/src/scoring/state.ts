@@ -19,9 +19,10 @@ export interface MatchState {
   /** Score of the game in play. */
   readonly current: GameScore;
   readonly gamesWon: Readonly<Record<Side, number>>;
+  /** `server` and `receiver` are null before the start and once the match is over (finished or abandoned). */
   readonly server: Side | null;
   readonly receiver: Side | null;
-  /** Who is at the left end. */
+  /** Who is at the left end; keeps its last value when the match is over. */
   readonly leftEnd: Side | null;
   /** Side that wins the current game with the next point. */
   readonly gamePoint: Side | null;
