@@ -1,5 +1,9 @@
 # Example nginx site for EdgePong behind Let's Encrypt (ADR-0010).
-# Replace edgepong.example.com; TRUST_PROXY in compose.yml must include this proxy's address.
+# Replace edgepong.example.com.
+# TRUST_PROXY (compose.yml) must match the address the app sees this proxy from. For a host nginx going to
+# the published 127.0.0.1:3000 port that is the Docker bridge gateway (172.17.0.1 / 172.18+.0.1), not
+# 127.0.0.1: keep 172.16.0.0/12 or use `docker network inspect <network> -f '{{(index .IPAM.Config 0).Gateway}}'`.
+# Custom address pools (192.168.x) and rootless Docker differ. Never set only 127.0.0.1.
 
 map $http_upgrade $connection_upgrade {
     default upgrade;

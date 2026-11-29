@@ -7,8 +7,11 @@ DATA_DIR="${DATA_DIR:-/data}"
 
 if [ "$(id -u)" = "0" ]; then
   mkdir -p "$DATA_DIR"
-  chown -R 1000:1000 "$DATA_DIR"
-  exec setpriv --reuid=1000 --regid=1000 --init-groups "$@"
+  # Only walk the tree when the top-level owner is wrong (first boot / fresh bind mount).
+  if [ "$(stat -c '%u:%g' "$DATA_DIR")" != "1000:1000" ]; then
+    chown -R 1000:1000 "$DATA_DIR"
+  fi
+  exec setpriv --reuid=1000 --regid=1000 --init-groups --no-new-privs --bounding-set=-all "$@"
 fi
 
 if [ ! -w "$DATA_DIR" ]; then

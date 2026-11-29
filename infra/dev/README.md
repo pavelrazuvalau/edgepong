@@ -21,6 +21,9 @@ certificate error and the Capacitor WebView rejects it. Use a local CA instead.
    - **iOS:** AirDrop the file, install the profile, then Settings > General > About > Certificate Trust
      Settings and enable it.
 
+Rootless Docker cannot bind port 443 by default: either run `sudo sysctl net.ipv4.ip_unprivileged_port_start=443`
+(persist it in `/etc/sysctl.d/`) or publish a high port (`-p 8443:443`) and use `https://<host>:8443` as the origin.
+
 `infra/dev/certs/` holds a private key: it is generated locally and must not be committed.
 
 ## e2e

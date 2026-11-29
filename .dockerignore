@@ -13,3 +13,6 @@ data
 *.db
 .env
 .env.*
+infra/dev/certs
+.claude
+apps/web/android

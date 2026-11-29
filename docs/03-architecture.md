@@ -277,7 +277,7 @@ graph LR
 # infra/compose.yml (sketch)
 services:
   app:
-    image: ghcr.io/pavelrazuvalau/edgepong:1
+    image: ghcr.io/pavelrazuvalau/edgepong:main  # until v0.1; from v0.1 on pin the major tag (:0)
     environment:
       PUBLIC_ORIGIN: https://edgepong.example.com   # required; the only source of the public origin
       TRUST_PROXY: 172.16.0.0/12                 # whose X-Forwarded-For is trusted
