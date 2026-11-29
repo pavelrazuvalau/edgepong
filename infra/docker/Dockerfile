@@ -18,6 +18,8 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 # Layer 1 depends only on the lockfile: `pnpm fetch` downloads every package into the store without
 # needing the workspace manifests, so source edits do not invalidate it.
+# The saving relies on the persistent BuildKit cache mount (id=pnpm-store); a builder without a
+# persistent cache (fresh CI runner) re-downloads on every build.
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm fetch

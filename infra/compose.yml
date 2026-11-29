@@ -11,7 +11,8 @@ services:
       # default below covers Docker's 172.16.0.0/12 bridge pools. Alternatively set the exact gateway:
       #   docker network inspect <network> -f '{{(index .IPAM.Config 0).Gateway}}'
       # Custom address pools (e.g. 192.168.x) and rootless Docker show other source addresses: check the
-      # client IP in the app logs. Do NOT set only 127.0.0.1 (every client would look like the gateway).
+      # client IP in the app logs. Trade-off: 172.16.0.0/12 trusts X-Forwarded-For from ANY container on
+      # those bridges; the exact gateway IP is tighter. Do NOT set only 127.0.0.1 (every client would look like the gateway).
       TRUST_PROXY: 172.16.0.0/12
     ports:
       - '127.0.0.1:3000:3000' # reachable only by the local proxy

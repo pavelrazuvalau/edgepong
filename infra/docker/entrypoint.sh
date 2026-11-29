@@ -7,8 +7,9 @@ DATA_DIR="${DATA_DIR:-/data}"
 
 if [ "$(id -u)" = "0" ]; then
   mkdir -p "$DATA_DIR"
-  # Only walk the tree when the top-level owner is wrong (first boot / fresh bind mount).
-  if [ "$(stat -c '%u:%g' "$DATA_DIR")" != "1000:1000" ]; then
+  # Walk the tree with chown only when some path (not just the top level) has a wrong owner,
+  # e.g. a root-restored backups/ inside an already-owned volume.
+  if [ -n "$(find "$DATA_DIR" \( ! -uid 1000 -o ! -gid 1000 \) -print -quit)" ]; then
     chown -R 1000:1000 "$DATA_DIR"
   fi
   exec setpriv --reuid=1000 --regid=1000 --init-groups --no-new-privs --bounding-set=-all "$@"

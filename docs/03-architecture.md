@@ -280,7 +280,10 @@ services:
     image: ghcr.io/pavelrazuvalau/edgepong:main  # until v0.1; from v0.1 on pin the major tag (:0)
     environment:
       PUBLIC_ORIGIN: https://edgepong.example.com   # required; the only source of the public origin
-      TRUST_PROXY: 172.16.0.0/12                 # whose X-Forwarded-For is trusted
+      # Whose X-Forwarded-For is trusted. A host proxy via the published 127.0.0.1:3000 appears as the Docker
+      # bridge gateway (172.17.0.1, 172.18+.0.1), not 127.0.0.1. 172.16.0.0/12 covers it but trusts any
+      # container on those bridges; the exact gateway IP is tighter. Never 127.0.0.1 alone.
+      TRUST_PROXY: 172.16.0.0/12
     ports: ["127.0.0.1:3000:3000"]               # reachable only by the local proxy
     volumes: ["./data:/data"]
     restart: unless-stopped
