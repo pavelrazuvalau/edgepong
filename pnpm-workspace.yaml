@@ -3,4 +3,6 @@ packages:
   - packages/*
   - tools/*
   - e2e
+allowBuilds:
+  '@swc/core': false
 saveExact: true
