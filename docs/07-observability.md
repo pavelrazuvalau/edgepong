@@ -25,6 +25,8 @@ ID format: a type prefix + a UUID (the server generates UUIDv7; the client may s
 | `durationMs` | `12` | on completion lines |
 | `err.code`, `err.message`, `err.cause`, `err.stack` | `LEASE_REVOKED`, … | errors only (§2) |
 
+If logs are shipped to Elasticsearch with the ECS mapping, rename `event` to `event.action` at ingestion (ECS defines `event` as an object).
+
 Correlation IDs are kept in an async context (`AsyncLocalStorage`), so code never passes them by hand
 and every line inside a request/WS message gets them automatically.
 

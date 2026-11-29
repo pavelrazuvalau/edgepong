@@ -132,7 +132,10 @@ describe('correlation and logging', () => {
   it('does not dump request headers into the log', async () => {
     const { lines } = await request({ authorization: 'Bearer SECRET-A', cookie: 'sid=SECRET-C' });
     expect(JSON.stringify(started?.logs())).not.toMatch(/SECRET-/);
-    expect(lines.some((l) => 'headers' in l || 'req' in l)).toBe(false);
+    expect(lines.some((l) => 'headers' in l)).toBe(false);
+    for (const req of lines.map((l) => l['req']).filter((r) => r !== undefined)) {
+      expect(req).toEqual({ method: 'GET' });
+    }
   });
 
   describe('lines written by application code during a request', () => {
@@ -184,7 +187,8 @@ describe('correlation and logging', () => {
       await started.whenLogged((l) => l['level'] === 'error');
       const lines = started.logs();
       expect(lines.some((l) => l['event'] === LOG_EVENTS.serverStarted)).toBe(true);
-      expect(lines.some((l) => l['context'] !== undefined && l['level'] === 'error')).toBe(true);
+      // the exception filter now owns unhandled errors, so no framework error line is expected here
+      expect(lines.some((l) => l['event'] === LOG_EVENTS.requestFailed)).toBe(true);
       expect(linesMissingExplicitEvent(lines)).toEqual([]);
       for (const line of lines.filter(
         (l) => l['context'] === undefined && l['level'] !== 'debug',

@@ -7,6 +7,7 @@ export const LOG_EVENTS = {
   requestCompleted: 'request.completed',
   requestSlow: 'request.slow',
   requestFailed: 'request.failed',
+  requestRejected: 'request.rejected',
 } as const;
 
 /**

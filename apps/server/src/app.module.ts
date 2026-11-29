@@ -8,6 +8,7 @@ import { RatingModule } from './modules/rating/index.js';
 import { TournamentsModule } from './modules/tournaments/index.js';
 import { ConfigModule } from './platform/config/config.module.js';
 import type { AppConfig } from './platform/config/config.schema.js';
+import { HttpModule } from './platform/http/http.module.js';
 import { LoggerModule } from './platform/observability/logger.module.js';
 
 @Module({
@@ -33,6 +34,7 @@ export class AppModule {
       imports: [
         ConfigModule.forRoot(config),
         LoggerModule.forRoot(config, logStream),
+        HttpModule,
         ...extraModules,
       ],
     };
