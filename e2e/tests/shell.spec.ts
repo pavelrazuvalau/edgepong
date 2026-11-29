@@ -24,11 +24,18 @@ async function collectViolations(
 test('shell renders, service worker activates, no CSP or Trusted Types violations', async ({
   page,
   context,
+  request,
 }) => {
+  // The version comes from the image under test (CI passes APP_VERSION as a build arg).
+  const health = (await (await request.get('/healthz')).json()) as { version: string };
+  expect(health.version).not.toBe('');
+  expect(health.version).not.toBe('0.0.0+dev');
+  const serverOk = new RegExp(`Server OK · ${health.version.replace(/[.+]/g, '\\$&')}`);
+
   const first = await collectViolations(page);
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'EdgePong' })).toBeVisible();
-  await expect(page.getByText(/Server OK · 0\.0\.0\+e2e/)).toBeVisible();
+  await expect(page.getByText(serverOk)).toBeVisible();
 
   const state = await page.evaluate(async () => {
     const reg = await navigator.serviceWorker.ready;
@@ -48,7 +55,7 @@ test('shell renders, service worker activates, no CSP or Trusted Types violation
   const second = await context.newPage();
   const next = await collectViolations(second);
   await second.goto('/');
-  await expect(second.getByText(/Server OK · 0\.0\.0\+e2e/)).toBeVisible();
+  await expect(second.getByText(serverOk)).toBeVisible();
 
   expect(first.violations).toEqual([]);
   expect(first.consoleMessages).toEqual([]);

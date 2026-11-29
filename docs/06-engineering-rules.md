@@ -116,9 +116,14 @@ Job `check` (every push and PR):
 5. `pnpm depcruise` — architecture boundary check
 6. `turbo run build`
 
-Job `image` (after `check`): Docker build of `infra/docker/Dockerfile`; pushed to GHCR only from `main` / `v*` tags.
-Job `e2e` (PRs): builds the image as `edgepong:e2e`, starts `infra/dev/compose.e2e.yml`, asserts PID 1 runs as
-uid 1000 and owns its data dir, then Playwright (HTTPS via Caddy `tls internal`, CA trusted in an isolated NSS db).
+Pipeline: `check` -> `build` -> `e2e` -> `publish`. The image is built exactly once.
+- `build` (after `check`, all events): one Buildx build of `infra/docker/Dockerfile` (`APP_VERSION` = `X.Y.Z` on tags, else
+  `X.Y.Z+<sha7>`), tagged `edgepong:ci` plus the metadata-action tags, exported as a tar artifact (`image`, 1 day). No push.
+- `e2e` (after `build`, all events): loads that tar, starts `infra/dev/compose.e2e.yml` (`EDGEPONG_IMAGE=edgepong:ci`), asserts
+  PID 1 runs as uid 1000 and owns its data dir, then Playwright (HTTPS via Caddy `tls internal`, CA trusted in an isolated NSS
+  db). The spec reads the expected version from `/healthz` and rejects the `0.0.0+dev` default.
+- `publish` (after `e2e`, only push to `main` / `v*` tags; the only job with `packages: write`): loads the same tar and pushes
+  every metadata tag to GHCR. It never builds.
 
 Android APK build (`cap sync android` + Gradle, on tags) joins the pipeline in Phase 4 with the Capacitor shell.
 

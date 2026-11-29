@@ -3,7 +3,7 @@
 # entrypoint's chown-then-drop-privileges path.
 services:
   app:
-    image: ${EDGEPONG_IMAGE:-edgepong:e2e}
+    image: ${EDGEPONG_IMAGE:-edgepong:ci}
     environment:
       PUBLIC_ORIGIN: https://localhost:8443
       TRUST_PROXY: 172.16.0.0/12

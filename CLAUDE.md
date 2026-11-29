@@ -74,7 +74,7 @@ Node 26 (`nvm use`), pnpm 12.23.0 (`npm i -g pnpm@12.23.0`; corepack is not bund
 | Dev (server :3000 + Vite :5173, open :5173) | `pnpm dev` |
 | Check | `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm format:check` · `pnpm depcruise` · `pnpm peers check` |
 | Build | `pnpm build` |
-| Image | `docker build -f infra/docker/Dockerfile --build-arg APP_VERSION=0.0.0+e2e -t edgepong:e2e .` |
+| Image | `docker build -f infra/docker/Dockerfile --build-arg APP_VERSION=0.0.0+local -t edgepong:ci .` |
 | e2e | `infra/dev/README.md` (compose up, trust CA, `pnpm --filter @edgepong/e2e e2e`, `down -v`) |
 | LAN HTTPS | `infra/dev/mkcert.sh` |
 
