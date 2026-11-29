@@ -261,14 +261,30 @@ Enforced by ESLint/depcruise.
 // packages/domain/src/tournament/format.ts — format plugin contract
 export interface TournamentFormat<Config, State> {
   readonly id: string;
-  validateConfig(input: unknown): Result<Config, DomainError>;
-  initialize(entries: SeededEntry[], config: Config): State;
-  pendingFixtures(state: State): Fixture[];
-  applyResult(state: State, result: FixtureResult): State;
-  standings(state: State): Standing[];
+  validateConfig(input: unknown): Result<Config, TournamentError>;
+  initialize(stageId: StageId, entries: readonly SeededEntry[], config: Config,
+             random: RandomSource): Result<State, TournamentError>;
+  fixtures(state: State): readonly Fixture[];          // all known fixtures, with status
+  pendingFixtures(state: State): readonly Fixture[];   // both sides known, no result yet
+  applyResult(state: State, result: FixtureResult): Result<State, TournamentError>;
+  standings(state: State): readonly Standing[];
   isComplete(state: State): boolean;
+  readonly advancement?: {                             // optional: feeds a later stage
+    slots(state: State, count: number): readonly Slot[];
+    resolve(state: State, slot: Slot): EntryId | null;
+  };
 }
 ```
+
+Stages form a pipeline (e.g. groups → knockout). A later stage is planned before its participants exist:
+`advancement.slots` yields placeholder entries (`Slot`: id, seed, optional separation key) that stand in for
+"group A, 1st place", and `resolve` maps a slot to the real `EntryId` once the standings are decided. A result
+correction in an earlier stage is checked with `simulateCorrection`: it recomputes the pipeline on a copy and
+reports which fixtures (positional ids, so they stay comparable) change participants or results; nothing is
+written until the caller confirms. See `docs/specs/2026-11-29-domain-design.md` §4.5.
+
+The domain package exposes four entry points: `@edgepong/domain` (shared kernel: `Result`, errors, ids,
+random, registry), `@edgepong/domain/scoring`, `@edgepong/domain/rating` and `@edgepong/domain/tournament`.
 
 A new format = a new folder in `packages/domain/src/tournament/formats/` + registration in the registry.
 The tournaments module core does not change.
