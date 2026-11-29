@@ -8,14 +8,15 @@
     "node": ">=26 <27"
   },
   "scripts": {
-    "lint": "turbo run lint && eslint .",
+    "lint": "turbo run lint //#lint:root",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "test:ci": "turbo run test -- --sequence.shuffle --sequence.seed=${VITEST_SEED:-0}",
     "build": "turbo run build",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "depcruise": "echo \"configured in task 5\""
+    "depcruise": "echo \"configured in task 5\"",
+    "lint:root": "eslint eslint.config.js"
   },
   "devDependencies": {
     "@edgepong/config": "workspace:*",

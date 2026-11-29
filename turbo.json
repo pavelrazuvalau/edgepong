@@ -1,9 +1,23 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "globalDependencies": [
+    "eslint.config.js",
+    "packages/config/**",
+    ".prettierrc.json",
+    "tsconfig*.json"
+  ],
   "tasks": {
     "lint": {},
     "typecheck": {},
-    "test": { "dependsOn": ["^build"] },
-    "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] }
+    "test": {
+      "dependsOn": ["^build"]
+    },
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"]
+    },
+    "//#lint:root": {
+      "inputs": ["eslint.config.js"]
+    }
   }
 }
