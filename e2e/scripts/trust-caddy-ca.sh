@@ -11,8 +11,9 @@ compose_file="${E2E_COMPOSE_FILE:-$here/../../infra/dev/compose.e2e.yml}"
 tmp_home="$(mktemp -d)"
 mkdir -p "$tmp_home/.pki/nssdb"
 
-docker compose -f "$compose_file" cp \
-  caddy:/data/caddy/pki/authorities/local/root.crt "$tmp_home/root.crt" >&2
+# `exec cat` instead of `cp`: `docker cp` fails on rootless Docker when the container has a read-only bind mount.
+docker compose -f "$compose_file" exec -T caddy \
+  cat /data/caddy/pki/authorities/local/root.crt > "$tmp_home/root.crt"
 certutil -N --empty-password -d "sql:$tmp_home/.pki/nssdb" >&2
 certutil -d "sql:$tmp_home/.pki/nssdb" -A -t C,, -n edgepong-e2e -i "$tmp_home/root.crt" >&2
 
