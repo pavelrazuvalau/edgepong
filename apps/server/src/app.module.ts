@@ -13,6 +13,7 @@ import { HealthModule } from './platform/health/health.module.js';
 import type { StatFs } from './platform/health/disk-space.check.js';
 import type { ReadinessCheck } from './platform/health/readiness-check.js';
 import { HttpModule } from './platform/http/http.module.js';
+import { RealtimeModule } from './platform/realtime/realtime.module.js';
 import { LoggerModule } from './platform/observability/logger.module.js';
 
 export interface AppModuleOptions {
@@ -45,6 +46,7 @@ export class AppModule {
         DatabaseModule.forRoot(options.migrationsFolder),
         HealthModule.register(options.readinessChecks, options.statfs),
         HttpModule,
+        RealtimeModule,
         ...(options.extraModules ?? []),
       ],
     };

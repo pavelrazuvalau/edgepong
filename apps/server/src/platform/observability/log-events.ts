@@ -14,6 +14,10 @@ export const LOG_EVENTS = {
   readinessFailed: 'readiness.failed',
   readinessRecovered: 'readiness.recovered',
   staticDisabled: 'static.disabled',
+  wsConnected: 'ws.connected',
+  wsDisconnected: 'ws.disconnected',
+  wsMessageRejected: 'ws.message_rejected',
+  wsUpgradeRejected: 'ws.upgrade_rejected',
 } as const;
 
 /**

@@ -9,6 +9,7 @@ import type { ReadinessCheck } from '../platform/health/readiness-check.js';
 import { registerSecurityHeaders } from '../platform/http/security-headers.js';
 import { FrameworkQuietLogger } from '../platform/observability/framework-logger.js';
 import { registerCorrelation } from '../platform/observability/correlation.middleware.js';
+import { OriginCheckingWsAdapter } from '../platform/realtime/origin-checking-ws.adapter.js';
 import { registerStatic } from '../platform/static/static-routes.js';
 import { defaultMigrationsFolder, defaultWebRoot } from './paths.js';
 
@@ -47,6 +48,8 @@ export async function createApp(
   );
   app.useLogger(new FrameworkQuietLogger(app.get(Logger)));
   const { logger } = await app.resolve(PinoLogger);
+  // before init(): gateways bind to the adapter that is set when init() runs
+  app.useWebSocketAdapter(new OriginCheckingWsAdapter(app, config, logger));
   registerCorrelation(adapter.getInstance(), logger);
   registerSecurityHeaders(adapter.getInstance(), config);
   // before init(): the SPA fallback hook is installed here, like every other pre-init hook
