@@ -13,7 +13,10 @@ const NOT_SPEC = '\\.spec\\.tsx?$';
 
 /** import-name or resolved-path pattern for npm packages (alternatives like `zod|drizzle-orm`). */
 const npm = (names) => `(?:^|(?:^|/)node_modules/)(?:${names})(?:/|$)`;
-const NEST_OR_DRIZZLE = npm('@nestjs/[^/]+|drizzle-orm');
+const NEST = npm('@nestjs/[^/]+');
+const DRIZZLE = npm('drizzle-orm');
+const NESTJS_ZOD = npm('nestjs-zod');
+const PLATFORM_DATABASE = `${SERVER}/platform/database/`;
 const EDGEPONG_DOMAIN = `(?:^@edgepong/domain(?:/|$)|(?:^|/)packages/domain/)`;
 const EDGEPONG_CONTRACTS = `(?:^@edgepong/contracts(?:/|$)|(?:^|/)packages/contracts/)`;
 
@@ -67,27 +70,48 @@ module.exports = {
     {
       name: 'application-no-framework',
       comment:
-        'modules/*/application uses own domain/ports, @edgepong/domain and contracts: no @nestjs/drizzle, no infrastructure/interface.',
+        'modules/*/application is an allow-list: own domain/, application/ (incl. ports/), @edgepong/domain, @edgepong/contracts. Nothing else.',
       severity: 'error',
       from: { path: `${MODULES}/([^/]+)/application/`, pathNot: NOT_SPEC },
-      to: { path: [NEST_OR_DRIZZLE, `${MODULES}/$1/(?:infrastructure|interface)/`] },
+      to: {
+        pathNot: [
+          `${MODULES}/$1/(?:domain|application|ports)/`,
+          EDGEPONG_DOMAIN,
+          EDGEPONG_CONTRACTS,
+        ],
+      },
     },
     {
       name: 'infrastructure-allowed',
       comment:
-        'modules/*/infrastructure uses application/, domain/, platform/database, drizzle-orm: not interface/, not @nestjs.',
+        'modules/*/infrastructure is an allow-list: own application/, domain/, ports/, infrastructure/, platform/database, drizzle-orm, @nestjs/*, @edgepong/domain, @edgepong/contracts.',
       severity: 'error',
       from: { path: `${MODULES}/([^/]+)/infrastructure/`, pathNot: NOT_SPEC },
-      to: { path: [npm('@nestjs/[^/]+'), `${MODULES}/$1/interface/`] },
+      to: {
+        pathNot: [
+          `${MODULES}/$1/(?:application|domain|ports|infrastructure)/`,
+          PLATFORM_DATABASE,
+          DRIZZLE,
+          NEST,
+          EDGEPONG_DOMAIN,
+          EDGEPONG_CONTRACTS,
+        ],
+      },
     },
     {
       name: 'interface-allowed',
       comment:
-        'modules/*/interface uses application/, @edgepong/contracts, @nestjs: not domain/, infrastructure/ or drizzle-orm.',
+        'modules/*/interface is an allow-list: own application/, interface/, @edgepong/contracts, @edgepong/domain, @nestjs/*, nestjs-zod.',
       severity: 'error',
       from: { path: `${MODULES}/([^/]+)/interface/`, pathNot: NOT_SPEC },
       to: {
-        path: [npm('drizzle-orm'), `${MODULES}/$1/(?:domain|infrastructure)/`],
+        pathNot: [
+          `${MODULES}/$1/(?:application|interface)/`,
+          EDGEPONG_CONTRACTS,
+          EDGEPONG_DOMAIN,
+          NEST,
+          NESTJS_ZOD,
+        ],
       },
     },
     {
@@ -125,6 +149,21 @@ module.exports = {
     },
     ...fsdLayerOrderRules,
     {
+      name: 'fsd-layer-order',
+      comment:
+        'FSD: display is a top-level entry beside app and may import only widgets, entities, shared.',
+      severity: 'error',
+      from: { path: `${WEB}/display/` },
+      to: { path: `${WEB}/(?:app|pages|features)/` },
+    },
+    {
+      name: 'fsd-layer-order',
+      comment: 'FSD: no layer imports display (display and app do not import each other).',
+      severity: 'error',
+      from: { path: `${WEB}/(?:${FSD.join('|')})/` },
+      to: { path: `${WEB}/display/` },
+    },
+    {
       name: 'fsd-no-same-layer-slices',
       comment: 'Slices of the same FSD layer do not import each other.',
       severity: 'error',
@@ -154,7 +193,7 @@ module.exports = {
   ],
   options: {
     // tools/arch-tests/fixtures hold deliberate violations; never part of the real run.
-    exclude: { path: '(?:^|/)tools/arch-tests/fixtures/' },
+    exclude: { path: '(?:^|/)(?:tools/arch-tests/fixtures|dist)/' },
     doNotFollow: { path: '(?:^|/)node_modules/' },
     tsPreCompilationDeps: true,
     moduleSystems: ['es6', 'cjs'],

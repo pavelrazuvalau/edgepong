@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { cruise, type IConfiguration } from 'dependency-cruiser';
 import extractConfig from 'dependency-cruiser/config-utl/extract-depcruise-config';
@@ -24,15 +25,9 @@ const RULES = [
   'fsd-slice-via-index',
 ] as const;
 
-interface Violation {
-  rule: string;
-  from: string;
-  to: string;
-}
-
 // Each fixture tree is cruised on its own with baseDir = the tree, so the unanchored rule paths
 // are exercised against paths like `apps/server/src/modules/a/...`, exactly as in the real repo.
-async function violationsIn(tree: string): Promise<Violation[]> {
+async function violationsIn(tree: string): Promise<string[]> {
   const baseDir = `${fixturesDir}${tree}`;
   const { output } = await cruise(['.'], {
     ...config.options,
@@ -41,12 +36,99 @@ async function violationsIn(tree: string): Promise<Violation[]> {
     validate: true,
   });
   if (typeof output === 'string') throw new Error('expected a cruise result object');
-  return output.summary.violations.map((v) => ({
-    rule: v.rule.name,
-    from: v.from,
-    to: v.to,
-  }));
+  return output.summary.violations.map((v) => `${v.rule.name} ${v.from}`).sort();
 }
+
+const M = 'apps/server/src/modules';
+const W = 'apps/web/src';
+const at = (rule: string, ...froms: string[]): string[] => froms.map((f) => `${rule} ${f}`);
+
+// FSD layer order: [importing layer, imported layer] pairs that must each be rejected.
+const FSD_ORDER = ['app', 'pages', 'widgets', 'features', 'entities', 'shared'];
+const higher = FSD_ORDER.flatMap((from, i) =>
+  FSD_ORDER.slice(0, i).map((to) => [from, to] as const),
+);
+const displayPairs = [
+  ...['app', 'pages', 'features'].map((to) => ['display', to] as const),
+  ...FSD_ORDER.map((from) => [from, 'display'] as const),
+];
+const layerOrder = [...higher, ...displayPairs].flatMap(([from, to]) =>
+  at('fsd-layer-order', `${W}/${from}/bad/to-${to}.ts`),
+);
+
+// The exact set of "<rule> <offending file>" a violation fixture must produce: nothing more
+// (no stray rule), nothing less (no offender masked by another).
+const EXPECTED: Record<string, string[]> = {
+  'no-circular': at('no-circular', `${M}/a/x.ts`),
+  'module-only-via-index': at('module-only-via-index', `${M}/b/b.module.ts`),
+  'domain-pure': at(
+    'domain-pure',
+    ...['uses-nest', 'uses-zod', 'uses-node-fs', 'uses-application'].map(
+      (f) => `${M}/a/domain/${f}.ts`,
+    ),
+  ),
+  'application-no-framework': at(
+    'application-no-framework',
+    ...[
+      'uses-nest',
+      'uses-drizzle',
+      'uses-infra',
+      'uses-interface',
+      'uses-zod',
+      'uses-node-fs',
+      'uses-platform',
+      'uses-other-module',
+    ].map((f) => `${M}/a/application/${f}.ts`),
+  ),
+  'infrastructure-allowed': at(
+    'infrastructure-allowed',
+    ...['uses-interface', 'uses-platform-other', 'uses-random-npm', 'uses-node-fs'].map(
+      (f) => `${M}/a/infrastructure/${f}.ts`,
+    ),
+  ),
+  'interface-allowed': at(
+    'interface-allowed',
+    ...['uses-drizzle', 'uses-domain', 'uses-infra', 'uses-platform', 'uses-zod'].map(
+      (f) => `${M}/a/interface/${f}.ts`,
+    ),
+  ),
+  'platform-not-modules': at('platform-not-modules', 'apps/server/src/platform/bad.ts'),
+  'pkg-domain-no-deps': at(
+    'pkg-domain-no-deps',
+    'packages/domain/src/bad.ts',
+    'packages/domain/src/bad-workspace.ts',
+  ),
+  'pkg-contracts-zod-only': at(
+    'pkg-contracts-zod-only',
+    'packages/contracts/src/uses-nest.ts',
+    'packages/contracts/src/uses-domain.ts',
+  ),
+  'pkg-auth-protocol-contracts-only': at(
+    'pkg-auth-protocol-contracts-only',
+    'packages/auth-protocol/src/bad.ts',
+  ),
+  'pkg-no-node-builtins': [
+    ...at(
+      'pkg-no-node-builtins',
+      ...['domain', 'contracts', 'auth-protocol'].map((p) => `packages/${p}/src/bad.ts`),
+    ),
+    ...at('pkg-domain-no-deps', 'packages/domain/src/bad.ts'),
+    ...at('pkg-contracts-zod-only', 'packages/contracts/src/bad.ts'),
+    ...at('pkg-auth-protocol-contracts-only', 'packages/auth-protocol/src/bad.ts'),
+  ],
+  'fsd-layer-order': layerOrder,
+  'fsd-no-same-layer-slices': at(
+    'fsd-no-same-layer-slices',
+    ...['pages', 'widgets', 'features', 'entities'].map((l) => `${W}/${l}/a/index.ts`),
+  ),
+  'fsd-slice-via-index--from-slice': at('fsd-slice-via-index', `${W}/widgets/w/index.ts`),
+  'fsd-slice-via-index--from-app': at('fsd-slice-via-index', `${W}/app/main.ts`),
+  'fsd-slice-via-index--from-shared': [
+    ...at('fsd-slice-via-index', `${W}/shared/main.ts`),
+    ...at('fsd-layer-order', `${W}/shared/main.ts`),
+  ],
+  'fsd-slice-via-index--from-display': at('fsd-slice-via-index', `${W}/display/main.ts`),
+};
 
 describe('dependency-cruiser boundaries', () => {
   it('declares exactly the documented rules', () => {
@@ -55,10 +137,26 @@ describe('dependency-cruiser boundaries', () => {
     expect([...names].sort()).toEqual([...RULES].sort());
   });
 
-  it.each(RULES)('rule %s fires on its fixture', async (rule) => {
-    const violations = await violationsIn(`violations/${rule}`);
-    expect(violations.map((v) => v.rule)).toContain(rule);
+  it('has a fixture for every case and a case for every fixture', () => {
+    const dirs = readdirSync(`${fixturesDir}violations`).sort();
+    expect(dirs).toEqual(Object.keys(EXPECTED).sort());
   });
+
+  it('exercises every rule in at least one fixture', () => {
+    const fired = new Set(
+      Object.values(EXPECTED)
+        .flat()
+        .map((e) => e.split(' ')[0]),
+    );
+    expect([...fired].sort()).toEqual([...RULES].sort());
+  });
+
+  it.each(Object.entries(EXPECTED))(
+    '%s reports exactly the expected offenders',
+    async (tree, expected) => {
+      expect(await violationsIn(`violations/${tree}`)).toEqual([...expected].sort());
+    },
+  );
 
   it('reports nothing for the clean fixture tree', async () => {
     expect(await violationsIn('clean')).toEqual([]);
