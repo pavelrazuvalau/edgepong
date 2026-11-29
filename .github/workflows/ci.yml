@@ -123,10 +123,12 @@ jobs:
         run: docker compose -f infra/dev/compose.e2e.yml up -d --wait
       - name: Assert app runs as uid 1000 and owns its data dir
         run: |
-          uid=$(docker compose -f infra/dev/compose.e2e.yml exec -T app id -u)
-          test "$uid" = "1000" || { echo "app runs as uid $uid"; exit 1; }
-          owner=$(stat -c %u infra/dev/.e2e-data)
-          test "$owner" = "1000" || { echo ".e2e-data owned by uid $owner"; exit 1; }
+          # PID 1 is the app after the entrypoint dropped privileges; `exec id -u` would start a new root process.
+          uid=$(docker compose -f infra/dev/compose.e2e.yml exec -T app awk '/^Uid:/{print $2}' /proc/1/status)
+          test "$uid" = "1000" || { echo "app PID 1 runs as uid $uid, expected 1000"; exit 1; }
+          owner=$(sudo stat -c %u infra/dev/.e2e-data)
+          test "$owner" = "1000" || { echo ".e2e-data owned by uid $owner, expected 1000"; exit 1; }
+          test -z "$(sudo find infra/dev/.e2e-data ! -uid 1000 -print -quit)" || { echo "files under .e2e-data not owned by uid 1000"; exit 1; }
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @edgepong/e2e exec playwright install --with-deps chromium
       - name: Install certutil
