@@ -5,4 +5,6 @@ packages:
   - e2e
 allowBuilds:
   '@swc/core': false
+  better-sqlite3: true
+  esbuild: false
 saveExact: true

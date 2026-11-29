@@ -8,8 +8,18 @@ import { RatingModule } from './modules/rating/index.js';
 import { TournamentsModule } from './modules/tournaments/index.js';
 import { ConfigModule } from './platform/config/config.module.js';
 import type { AppConfig } from './platform/config/config.schema.js';
+import { DatabaseModule } from './platform/database/database.module.js';
+import { HealthModule } from './platform/health/health.module.js';
+import type { ReadinessCheck } from './platform/health/readiness-check.js';
 import { HttpModule } from './platform/http/http.module.js';
 import { LoggerModule } from './platform/observability/logger.module.js';
+
+export interface AppModuleOptions {
+  migrationsFolder: string;
+  logStream?: NodeJS.WritableStream | undefined;
+  extraModules?: readonly Type[] | undefined;
+  readinessChecks?: readonly ReadinessCheck[] | undefined;
+}
 
 @Module({
   imports: [
@@ -23,19 +33,17 @@ import { LoggerModule } from './platform/observability/logger.module.js';
   ],
 })
 export class AppModule {
-  /** `extraModules` is for test-only controllers; production passes none. */
-  static register(
-    config: AppConfig,
-    extraModules: readonly Type[] = [],
-    logStream?: NodeJS.WritableStream,
-  ): DynamicModule {
+  /** `extraModules` and `readinessChecks` are test-only; production passes neither. */
+  static register(config: AppConfig, options: AppModuleOptions): DynamicModule {
     return {
       module: AppModule,
       imports: [
         ConfigModule.forRoot(config),
-        LoggerModule.forRoot(config, logStream),
+        LoggerModule.forRoot(config, options.logStream),
+        DatabaseModule.forRoot(options.migrationsFolder),
+        HealthModule.register(options.readinessChecks),
         HttpModule,
-        ...extraModules,
+        ...(options.extraModules ?? []),
       ],
     };
   }

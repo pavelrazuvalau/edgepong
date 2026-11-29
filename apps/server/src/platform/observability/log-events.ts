@@ -8,6 +8,9 @@ export const LOG_EVENTS = {
   requestSlow: 'request.slow',
   requestFailed: 'request.failed',
   requestRejected: 'request.rejected',
+  migrationApplied: 'migration.applied',
+  dataDirNotWritable: 'data_dir.not_writable',
+  readinessFailed: 'readiness.failed',
 } as const;
 
 /**
