@@ -28,6 +28,17 @@ describe('decodeBase64Url', () => {
     expect(result).toEqual({ ok: true, value: bytesOf(ascii) });
   });
 
+  it.each([
+    ['Zg', 'f'],
+    ['Zm8', 'fo'],
+    ['Zm9v', 'foo'],
+    ['Zm9vYg', 'foob'],
+    ['Zm9vYmE', 'fooba'],
+    ['Zm9vYmFy', 'foobar'],
+  ])('decodes literal RFC 4648 string %s', (text, ascii) => {
+    expect(decodeBase64Url(text)).toEqual({ ok: true, value: bytesOf(ascii) });
+  });
+
   it('decodes -_8', () => {
     expect(decodeBase64Url('-_8')).toEqual({ ok: true, value: Uint8Array.from([0xfb, 0xff]) });
   });
@@ -45,6 +56,8 @@ describe('decodeBase64Url', () => {
     ['newline', 'Zm9v\n'],
     ['length 1 mod 4', 'Zm9vY'],
     ['single char', 'A'],
+    ['non-zero trailing bits (2 chars)', 'Zh'],
+    ['non-zero trailing bits (3 chars)', 'Zm9'],
     ['non-ascii', 'Zm9é'],
   ])('rejects %s', (_name, text) => {
     expect(decodeBase64Url(text)).toEqual({ ok: false, error: 'INVALID_BASE64URL' });
