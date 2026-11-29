@@ -86,6 +86,18 @@ through its `index.ts`; slices of the same layer do not import each other.
 
 New behavior is written test-first (red → green → refactor).
 
+**Every task proves its failures, deterministically:**
+
+- **Red first, for the right reason.** A new test is run and seen failing *before* the code exists, and
+  the failure message matches the missing behavior (not a typo, import or setup error).
+- **Failure paths are tests too.** Each command/endpoint covers its rejections explicitly (invalid input,
+  forbidden, conflict, each error code it can return) — not only the happy path.
+- **Deterministic.** Time only via `Clock` / fake timers, randomness via `RandomSource` or a fixed seed,
+  IDs injected; no real network, no `sleep`; each test gets its own temp-file DB. Tests do not depend on
+  order: CI runs Vitest with `--sequence.shuffle` and prints the seed, so a failure is reproducible.
+- **Flaky = broken.** No retries that hide failures (Playwright `retries: 0` in CI); a flaky test is
+  fixed or deleted with the reason in the commit.
+
 ## 6. CI (GitHub Actions)
 
 1. `pnpm install --frozen-lockfile`
@@ -97,7 +109,9 @@ New behavior is written test-first (red → green → refactor).
 
 ## 7. Git and ADRs
 
-- Conventional Commits (`feat(matches): …`, `fix(identity): …`).
+- Commits follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/):
+  `<type>(<scope>): <summary>`, scope = module or package (`feat(matches): …`, `fix(identity): …`);
+  breaking changes marked with `!` or a `BREAKING CHANGE:` footer.
 - A decision that changes the architecture or stack is first written up as an ADR in `docs/adr/`.
 - A PR for one module must not touch another module's internals (other than its `index.ts`).
 

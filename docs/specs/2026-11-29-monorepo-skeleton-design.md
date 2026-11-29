@@ -92,7 +92,8 @@ edgepong/
 | §3 no `any` | `@typescript-eslint/no-explicit-any: error` | — |
 | §3 strict TS flags | shared tsconfig | — |
 | Nest decorators only in `interface/`, `infrastructure/`, `*.module.ts` | dependency-cruiser: `domain/` and `application/` must not import `@nestjs/*`, `drizzle-orm` | fixture |
-| Conventional Commits | not enforced by a hook in this phase (solo dev; reviewed in PRs) | — |
+| Conventional Commits 1.0.0 | written rule in CLAUDE.md and 06 §7 with the link; no commit hook in this phase (solo dev; reviewed in PRs) | — |
+| §5 deterministic tests | Vitest `--sequence.shuffle` in CI with the seed printed; fake timers available in the shared Vitest config; Playwright `retries: 0` in CI | CI log shows the shuffle seed; `pnpm test --sequence.seed=<seed>` reproduces the order |
 
 The fixtures live outside the real source tree (e.g. `tools/depcruise-fixtures/`) and are excluded from
 the normal depcruise run.
@@ -275,7 +276,8 @@ GitHub app is the user's action.
   contains no unused abstractions.
 - `auth-protocol` gets only the version constant and `base64url`, so the package is real and its
   boundaries are checked.
-- Conventional Commits are not enforced by a commit hook (solo developer; PR review covers it).
+- Conventional Commits 1.0.0 is a written rule (CLAUDE.md, 06 §7, agreed with the user); not enforced by a commit hook (solo developer; PR review covers it).
+- Test rules "red first, failure paths, deterministic, flaky = broken" added to 06 §5 and CLAUDE.md (agreed with the user).
 - After the first green CI on `main`, offer the user branch protection on `main` (required `check` job) —
   an outward-facing setting, applied only with their confirmation.
 

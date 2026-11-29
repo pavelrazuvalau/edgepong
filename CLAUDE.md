@@ -21,6 +21,14 @@ without proposing a new ADR.
 
 ## Workflow (Superpowers)
 
+This project relies on the **Superpowers** plugin (`claude plugin install superpowers@anthropic-plugin-directory`).
+Invoke its skills by name at each step — `superpowers:brainstorming` → `superpowers:writing-plans` →
+`superpowers:subagent-driven-development` or `superpowers:executing-plans` (with
+`superpowers:test-driven-development`) → `superpowers:requesting-code-review` →
+`superpowers:verification-before-completion` → `superpowers:finishing-a-development-branch`;
+`superpowers:systematic-debugging` for any bug or failing test. If the plugin is missing, stop and ask
+to install it rather than improvising the workflow.
+
 - **One roadmap phase or feature = one spec + one plan.** Brainstorm per sub-project, not for the whole product.
   Brainstorming starts from the PRD/ADRs: confirm and refine what is decided, ask only about real gaps.
 - **Specs** go to `docs/specs/YYYY-MM-DD-<topic>-design.md`; **plans** to `docs/plans/YYYY-MM-DD-<feature>.md`.
@@ -29,7 +37,9 @@ without proposing a new ADR.
   **Do not create git worktrees.**
 - **Execution mode** — propose per plan, the user confirms: subagent-driven-development for large
   multi-module work (e.g. a roadmap phase); executing-plans inline for small changes.
-- TDD for all behavior code; verification-before-completion before claiming anything works.
+- TDD for all behavior code: every test is seen failing first for the right reason, failure paths are
+  tested explicitly, tests are deterministic (no real time/random/network, no retries) — `06` §5.
+  verification-before-completion before claiming anything works.
 - UI work (scorer, scoreboard, brackets): use the frontend-design skill to fix a visual direction in a
   spec before building screens; check results in a real browser via the Playwright MCP.
 
@@ -52,7 +62,7 @@ without proposing a new ADR.
 - DTOs and WS messages only as Zod schemas from `@edgepong/contracts`; no `any`.
 - Client follows Feature-Sliced Design; import a slice only through its `index.ts`.
 - New tournament formats, rating formulas, authenticators: register a strategy, never add a `switch` to the core.
-- Conventional Commits; cite requirement IDs where relevant.
+- Commits: [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/), scope = module/package; cite requirement IDs where relevant.
 
 ## Commands
 
