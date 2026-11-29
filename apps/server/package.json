@@ -13,9 +13,9 @@
   "dependencies": {
     "@edgepong/contracts": "workspace:*",
     "@edgepong/domain": "workspace:*",
-    "@nestjs/common": "11.2.9",
-    "@nestjs/core": "11.2.9",
-    "@nestjs/platform-fastify": "11.2.9",
+    "@nestjs/common": "11.2.12",
+    "@nestjs/core": "11.2.12",
+    "@nestjs/platform-fastify": "11.2.12",
     "better-sqlite3": "13.2.0",
     "drizzle-orm": "0.45.4",
     "fastify": "5.12.8",
