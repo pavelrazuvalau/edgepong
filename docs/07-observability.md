@@ -50,6 +50,7 @@ The client only ever gets the catalog code and a fixed message.
 Rules:
 
 - Every info/warn/error line has an `event` from the catalog; `msg` is free text and may change.
+  Keys are lowercase dotted, two or more segments (`^[a-z]+(\.[a-z][a-z_]*)+$`): the first (area) segment has no underscore, later ones may (`datadir.not_writable`, `ws.message.rejected`).
   Framework lines (Nest `InstanceLoader`, `RoutesResolver`, `RouterExplorer`, `NestFactory`, `NestApplication`) are `debug`;
   other framework lines (those with a Nest `context`) without an explicit event get a fallback from `FALLBACK_EVENTS`
   (`app.info`/`app.warning`/`app.error`, `request.failed` for errors inside a request). Lines written by our own code

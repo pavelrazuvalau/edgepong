@@ -16,8 +16,8 @@ export const LOG_EVENTS = {
   staticDisabled: 'static.disabled',
   wsConnected: 'ws.connected',
   wsDisconnected: 'ws.disconnected',
-  wsMessageRejected: 'ws.message_rejected',
-  wsUpgradeRejected: 'ws.upgrade_rejected',
+  wsMessageRejected: 'ws.message.rejected',
+  wsUpgradeRejected: 'ws.upgrade.rejected',
 } as const;
 
 /**
