@@ -1,0 +1,234 @@
+[
+  {
+    "name": "Bo5 at 11 won 3:0 by A",
+    "preset": "ittf-11",
+    "gamesToWin": 3,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "BBBBBAAAAAAAAAAA"
+      },
+      {
+        "points": "BBBBBBBAAAAAAAAAAA"
+      },
+      {
+        "points": "BBBBBBBBBAAAAAAAAAAA"
+      }
+    ],
+    "expect": {
+      "status": "finished",
+      "games": [
+        [11, 5],
+        [11, 7],
+        [11, 9]
+      ],
+      "gamesWon": {
+        "A": 3,
+        "B": 0
+      },
+      "winner": "A",
+      "outcome": {
+        "kind": "played",
+        "winner": "A",
+        "games": [
+          [11, 5],
+          [11, 7],
+          [11, 9]
+        ]
+      },
+      "gamePoint": null,
+      "matchPoint": null,
+      "isDecidingGame": false
+    }
+  },
+  {
+    "name": "after match.started the match is in progress at 0:0",
+    "preset": "ittf-11",
+    "gamesToWin": 3,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      }
+    ],
+    "expect": {
+      "status": "in-progress",
+      "games": [],
+      "current": [0, 0],
+      "gamesWon": {
+        "A": 0,
+        "B": 0
+      },
+      "gamePoint": null,
+      "matchPoint": null,
+      "isDecidingGame": false,
+      "winner": null,
+      "outcome": null
+    }
+  },
+  {
+    "name": "a closed game is recorded and the next one starts at 0:0",
+    "preset": "ittf-11",
+    "gamesToWin": 3,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "BBBBBAAAAAAAAAAA"
+      }
+    ],
+    "expect": {
+      "status": "in-progress",
+      "games": [[11, 5]],
+      "current": [0, 0],
+      "gamesWon": {
+        "A": 1,
+        "B": 0
+      },
+      "winner": null,
+      "outcome": null
+    }
+  },
+  {
+    "name": "game point for A at 10:8, not a match point in game 1",
+    "preset": "ittf-11",
+    "gamesToWin": 3,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "BBBBBBBBAAAAAAAAAA"
+      }
+    ],
+    "expect": {
+      "current": [10, 8],
+      "gamePoint": "A",
+      "matchPoint": null,
+      "status": "in-progress"
+    }
+  },
+  {
+    "name": "game point for B at 9:10",
+    "preset": "ittf-11",
+    "gamesToWin": 3,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAABBBBBBBBBB"
+      }
+    ],
+    "expect": {
+      "current": [9, 10],
+      "gamePoint": "B",
+      "matchPoint": null
+    }
+  },
+  {
+    "name": "no game point at 9:8",
+    "preset": "ittf-11",
+    "gamesToWin": 3,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "BBBBBBBBAAAAAAAAA"
+      }
+    ],
+    "expect": {
+      "current": [9, 8],
+      "gamePoint": null,
+      "matchPoint": null
+    }
+  },
+  {
+    "name": "match point for A at 10:8 when the game would also win the match",
+    "preset": "ittf-11",
+    "gamesToWin": 3,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "BBBBBAAAAAAAAAAA"
+      },
+      {
+        "points": "BBBBBBBAAAAAAAAAAA"
+      },
+      {
+        "points": "BBBBBBBBAAAAAAAAAA"
+      }
+    ],
+    "expect": {
+      "games": [
+        [11, 5],
+        [11, 7]
+      ],
+      "current": [10, 8],
+      "gamePoint": "A",
+      "matchPoint": "A",
+      "isDecidingGame": false
+    }
+  },
+  {
+    "name": "B's game point at 2:0 down in games is not a match point",
+    "preset": "ittf-11",
+    "gamesToWin": 3,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "BBBBBAAAAAAAAAAA"
+      },
+      {
+        "points": "BBBBBBBAAAAAAAAAAA"
+      },
+      {
+        "points": "AAAAAAAABBBBBBBBBB"
+      }
+    ],
+    "expect": {
+      "current": [8, 10],
+      "gamePoint": "B",
+      "matchPoint": null
+    }
+  }
+]

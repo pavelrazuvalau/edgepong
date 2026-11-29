@@ -1,0 +1,109 @@
+[
+  {
+    "name": "point.won before match.started",
+    "preset": "ittf-11",
+    "gamesToWin": 3,
+    "events": [
+      {
+        "type": "point.won",
+        "side": "A"
+      },
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      }
+    ],
+    "expectError": {
+      "code": "MATCH_NOT_STARTED",
+      "atIndex": 0
+    }
+  },
+  {
+    "name": "second match.started",
+    "preset": "ittf-11",
+    "gamesToWin": 3,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AB"
+      },
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      }
+    ],
+    "expectError": {
+      "code": "MATCH_ALREADY_STARTED",
+      "atIndex": 3
+    }
+  },
+  {
+    "name": "a point after the match ended",
+    "preset": "ittf-11",
+    "gamesToWin": 1,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAAAA"
+      },
+      {
+        "type": "point.won",
+        "side": "B"
+      },
+      {
+        "type": "point.won",
+        "side": "A"
+      }
+    ],
+    "expectError": {
+      "code": "MATCH_FINISHED",
+      "atIndex": 12
+    }
+  },
+  {
+    "name": "match.started after the match ended",
+    "preset": "ittf-11",
+    "gamesToWin": 1,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "BBBBBBBBBBB"
+      },
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      }
+    ],
+    "expectError": {
+      "code": "MATCH_FINISHED",
+      "atIndex": 12
+    }
+  }
+]
