@@ -11,13 +11,18 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@edgepong/contracts": "workspace:*",
     "@edgepong/domain": "workspace:*",
     "@nestjs/common": "12.6.3",
     "@nestjs/core": "12.6.3",
     "@nestjs/platform-fastify": "12.6.3",
     "fastify": "5.12.8",
+    "nestjs-pino": "5.3.2",
+    "pino": "10.4.0",
+    "pino-http": "11.0.0",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
+    "uuid": "14.0.3",
     "zod": "4.6.7"
   },
   "devDependencies": {

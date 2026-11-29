@@ -1,8 +1,10 @@
 import type { Type } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
+import { Logger, PinoLogger } from 'nestjs-pino';
 import { AppModule } from '../app.module.js';
 import type { AppConfig } from '../platform/config/config.schema.js';
+import { registerCorrelation } from '../platform/observability/correlation.middleware.js';
 
 export interface CreateAppOptions {
   /** Directory of the built web client (default: see paths.ts). */
@@ -20,9 +22,12 @@ export async function createApp(
   const adapter = new FastifyAdapter({
     trustProxy: config.trustProxy.length ? [...config.trustProxy] : false,
   });
-  return NestFactory.create<NestFastifyApplication>(
-    AppModule.register(config, options.extraModules),
+  const app = await NestFactory.create<NestFastifyApplication>(
+    AppModule.register(config, options.extraModules, options.logStream),
     adapter,
-    { logger: ['error', 'warn'] },
+    { bufferLogs: true },
   );
+  app.useLogger(app.get(Logger));
+  registerCorrelation(adapter.getInstance(), (await app.resolve(PinoLogger)).logger);
+  return app;
 }

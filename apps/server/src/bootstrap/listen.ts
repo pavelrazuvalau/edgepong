@@ -1,4 +1,5 @@
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { PinoLogger } from 'nestjs-pino';
 import type { AppConfig } from '../platform/config/config.schema.js';
 
 /** The single startup path (main.ts and tests). Resolves to the bound address. */
@@ -9,5 +10,19 @@ export async function listen(
   host = '0.0.0.0',
 ): Promise<string> {
   await app.listen({ port, host });
-  return app.getUrl();
+  const address = await app.getUrl();
+  (await app.resolve(PinoLogger)).logger.info(
+    {
+      node: process.version,
+      config: {
+        publicOrigin: config.publicOrigin,
+        port: Number(new URL(address).port),
+        dataDir: config.dataDir,
+        logLevel: config.logLevel,
+        trustProxyCount: config.trustProxy.length,
+      },
+    },
+    'server started',
+  );
+  return address;
 }

@@ -8,6 +8,7 @@ import { RatingModule } from './modules/rating/index.js';
 import { TournamentsModule } from './modules/tournaments/index.js';
 import { ConfigModule } from './platform/config/config.module.js';
 import type { AppConfig } from './platform/config/config.schema.js';
+import { LoggerModule } from './platform/observability/logger.module.js';
 
 @Module({
   imports: [
@@ -22,10 +23,18 @@ import type { AppConfig } from './platform/config/config.schema.js';
 })
 export class AppModule {
   /** `extraModules` is for test-only controllers; production passes none. */
-  static register(config: AppConfig, extraModules: readonly Type[] = []): DynamicModule {
+  static register(
+    config: AppConfig,
+    extraModules: readonly Type[] = [],
+    logStream?: NodeJS.WritableStream,
+  ): DynamicModule {
     return {
       module: AppModule,
-      imports: [ConfigModule.forRoot(config), ...extraModules],
+      imports: [
+        ConfigModule.forRoot(config),
+        LoggerModule.forRoot(config, logStream),
+        ...extraModules,
+      ],
     };
   }
 }

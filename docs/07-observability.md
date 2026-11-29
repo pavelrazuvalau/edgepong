@@ -44,7 +44,9 @@ Rules:
   (`matchId`, `seq`, event type) — enough to reproduce with the fold and the test vectors.
 - **Startup** logs version, commit, Node version, enabled features and a redacted config summary.
 - One line per **completed** request/WS message at `debug` (method/type, status/result, `durationMs`);
-  slow ones (> 500 ms) at `warn`.
+  slow ones (> 500 ms) at `warn`. HTTP completion lines carry `method`, the matched `route` template
+  (never the raw path or query string: paths can contain share tokens), `status` and `durationMs`.
+- `X-Trace-Id` is logged (as `traceId`) only if it validates as a `TraceId`; invalid values are dropped, never logged.
 
 ## 3. Client errors (OP-7)
 
@@ -60,7 +62,9 @@ Rules:
 
 Invite codes, session tokens, display tokens, share-link tokens, nonces, signatures, public or private
 keys, recovery files, passphrases, raw request bodies of `/api/auth/*`, IP addresses beyond the rate-limit
-key (stored hashed). Display names are not logged — use IDs. A pino `redact` list plus a unit test that
+key (stored hashed). Display names are not logged — use IDs. Secret field names are redacted at the top level and up to three levels of nesting (pino's `*` matches one
+level only, so `REDACT_PATHS` enumerates `x`, `*.x`, `*.*.x`, `*.*.*.x`). Request headers and bodies are never serialized
+(only `method`). A pino `redact` list plus a unit test that
 feeds known secrets through the logger and asserts they never appear enforces this.
 
 ## 5. Health, metrics, diagnostics
