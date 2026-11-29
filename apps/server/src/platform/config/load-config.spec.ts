@@ -71,9 +71,16 @@ describe('loadConfig', () => {
       ]);
     });
 
-    it.each(['nope', '10.0.0.0/99', '10.0.0.0/x', '1.2.3.4,nope'])('rejects %s', (value) => {
-      expect(errors({ ...base, TRUST_PROXY: value }).join()).toContain('TRUST_PROXY');
+    it.each(['::1', 'fd00::/8', '10.0.0.0/32'])('accepts the boundary entry %s', (value) => {
+      expect(config({ ...base, TRUST_PROXY: value }).trustProxy).toEqual([value]);
     });
+
+    it.each(['nope', '10.0.0.0/99', '10.0.0.0/x', '1.2.3.4,nope', '::/129', '10.0.0.0/33'])(
+      'rejects %s',
+      (value) => {
+        expect(errors({ ...base, TRUST_PROXY: value }).join()).toContain('TRUST_PROXY');
+      },
+    );
   });
 
   it('applies defaults', () => {
