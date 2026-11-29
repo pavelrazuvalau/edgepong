@@ -29,7 +29,9 @@ in any language; scoring rules by shared test vectors. So shared code is a bonus
 In a TS monorepo it comes for free: `@edgepong/domain` is used by both server and client.
 
 **Decision:** TypeScript full-stack. Its weaknesses are mitigated by engineering: pinned versions +
-Renovate, `dependency-cruiser` in CI, only boring, mature libraries.
+Renovate, `dependency-cruiser` in CI, only boring, mature libraries. Vulnerabilities: GitHub Dependabot
+alerts are on and feed Renovate, which opens `security`-labelled fix PRs outside its schedule; Dependabot's
+own update PRs stay off so `renovate.json` constraints apply to every update.
 
 ## 2. Backend framework
 

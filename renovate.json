@@ -3,6 +3,7 @@
   "extends": ["config:recommended", "helpers:pinGitHubActionDigests", "docker:pinDigests"],
   "rangeStrategy": "pin",
   "schedule": ["before 6am on monday"],
+  "vulnerabilityAlerts": { "labels": ["security"] },
   "packageRules": [
     {
       "description": "Keep @nestjs/* on 11.x until nestjs-zod supports 12",
