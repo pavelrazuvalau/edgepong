@@ -13,3 +13,9 @@ export type { PointReason, ScoreEvent, ScoringError, ScoringErrorCode } from './
 export { isRatable, type GameScore, type MatchOutcome } from './outcome.js';
 export type { CardStatus, MatchState, MatchStatus } from './state.js';
 export { foldMatch } from './fold.js';
+export {
+  validateOutcome,
+  validateResult,
+  validateRetiredResult,
+  type ResultErrorCode,
+} from './validate-result.js';

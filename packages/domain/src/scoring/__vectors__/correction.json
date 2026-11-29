@@ -1,0 +1,329 @@
+[
+  {
+    "name": "walkover replaces a played match",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "points": "AAAAAAAAAAAAAAAAAAAAAA" },
+      {
+        "type": "result.corrected",
+        "outcome": { "kind": "walkover", "winner": "B" },
+        "reason": "referee"
+      }
+    ],
+    "expect": {
+      "status": "finished",
+      "winner": "B",
+      "server": null,
+      "receiver": null,
+      "outcome": { "kind": "walkover", "winner": "B" }
+    }
+  },
+  {
+    "name": "a played result replaces an abandoned match",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "match.abandoned", "reason": "retired", "winner": "A" },
+      {
+        "type": "result.corrected",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 7],
+            [9, 11],
+            [11, 8]
+          ]
+        },
+        "reason": "referee"
+      }
+    ],
+    "expect": {
+      "status": "finished",
+      "winner": "A",
+      "outcome": {
+        "kind": "played",
+        "winner": "A",
+        "games": [
+          [11, 7],
+          [9, 11],
+          [11, 8]
+        ]
+      }
+    }
+  },
+  {
+    "name": "a played result for a match still in progress",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "points": "AA" },
+      {
+        "type": "result.corrected",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 7],
+            [11, 9]
+          ]
+        },
+        "reason": "referee"
+      }
+    ],
+    "expect": {
+      "status": "finished",
+      "winner": "A",
+      "server": null,
+      "outcome": {
+        "kind": "played",
+        "winner": "A",
+        "games": [
+          [11, 7],
+          [11, 9]
+        ]
+      }
+    }
+  },
+  {
+    "name": "a correction after a walkover without a start",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.abandoned", "reason": "walkover", "winner": "A" },
+      {
+        "type": "result.corrected",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 7],
+            [11, 9]
+          ]
+        },
+        "reason": "referee"
+      }
+    ],
+    "expect": { "status": "finished", "winner": "A" }
+  },
+  {
+    "name": "a correction clears a red card suspension via the abandonment",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "card.issued", "side": "B", "card": "red" },
+      { "type": "match.abandoned", "reason": "disqualified", "winner": "A" },
+      {
+        "type": "result.corrected",
+        "outcome": { "kind": "walkover", "winner": "A" },
+        "reason": "referee"
+      }
+    ],
+    "expect": { "status": "finished", "winner": "A", "suspendedBy": null }
+  },
+  {
+    "name": "a retired outcome by correction",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "points": "AAAAAAAAAAAAAAAAAAAAAA" },
+      {
+        "type": "result.corrected",
+        "outcome": {
+          "kind": "retired",
+          "winner": "B",
+          "games": [
+            [11, 4],
+            [3, 5]
+          ]
+        },
+        "reason": "referee"
+      }
+    ],
+    "expect": {
+      "status": "finished",
+      "winner": "B",
+      "outcome": {
+        "kind": "retired",
+        "winner": "B",
+        "games": [
+          [11, 4],
+          [3, 5]
+        ]
+      }
+    }
+  },
+  {
+    "name": "an invalid game is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "points": "AAAAAAAAAAAAAAAAAAAAAA" },
+      {
+        "type": "result.corrected",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 10],
+            [11, 5]
+          ]
+        },
+        "reason": "referee"
+      }
+    ],
+    "expectError": { "code": "RESULT_INVALID", "atIndex": 23 }
+  },
+  {
+    "name": "a winner that contradicts the games is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      {
+        "type": "result.corrected",
+        "outcome": {
+          "kind": "played",
+          "winner": "B",
+          "games": [
+            [11, 7],
+            [11, 9]
+          ]
+        },
+        "reason": "referee"
+      }
+    ],
+    "expectError": { "code": "RESULT_INVALID", "atIndex": 1 }
+  },
+  {
+    "name": "a retired outcome of a complete match is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      {
+        "type": "result.corrected",
+        "outcome": {
+          "kind": "retired",
+          "winner": "A",
+          "games": [
+            [11, 4],
+            [11, 5]
+          ]
+        },
+        "reason": "referee"
+      }
+    ],
+    "expectError": { "code": "RESULT_INVALID", "atIndex": 1 }
+  },
+  {
+    "name": "a correction before the start is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "result.corrected",
+        "outcome": { "kind": "walkover", "winner": "A" },
+        "reason": "referee"
+      }
+    ],
+    "expectError": { "code": "MATCH_NOT_STARTED", "atIndex": 0 }
+  },
+  {
+    "name": "undo after a correction is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "points": "AAAAAAAAAAAAAAAAAAAAAA" },
+      {
+        "type": "result.corrected",
+        "outcome": { "kind": "walkover", "winner": "B" },
+        "reason": "referee"
+      },
+      { "type": "event.undone" }
+    ],
+    "expectError": { "code": "UNDO_AFTER_CORRECTION", "atIndex": 24 }
+  },
+  {
+    "name": "a point after a correction is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "points": "AAAAAAAAAAAAAAAAAAAAAA" },
+      {
+        "type": "result.corrected",
+        "outcome": { "kind": "walkover", "winner": "B" },
+        "reason": "referee"
+      },
+      { "type": "point.won", "side": "A" }
+    ],
+    "expectError": { "code": "MATCH_FINISHED", "atIndex": 24 }
+  },
+  {
+    "name": "an abandonment after a correction is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      {
+        "type": "result.corrected",
+        "outcome": { "kind": "walkover", "winner": "B" },
+        "reason": "referee"
+      },
+      { "type": "match.abandoned", "reason": "retired", "winner": "A" }
+    ],
+    "expectError": { "code": "MATCH_FINISHED", "atIndex": 2 }
+  },
+  {
+    "name": "a second correction replaces the first",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "points": "AAAAAAAAAAAAAAAAAAAAAA" },
+      {
+        "type": "result.corrected",
+        "outcome": { "kind": "walkover", "winner": "B" },
+        "reason": "referee"
+      },
+      {
+        "type": "result.corrected",
+        "outcome": { "kind": "walkover", "winner": "A" },
+        "reason": "referee"
+      }
+    ],
+    "expect": {
+      "status": "finished",
+      "winner": "A",
+      "outcome": { "kind": "walkover", "winner": "A" }
+    }
+  },
+  {
+    "name": "an invalid second correction is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      {
+        "type": "result.corrected",
+        "outcome": { "kind": "walkover", "winner": "B" },
+        "reason": "referee"
+      },
+      {
+        "type": "result.corrected",
+        "outcome": { "kind": "played", "winner": "A", "games": [[11, 10]] },
+        "reason": "referee"
+      }
+    ],
+    "expectError": { "code": "RESULT_INVALID", "atIndex": 2 }
+  }
+]

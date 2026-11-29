@@ -27,6 +27,8 @@ import undo from './__vectors__/undo.json' with { type: 'json' };
 import timeouts from './__vectors__/timeouts.json' with { type: 'json' };
 import expedite from './__vectors__/expedite.json' with { type: 'json' };
 import cards from './__vectors__/cards.json' with { type: 'json' };
+import abandon from './__vectors__/abandon.json' with { type: 'json' };
+import correction from './__vectors__/correction.json' with { type: 'json' };
 import rejectionsBasic from './__vectors__/rejections-basic.json' with { type: 'json' };
 
 /** Every key of the public `MatchState`; a FoldState-only key leaking out fails the comparison. */
@@ -74,6 +76,8 @@ const files: Readonly<Record<string, readonly Vector[]>> = {
   timeouts: timeouts as unknown as readonly Vector[],
   expedite: expedite as unknown as readonly Vector[],
   cards: cards as unknown as readonly Vector[],
+  abandon: abandon as unknown as readonly Vector[],
+  correction: correction as unknown as readonly Vector[],
 };
 
 const isSide = (c: string): c is Side => c === 'A' || c === 'B';

@@ -27,8 +27,8 @@ The same function runs on the scorer (instant feedback, offline) and on the serv
 | `server.corrected` | `server: 'A' \| 'B'` | fixes a wrong serving order; score stays as played (ITTF) |
 | `sides.swapped` | — | manual change of ends (if not playing by the rule) |
 | `event.undone` | — | undoes the last undoable event (point, let, timeout, card, …), including across a game boundary, the final point of a match and `match.abandoned` |
-| `match.abandoned` | `reason: 'retired' \| 'walkover' \| 'disqualified' \| 'other'`, `winner?` | not Elo-rated; tournament points per TR-10 |
-| `result.corrected` | `games: [a, b][]`, `winner`, `reason` | organizer correction after the match; overrides the folded result, kept in the log for audit |
+| `match.abandoned` | `reason: 'retired' \| 'walkover' \| 'disqualified' \| 'other'`, `winner?` | not Elo-rated; tournament points per TR-10. `winner` is required except for `other` (`WINNER_REQUIRED`); accepted in play and while suspended by a red card; `walkover` also before `match.started`, other reasons before it are `MATCH_NOT_STARTED`; after the match ended `MATCH_FINISHED`. `retired`/`disqualified` keep the completed games plus the game in play if a point was scored; `other` has no outcome. Undoable (resumes play) |
+| `result.corrected` | `outcome: MatchOutcome`, `reason` | organizer correction; any outcome kind (`played` with games, `retired`/`disqualified`, `walkover`), validated like an after-the-fact result (`RESULT_INVALID`, details `{game, problem}`); needs a started match or a walkover; sets status `finished`; afterwards only another `result.corrected` is accepted (`MATCH_FINISHED`; undo → `UNDO_AFTER_CORRECTION`); kept in the log for audit |
 
 `PointReason`: `rally` · `service-fault` · `obstruction` · `double-bounce` · `volley` · `penalty` ·
 `expedite-13-returns` · `other`. Reasons do not change the score logic; they make the log readable and
@@ -47,7 +47,8 @@ guarantee of correctness.
   without a warning is `CARD_SEQUENCE_INVALID`). Penalty points are **derived** from the stored
   `card.issued`, not stored as separate events — so undoing the card also removes its penalty. They are
   awarded one at a time (HMO 17.3.3): if one ends the game the rest opens the next game, if one ends the
-  match the rest is ignored. `red` = suspension: the state keeps `suspendedBy` and every event except
+  match the rest is ignored; a card issued between games applies to the next game. A penalty point counts
+  as a point served by the player due at that score (it matters for the expedite server below). `red` = suspension: the state keeps `suspendedBy` and every event except
   `match.abandoned` is rejected with `MATCH_SUSPENDED`; the referee either ends the match with
   `match.abandoned {reason: 'disqualified', winner}` or resumes play by undoing the red card.
 - **Timeouts.** One per player per match; the scorer shows a 1-minute countdown; no score change.

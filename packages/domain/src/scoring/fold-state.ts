@@ -22,7 +22,10 @@ export interface FoldState extends MatchState {
    * Re-anchored at `{0, first server of the game}` when a new game starts.
    */
   readonly expediteAnchor: { readonly fromPoint: number; readonly server: Side } | null;
-  /** Server of the rally behind the last point of the current game (penalty points too); null at game start. */
+  /**
+   * Server of the rally behind the last point of the current game; null at game start. A penalty
+   * point counts as a point served by the player due at that score.
+   */
   readonly lastRallyServer: Side | null;
   /** A let was called since the last point. */
   readonly lastWasLet: boolean;

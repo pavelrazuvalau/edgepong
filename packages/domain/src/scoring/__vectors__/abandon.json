@@ -1,0 +1,249 @@
+[
+  {
+    "name": "retired mid-game keeps the partial game",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "points": "BBBBAAAAAAAAAAA" },
+      { "points": "AAAAABBB" },
+      { "type": "match.abandoned", "reason": "retired", "winner": "A" }
+    ],
+    "expect": {
+      "status": "abandoned",
+      "winner": "A",
+      "server": null,
+      "receiver": null,
+      "gamePoint": null,
+      "matchPoint": null,
+      "outcome": {
+        "kind": "retired",
+        "winner": "A",
+        "games": [
+          [11, 4],
+          [5, 3]
+        ]
+      }
+    }
+  },
+  {
+    "name": "retired at the start of a game leaves out the empty game",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "points": "BBBBAAAAAAAAAAA" },
+      { "type": "match.abandoned", "reason": "retired", "winner": "B" }
+    ],
+    "expect": {
+      "status": "abandoned",
+      "winner": "B",
+      "outcome": { "kind": "retired", "winner": "B", "games": [[11, 4]] }
+    }
+  },
+  {
+    "name": "walkover as the first event",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [{ "type": "match.abandoned", "reason": "walkover", "winner": "B" }],
+    "expect": {
+      "status": "abandoned",
+      "winner": "B",
+      "server": null,
+      "outcome": { "kind": "walkover", "winner": "B" }
+    }
+  },
+  {
+    "name": "walkover mid-match",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "points": "AA" },
+      { "type": "match.abandoned", "reason": "walkover", "winner": "B" }
+    ],
+    "expect": {
+      "status": "abandoned",
+      "winner": "B",
+      "outcome": { "kind": "walkover", "winner": "B" }
+    }
+  },
+  {
+    "name": "walkover before the start needs a winner",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [{ "type": "match.abandoned", "reason": "walkover" }],
+    "expectError": { "code": "WINNER_REQUIRED", "atIndex": 0 }
+  },
+  {
+    "name": "retired without a winner is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "match.abandoned", "reason": "retired" }
+    ],
+    "expectError": { "code": "WINNER_REQUIRED", "atIndex": 1 }
+  },
+  {
+    "name": "disqualified without a winner is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "match.abandoned", "reason": "disqualified" }
+    ],
+    "expectError": { "code": "WINNER_REQUIRED", "atIndex": 1 }
+  },
+  {
+    "name": "other without a winner has no outcome",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "points": "AA" },
+      { "type": "match.abandoned", "reason": "other" }
+    ],
+    "expect": { "status": "abandoned", "winner": null, "outcome": null, "server": null }
+  },
+  {
+    "name": "retired before the start is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [{ "type": "match.abandoned", "reason": "retired", "winner": "A" }],
+    "expectError": { "code": "MATCH_NOT_STARTED", "atIndex": 0 }
+  },
+  {
+    "name": "other before the start is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [{ "type": "match.abandoned", "reason": "other" }],
+    "expectError": { "code": "MATCH_NOT_STARTED", "atIndex": 0 }
+  },
+  {
+    "name": "abandoning a won match is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "points": "AAAAAAAAAAAAAAAAAAAAAA" },
+      { "type": "match.abandoned", "reason": "retired", "winner": "B" }
+    ],
+    "expectError": { "code": "MATCH_FINISHED", "atIndex": 23 }
+  },
+  {
+    "name": "a point after the abandonment is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "match.abandoned", "reason": "retired", "winner": "A" },
+      { "type": "point.won", "side": "A" }
+    ],
+    "expectError": { "code": "MATCH_FINISHED", "atIndex": 2 }
+  },
+  {
+    "name": "a second abandonment is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "match.abandoned", "reason": "retired", "winner": "A" },
+      { "type": "match.abandoned", "reason": "retired", "winner": "B" }
+    ],
+    "expectError": { "code": "MATCH_FINISHED", "atIndex": 2 }
+  },
+  {
+    "name": "undo of the abandonment resumes play",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "points": "AA" },
+      { "type": "match.abandoned", "reason": "retired", "winner": "A" },
+      { "type": "event.undone" }
+    ],
+    "expect": {
+      "status": "in-progress",
+      "winner": null,
+      "outcome": null,
+      "current": [2, 0],
+      "server": "B",
+      "receiver": "A"
+    }
+  },
+  {
+    "name": "undo of a walkover before the start returns to not-started",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.abandoned", "reason": "walkover", "winner": "A" },
+      { "type": "event.undone" }
+    ],
+    "expect": { "status": "not-started", "winner": null, "outcome": null, "server": null }
+  },
+  {
+    "name": "red card then disqualification",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "points": "AA" },
+      { "type": "card.issued", "side": "B", "card": "red" },
+      { "type": "match.abandoned", "reason": "disqualified", "winner": "A" }
+    ],
+    "expect": {
+      "status": "abandoned",
+      "winner": "A",
+      "server": null,
+      "receiver": null,
+      "suspendedBy": null,
+      "outcome": { "kind": "disqualified", "winner": "A", "games": [[2, 0]] }
+    }
+  },
+  {
+    "name": "undo of the disqualification returns to the suspension",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "card.issued", "side": "B", "card": "red" },
+      { "type": "match.abandoned", "reason": "disqualified", "winner": "A" },
+      { "type": "event.undone" }
+    ],
+    "expect": { "status": "in-progress", "suspendedBy": "B", "outcome": null, "winner": null }
+  },
+  {
+    "name": "a suspended match still rejects points",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "card.issued", "side": "B", "card": "red" },
+      { "type": "point.won", "side": "A" }
+    ],
+    "expectError": { "code": "MATCH_SUSPENDED", "atIndex": 2 }
+  },
+  {
+    "name": "retired in a Bo5 after two games each",
+    "preset": "ittf-11",
+    "gamesToWin": 3,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "points": "BBBBAAAAAAAAAAA" },
+      { "points": "AAAABBBBBBBBBBB" },
+      { "type": "match.abandoned", "reason": "retired", "winner": "B" }
+    ],
+    "expect": {
+      "status": "abandoned",
+      "outcome": {
+        "kind": "retired",
+        "winner": "B",
+        "games": [
+          [11, 4],
+          [4, 11]
+        ]
+      }
+    }
+  }
+]

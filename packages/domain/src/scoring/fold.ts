@@ -7,7 +7,7 @@ import { resolveUndos } from './undo.js';
 import type { MatchRules } from './rules.js';
 import type { MatchState } from './state.js';
 
-/** Looks the handler up by `type`; a missing handler is a programming error. */
+/** Looks the handler up by `type`; `event.undone` never reaches the fold, so a miss is a programming error. */
 function handlerFor(event: ScoreEvent): Handler<ScoreEvent> {
   const byType = handlers as Readonly<Partial<Record<ScoreEvent['type'], Handler<ScoreEvent>>>>;
   const handler = byType[event.type];
@@ -15,7 +15,11 @@ function handlerFor(event: ScoreEvent): Handler<ScoreEvent> {
   return handler;
 }
 
-/** Folds the event log from an empty state; the first rejected event stops the fold. */
+/**
+ * Folds the event log from an empty state; the first rejected event stops the fold. Undos are
+ * resolved over the whole log before folding: this is designed for validating one appended event
+ * against a valid stored log, so an invalid event that is later undone is not reported.
+ */
 export function foldMatch(
   rules: MatchRules,
   events: readonly ScoreEvent[],
