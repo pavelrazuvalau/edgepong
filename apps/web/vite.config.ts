@@ -30,6 +30,7 @@ export default defineConfig({
         ],
       },
       workbox: {
+        inlineWorkboxRuntime: true, // importScripts() is a Trusted Types sink under our CSP
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api/, /^\/healthz/, /^\/readyz/, /^\/ws/, /^\/display/],
       },
