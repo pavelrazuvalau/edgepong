@@ -10,8 +10,8 @@ import { roundHalfAwayFromZero } from './round.js';
 
 const p = (s: string): PlayerId => s as PlayerId;
 const m = (s: string): MatchId => s as MatchId;
-const match = (a: string, b: string, winner: 'A' | 'B' = 'A'): RatedMatch => ({
-  matchId: m('m1'),
+const match = (a: string, b: string, winner: 'A' | 'B' = 'A', id = 'm1'): RatedMatch => ({
+  matchId: m(id),
   playedAt: 1,
   a: p(a),
   b: p(b),
@@ -126,8 +126,12 @@ describe('recompute (single match)', () => {
   });
 
   it('returns SAME_PLAYER for a bad match mid-list (all-or-nothing)', () => {
-    const r = run(DEFAULT_ELO_PARAMS, [], [match('a', 'b'), match('c', 'c')]);
-    expect(r).toEqual({ ok: false, error: { code: 'SAME_PLAYER', details: { matchId: 'm1' } } });
+    const r = run(
+      DEFAULT_ELO_PARAMS,
+      [],
+      [match('a', 'b', 'A', 'm1'), match('c', 'c', 'A', 'm2'), match('a', 'c', 'A', 'm3')],
+    );
+    expect(r).toEqual({ ok: false, error: { code: 'SAME_PLAYER', details: { matchId: 'm2' } } });
   });
 
   it('is not zero-sum when the players have different K', () => {

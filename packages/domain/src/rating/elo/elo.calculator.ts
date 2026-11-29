@@ -30,11 +30,19 @@ function entryFor(params: EloParams, match: RatedMatch, who: Participant): Ratin
   };
 }
 
+/** Plain code-unit comparison, locale-independent (deterministic across hosts). */
+function byPlayedAtThenId(x: RatedMatch, y: RatedMatch): number {
+  if (x.playedAt !== y.playedAt) return x.playedAt - y.playedAt;
+  if (x.matchId === y.matchId) return 0;
+  return x.matchId < y.matchId ? -1 : 1;
+}
+
 export const eloCalculator: RatingCalculator<EloParams> = {
   id: 'elo',
   validateParams: validateEloParams,
   /**
-   * Processes matches in the given order. All-or-nothing: a `SAME_PLAYER` match anywhere in the
+   * Sorts a copy of `matches` by `(playedAt, matchId)` (the input is not mutated) and processes
+   * them in that order. All-or-nothing: a `SAME_PLAYER` match anywhere in the
    * list yields the error and no partial output. `start` is never mutated.
    */
   recompute({ params, start, matches }) {
@@ -42,7 +50,7 @@ export const eloCalculator: RatingCalculator<EloParams> = {
     const entries: RatingEntry[] = [];
     const current = (id: PlayerId): PlayerRating =>
       standings.get(id) ?? { rating: params.initialRating, ratedMatches: 0 };
-    for (const match of matches) {
+    for (const match of [...matches].sort(byPlayedAtThenId)) {
       if (match.a === match.b) {
         return err(domainError('SAME_PLAYER', { matchId: match.matchId }));
       }
