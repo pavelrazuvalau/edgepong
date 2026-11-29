@@ -32,10 +32,16 @@ Rootless Docker cannot bind port 443 by default: either run `sudo sysctl net.ipv
 `tls internal` on `https://localhost:8443`. Playwright uses `ignoreHTTPSErrors`.
 
 ```sh
-docker build -f infra/docker/Dockerfile -t edgepong:e2e .
+docker build -f infra/docker/Dockerfile --build-arg APP_VERSION=0.0.0+e2e -t edgepong:e2e .
 docker compose -f infra/dev/compose.e2e.yml up -d --wait
+export E2E_BROWSER_HOME=$(e2e/scripts/trust-caddy-ca.sh)   # needs certutil (libnss3-tools)
+pnpm --filter @edgepong/e2e exec playwright install chromium
+pnpm --filter @edgepong/e2e e2e
 docker compose -f infra/dev/compose.e2e.yml down -v
 ```
+
+The spec asserts the version `0.0.0+e2e`, hence the build argument. On rootless Docker `infra/dev/.e2e-data`
+is owned by a subuid; remove it with a container (`docker run --rm -v "$PWD/infra/dev:/d" alpine rm -rf /d/.e2e-data`).
 
 `./.e2e-data` (next to the compose file) is deliberately not created in advance, so the entrypoint's
 chown path runs on a fresh checkout.

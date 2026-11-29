@@ -34,22 +34,28 @@ Not checked at all: tests, generated migrations, JSON test vectors, i18n diction
 
 Server:
 
-- `modules/*/domain/**` → only `@edgepong/domain` and the same `domain/`. **No** `@nestjs/*`, `drizzle-orm`.
-- `modules/*/application/**` → own `domain/`, own `ports/`, `@edgepong/domain`, `@edgepong/contracts` (types).
-- `modules/*/infrastructure/**` → `application/`, `domain/`, `platform/database`, `drizzle-orm`.
-- `modules/*/interface/**` → `application/`, `@edgepong/contracts`, `@nestjs/*`.
-- `modules/A/**` → `modules/B/**` **only** through `modules/B/index.ts`.
-- No cycles between modules.
-- `platform/**` does not import `modules/**`.
+Rules live in `.dependency-cruiser.cjs` (rule name in parentheses); each has a fixture in
+`tools/arch-tests/fixtures/depcruise/` (`violations/` must fail, `clean/` must pass), checked by `pnpm test`.
+
+- `modules/*/domain/**` → only `@edgepong/domain` and the same `domain/`. **No** `@nestjs/*`, `drizzle-orm` (`domain-pure`).
+- `modules/*/application/**` → own `domain/`, own `ports/`, `@edgepong/domain`, `@edgepong/contracts` (types); nothing else (`application-no-framework`).
+- `modules/*/infrastructure/**` → own `application/`, `domain/`, `ports/`, `platform/database`, `drizzle-orm`, `@nestjs/*`,
+  and **other modules' `index.ts`** (R8; e.g. an access-port adapter calling a facade) (`infrastructure-allowed`).
+- `modules/*/interface/**` → own `application/`, `@edgepong/contracts`, `@nestjs/*`, `nestjs-zod` (`interface-allowed`).
+- `modules/A/**` → `modules/B/**` **only** through `modules/B/index.ts` (`module-only-via-index`).
+- No cycles (`no-circular`).
+- `platform/**` does not import `modules/**` (`platform-not-modules`).
 
 Packages:
 
-- `packages/domain` — **no** dependencies (no runtime deps, no Node APIs, no DOM).
-- `packages/contracts` → `zod` only.
-- `packages/auth-protocol` → `contracts`; no Node- or DOM-specific APIs (encodings implemented by hand).
+- `packages/domain` — **no** dependencies (no runtime deps, no Node APIs, no DOM) (`pkg-domain-no-deps`, `pkg-no-node-builtins`).
+- `packages/contracts` → `zod` only (`pkg-contracts-zod-only`).
+- `packages/auth-protocol` → `contracts`; no Node- or DOM-specific APIs (encodings implemented by hand) (`pkg-auth-protocol-contracts-only`).
 
-Client (FSD): `app → pages → widgets → features → entities → shared`; a slice is imported only
-through its `index.ts`; slices of the same layer do not import each other.
+Client (FSD): `app → pages → widgets → features → entities → shared` (`fsd-layer-order`); a slice is imported only
+through its `index.ts` (`fsd-slice-via-index`); slices of the same layer do not import each other (`fsd-no-same-layer-slices`).
+`display/` (the read-only scoreboard entry, `display.html`) is a top-level entry beside `app`: it may import only
+`widgets`, `entities` and `shared`, and no layer imports it. Its bundle must not contain React (checked by the web build).
 
 ## 3. TypeScript
 
@@ -101,12 +107,20 @@ New behavior is written test-first (red → green → refactor).
 
 ## 6. CI (GitHub Actions)
 
-1. `pnpm install --frozen-lockfile`
-2. `turbo run lint typecheck test` (ESLint, `tsc --noEmit`, Vitest)
-3. `depcruise` — architecture boundary check
-4. `turbo run build` → Docker image (pushed only from `main` / tags)
-5. Android APK build (`cap sync android` + Gradle) — on tags
-6. Playwright e2e against the built image — on PRs to `main`
+Job `check` (every push and PR):
+
+1. `pnpm install --frozen-lockfile`, then `pnpm peers check` (no unmet or conflicting peer dependencies)
+2. `pnpm format:check`
+3. `turbo run lint typecheck` (ESLint, `tsc --noEmit`)
+4. `pnpm test:ci` — Vitest with `--sequence.shuffle`, seed = the run id (printed in the log, reproducible with `VITEST_SEED`)
+5. `pnpm depcruise` — architecture boundary check
+6. `turbo run build`
+
+Job `image` (after `check`): Docker build of `infra/docker/Dockerfile`; pushed to GHCR only from `main` / `v*` tags.
+Job `e2e` (PRs): builds the image as `edgepong:e2e`, starts `infra/dev/compose.e2e.yml`, asserts PID 1 runs as
+uid 1000 and owns its data dir, then Playwright (HTTPS via Caddy `tls internal`, CA trusted in an isolated NSS db).
+
+Android APK build (`cap sync android` + Gradle, on tags) joins the pipeline in Phase 4 with the Capacitor shell.
 
 ## 7. Git and ADRs
 

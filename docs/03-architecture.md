@@ -20,21 +20,24 @@
 edgepong/
 ├─ apps/
 │  ├─ server/                 NestJS app (HTTP + WS + serving the SPA)
-│  └─ web/                    React + Vite (PWA), Capacitor (android/, later ios/)
+│  └─ web/                    React + Vite (PWA); Capacitor `android/` arrives in Phase 4, `ios/` later
 ├─ packages/
 │  ├─ domain/                 pure TS: scoring, rating, tournament, shared
 │  ├─ contracts/              Zod schemas: REST DTOs, WS protocol, error codes
 │  ├─ auth-protocol/          canonical payloads for signatures, base64url, protocol versions
-│  └─ config/                 shared tsconfig, eslint, depcruise presets
+│  └─ config/                 shared tsconfig, eslint, vitest presets
+├─ tools/
+│  └─ arch-tests/             tests of the guard rails themselves (ESLint rules, dependency-cruiser rules) on fixtures
+├─ e2e/                       Playwright against the built image over HTTPS
 ├─ infra/
 │  ├─ docker/Dockerfile       multi-stage: build web + server → one image
 │  ├─ compose.yml             app only (behind the operator's proxy)
 │  ├─ nginx.conf.example      TLS, HTTP → HTTPS, WebSocket upgrade
 │  ├─ compose.caddy.yml       optional profile: Caddy with automatic HTTPS
 │  ├─ Caddyfile
-│  └─ dev/                    mkcert setup for LAN testing, Caddy `tls internal` for e2e
+│  └─ dev/                    mkcert setup for LAN testing, Caddy `tls internal` + compose for e2e
 ├─ docs/
-├─ pnpm-workspace.yaml · turbo.json · .nvmrc · CLAUDE.md
+├─ pnpm-workspace.yaml · turbo.json · .dependency-cruiser.cjs · .nvmrc · CLAUDE.md
 ```
 
 Package dependency graph (arrow = "may import"):
@@ -54,6 +57,11 @@ graph LR
 `packages/domain` depends on nothing, not even `zod`.
 
 ## 3. Server (`apps/server`)
+
+State after Phase 2 (skeleton): `platform/{config,observability,http,database,health,static,realtime}`
+exist and work; `modules/*` contain only an empty module and `index.ts` each; `platform/events`,
+`platform/backup` and `cli/` are not there yet and arrive with the features that need them. The tree below is
+the target layout.
 
 ```
 apps/server/src/

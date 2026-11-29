@@ -126,10 +126,10 @@ Pub/sub is in-memory behind an `EventBus` port; a Redis adapter only if multiple
 
 | Layer | Choice | Note |
 |---|---|---|
-| Runtime | Node.js Active LTS | pinned in `.nvmrc` and the Dockerfile |
+| Runtime | Node.js 26 | pinned in `.nvmrc` (`26`), `engines` and the Dockerfile; pnpm 12.23.0 via `packageManager` (installed standalone, corepack is not bundled with Node 26) |
 | Monorepo | pnpm workspaces + Turborepo | task cache, `turbo run lint test build` |
-| Language | TypeScript `strict` | `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` |
-| Server | NestJS + `@nestjs/platform-fastify` | |
+| Language | TypeScript 6.0 `strict` | `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`; held at 6.0.x because `typescript-eslint` peers `<6.1` |
+| Server | NestJS 11 + `@nestjs/platform-fastify` | `@fastify/static` 10 (the major `platform-fastify` 11 peers); `nestjs-zod` peers `^10 \|\| ^11` |
 | Validation/contracts | Zod + `nestjs-zod` | OpenAPI generated from Zod |
 | WebSocket | `@nestjs/platform-ws` (`ws`) | own typed protocol |
 | ORM/migrations | Drizzle ORM + drizzle-kit, `better-sqlite3` | migrations on startup |
@@ -152,4 +152,4 @@ Pub/sub is in-memory behind an `EventBus` port; a Redis adapter only if multiple
 | Quality | ESLint (flat) + typescript-eslint, Prettier, dependency-cruiser | |
 | Deployment | Docker (single image) behind the operator's proxy; nginx example, optional Caddy profile | `infra/`, [ADR-0010](adr/0010-tls-at-operator-proxy.md) |
 | Dev TLS | `mkcert` (LAN devices), Caddy `tls internal` (e2e) | localhost needs none |
-| CI | GitHub Actions | lint/test/build, image, APK |
+| CI | GitHub Actions | lint/test/build, image, e2e; APK from Phase 4 |

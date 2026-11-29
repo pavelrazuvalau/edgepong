@@ -193,7 +193,7 @@ Details: [05-live-scoring.md](05-live-scoring.md).
 | OP-7 | Client error reporting: Web/APK errors (incl. offline-queue conflicts) are sent to the server and logged with the same correlation IDs | M |
 | OP-8 | `edgepong diag` CLI: a redacted diagnostic bundle (version, config without secrets, migration state, DB stats, recent warnings/errors) a self-hoster can attach to a bug report | S |
 | OP-9 | Prometheus-compatible `/metrics` (requests, errors by code, WS connections, outbox lag, backup age), off by default | S |
-| OP-5 | Configuration via env, validated at startup (`PUBLIC_ORIGIN` — required, HTTPS unless localhost; `TRUST_PROXY`; `DATA_DIR`, …) | M |
+| OP-5 | Configuration via env, validated at startup: `PUBLIC_ORIGIN` (required; bare origin, HTTPS unless localhost), `TRUST_PROXY` (comma-separated IPs/CIDRs, default none), `DATA_DIR` (default `/data` in the image), `PORT` (default 3000), `LOG_LEVEL` (default `info`), `APP_VERSION` and `APP_COMMIT` (set at image build, shown by `/healthz`) | M |
 
 ## 5. Non-functional requirements
 

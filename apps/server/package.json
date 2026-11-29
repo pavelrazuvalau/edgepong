@@ -6,6 +6,7 @@
   "scripts": {
     "build": "swc src -d dist --strip-leading-paths --config-file .swcrc --ignore \"**/*.spec.ts\"",
     "start": "node dist/main.js",
+    "dev": "pnpm run build && (swc src -d dist --strip-leading-paths --config-file .swcrc --ignore \"**/*.spec.ts\" --watch --quiet & PUBLIC_ORIGIN=http://localhost:5173 DATA_DIR=../../.dev-data node --watch dist/main.js; kill $! 2>/dev/null)",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
@@ -39,6 +40,7 @@
     "@types/better-sqlite3": "9.6.0",
     "@types/node": "26.6.11",
     "@types/ws": "8.18.2",
+    "chokidar": "5.0.0",
     "drizzle-kit": "0.31.11",
     "eslint": "10.16.0",
     "typescript": "6.0.3",

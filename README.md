@@ -4,7 +4,8 @@ A self-hosted app for local table-tennis communities (offices, clubs, groups of 
 leagues, Elo rating, tournaments (groups + playoffs), live scoring with **Scorer** and **Scoreboard**
 modes, and **passwordless** sign-in via per-device cryptographic keys and one-time invite codes.
 
-> **Status:** Phase 1 complete — requirements, stack and architecture. No application code yet.
+> **Status:** Phase 2 complete — monorepo skeleton: a running server (health, static SPA, WebSocket ping), a PWA shell,
+> Docker image, CI and e2e. No product features yet; see the [roadmap](docs/02-prd.md).
 
 ## Documentation
 
@@ -20,6 +21,20 @@ modes, and **passwordless** sign-in via per-device cryptographic keys and one-ti
 | [docs/07-observability.md](docs/07-observability.md) | Structured logs, correlation, redaction, diagnostics |
 | [docs/adr/](docs/adr/) | Architecture Decision Records |
 | [docs/specs/](docs/specs/) · [docs/plans/](docs/plans/) | Per-feature design specs and implementation plans |
+
+## Quick start
+
+Requires Node 26 (`nvm use`), pnpm 12.23.0 (`npm i -g pnpm@12.23.0`) and, for the image and e2e, Docker.
+
+```sh
+nvm use && pnpm install
+pnpm dev          # server on :3000, web on http://localhost:5173 (proxies /api, /healthz, /readyz, /ws)
+pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise && pnpm build
+```
+
+Local dev data goes to `.dev-data/` (gitignored). Run the production image behind your own TLS proxy with
+[infra/compose.yml](infra/compose.yml) (set `PUBLIC_ORIGIN`, e.g. `https://edgepong.example.com`); LAN HTTPS and the
+e2e stack are described in [infra/dev/README.md](infra/dev/README.md).
 
 ## Stack (short)
 
