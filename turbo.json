@@ -23,6 +23,7 @@
     },
     "build": {
       "dependsOn": ["^build"],
+      "env": ["APP_VERSION"],
       "outputs": ["dist/**"]
     },
     "//#lint:root": {

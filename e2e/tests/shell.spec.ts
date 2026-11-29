@@ -30,12 +30,16 @@ test('shell renders, service worker activates, no CSP or Trusted Types violation
   const health = (await (await request.get('/healthz')).json()) as { version: string };
   expect(health.version).not.toBe('');
   expect(health.version).not.toBe('0.0.0+dev');
-  const serverOk = new RegExp(`Server OK · ${health.version.replace(/[.+]/g, '\\$&')}`);
+  const escaped = health.version.replace(/[.+]/g, '\\$&');
+  const serverOk = new RegExp(`Server OK · ${escaped}`);
+  // The client line proves the web bundle was built with the same APP_VERSION as the server.
+  const clientVersion = new RegExp(`^Version ${escaped}$`);
 
   const first = await collectViolations(page);
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'EdgePong' })).toBeVisible();
   await expect(page.getByText(serverOk)).toBeVisible();
+  await expect(page.getByText(clientVersion)).toBeVisible();
 
   const state = await page.evaluate(async () => {
     const reg = await navigator.serviceWorker.ready;
@@ -56,6 +60,7 @@ test('shell renders, service worker activates, no CSP or Trusted Types violation
   const next = await collectViolations(second);
   await second.goto('/');
   await expect(second.getByText(serverOk)).toBeVisible();
+  await expect(second.getByText(clientVersion)).toBeVisible();
 
   expect(first.violations).toEqual([]);
   expect(first.consoleMessages).toEqual([]);
@@ -63,7 +68,9 @@ test('shell renders, service worker activates, no CSP or Trusted Types violation
   expect(next.consoleMessages).toEqual([]);
 });
 
-test('display route shows the scoreboard placeholder', async ({ page }) => {
-  await page.goto('/display/table/7');
-  await expect(page.getByText('Scoreboard — not connected')).toBeVisible();
-});
+for (const path of ['/display/table/7', '/display.html']) {
+  test(`display entry ${path} shows the scoreboard placeholder`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByText('Scoreboard — not connected')).toBeVisible();
+  });
+}

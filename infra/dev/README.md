@@ -32,7 +32,7 @@ Rootless Docker cannot bind port 443 by default: either run `sudo sysctl net.ipv
 `tls internal` on `https://localhost:8443`. Playwright uses `ignoreHTTPSErrors`.
 
 ```sh
-docker build -f infra/docker/Dockerfile --build-arg APP_VERSION=0.0.0+e2e -t edgepong:ci .
+docker build -f infra/docker/Dockerfile --build-arg APP_VERSION=0.0.0+local -t edgepong:ci .
 docker compose -f infra/dev/compose.e2e.yml up -d --wait
 export E2E_BROWSER_HOME=$(e2e/scripts/trust-caddy-ca.sh)   # needs certutil (libnss3-tools)
 pnpm --filter @edgepong/e2e exec playwright install chromium
