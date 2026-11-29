@@ -3,7 +3,7 @@
 # Layout mirrors the repo (the server resolves its web root and migrations relative to its own dist):
 #   /app/apps/server/{dist,drizzle,package.json,node_modules}   /app/apps/web/dist
 
-FROM node:26-slim AS base
+FROM node:26.13.1-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS base
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 # Node 26 no longer bundles corepack; pin the root packageManager version explicitly.
@@ -38,7 +38,7 @@ RUN pnpm turbo run build
 RUN pnpm --filter @edgepong/server deploy --legacy --prod /out
 
 # --- runtime ---------------------------------------------------------------------------------------
-FROM node:26-slim AS runtime
+FROM node:26.13.1-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS runtime
 ARG APP_VERSION=0.0.0+dev
 ARG APP_COMMIT=unknown
 ENV NODE_ENV=production \
