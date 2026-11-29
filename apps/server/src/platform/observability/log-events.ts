@@ -9,8 +9,10 @@ export const LOG_EVENTS = {
   requestFailed: 'request.failed',
   requestRejected: 'request.rejected',
   migrationApplied: 'migration.applied',
-  dataDirNotWritable: 'data_dir.not_writable',
+  datadirNotWritable: 'datadir.not_writable',
+  migrationFailed: 'migration.failed',
   readinessFailed: 'readiness.failed',
+  readinessRecovered: 'readiness.recovered',
   staticDisabled: 'static.disabled',
 } as const;
 

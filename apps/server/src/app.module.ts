@@ -10,6 +10,7 @@ import { ConfigModule } from './platform/config/config.module.js';
 import type { AppConfig } from './platform/config/config.schema.js';
 import { DatabaseModule } from './platform/database/database.module.js';
 import { HealthModule } from './platform/health/health.module.js';
+import type { StatFs } from './platform/health/disk-space.check.js';
 import type { ReadinessCheck } from './platform/health/readiness-check.js';
 import { HttpModule } from './platform/http/http.module.js';
 import { LoggerModule } from './platform/observability/logger.module.js';
@@ -19,6 +20,7 @@ export interface AppModuleOptions {
   logStream?: NodeJS.WritableStream | undefined;
   extraModules?: readonly Type[] | undefined;
   readinessChecks?: readonly ReadinessCheck[] | undefined;
+  statfs?: StatFs | undefined;
 }
 
 @Module({
@@ -33,7 +35,7 @@ export interface AppModuleOptions {
   ],
 })
 export class AppModule {
-  /** `extraModules` and `readinessChecks` are test-only; production passes neither. */
+  /** `extraModules`, `readinessChecks` and `statfs` are test-only; production passes neither. */
   static register(config: AppConfig, options: AppModuleOptions): DynamicModule {
     return {
       module: AppModule,
@@ -41,7 +43,7 @@ export class AppModule {
         ConfigModule.forRoot(config),
         LoggerModule.forRoot(config, options.logStream),
         DatabaseModule.forRoot(options.migrationsFolder),
-        HealthModule.register(options.readinessChecks),
+        HealthModule.register(options.readinessChecks, options.statfs),
         HttpModule,
         ...(options.extraModules ?? []),
       ],

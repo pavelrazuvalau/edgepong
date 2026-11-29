@@ -10,6 +10,9 @@ import { READINESS_CHECKS, type ReadinessCheck } from './readiness-check.js';
 /** Root-level probes, outside `/api`; trailing slashes are ignored by the Fastify router (create-app.ts). */
 @Controller()
 export class HealthController {
+  /** Last reported state, so only transitions are logged (probes arrive every few seconds). */
+  private wasReady = true;
+
   constructor(
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     @Inject(READINESS_CHECKS) private readonly checks: readonly ReadinessCheck[],
@@ -28,11 +31,20 @@ export class HealthController {
     );
     const checks = Object.fromEntries(results) as ReadyResponse['checks'];
     const failed = results.filter(([, r]) => r.status === 'fail').map(([name]) => name);
-    if (failed.length === 0) return { status: 'ready', checks };
-    this.logger.logger.warn(
-      { event: LOG_EVENTS.readinessFailed, failed },
-      'readiness check failed',
-    );
+    if (failed.length === 0) {
+      if (!this.wasReady) {
+        this.logger.logger.info({ event: LOG_EVENTS.readinessRecovered }, 'readiness recovered');
+      }
+      this.wasReady = true;
+      return { status: 'ready', checks };
+    }
+    if (this.wasReady) {
+      this.logger.logger.warn(
+        { event: LOG_EVENTS.readinessFailed, failed },
+        'readiness check failed',
+      );
+    }
+    this.wasReady = false;
     void reply.status(503);
     return { status: 'not-ready', checks };
   }

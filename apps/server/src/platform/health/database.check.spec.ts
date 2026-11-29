@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { defaultMigrationsFolder } from '../../bootstrap/paths.js';
 import { runMigrations } from '../database/migrate.js';
@@ -33,6 +34,18 @@ describe('database and migrations checks', () => {
     expect(result.status).toBe('fail');
     expect(result.detail).toEqual(expect.any(String));
     sqlite.close();
+  });
+
+  it('database check reports the original failure when the rollback fails too', async () => {
+    const failing = {
+      inTransaction: true,
+      pragma: () => 0,
+      exec: (sql: string) => {
+        throw new Error(sql === 'ROLLBACK' ? 'rollback failed' : 'database is locked');
+      },
+    };
+    const check = new DatabaseCheck({ sqlite: failing as unknown as Database.Database });
+    expect(await check.run()).toEqual({ status: 'fail', detail: 'database is locked' });
   });
 
   it('migrations check is ok when current and fails when pending', async () => {

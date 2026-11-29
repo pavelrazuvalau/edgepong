@@ -19,7 +19,11 @@ export class DatabaseCheck implements ReadinessCheck {
       sqlite.exec('ROLLBACK');
       return Promise.resolve({ status: 'ok' });
     } catch (error) {
-      if (sqlite.inTransaction) sqlite.exec('ROLLBACK');
+      try {
+        if (sqlite.inTransaction) sqlite.exec('ROLLBACK');
+      } catch {
+        // a failing rollback must not escape the check; the original failure is what we report
+      }
       return Promise.resolve({
         status: 'fail',
         detail: error instanceof Error ? error.message : 'database not writable',

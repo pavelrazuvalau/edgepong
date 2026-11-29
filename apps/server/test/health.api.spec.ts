@@ -96,6 +96,52 @@ describe('health endpoints', () => {
     expect(ReadyResponse.parse(res.json()).checks.database.status).toBe('fail');
   });
 
+  it('warns once per outage and logs recovery, not one line per probe', async () => {
+    let healthy = false;
+    const flaky: ReadinessCheck = {
+      name: 'diskSpace',
+      run: () =>
+        Promise.resolve(healthy ? { status: 'ok' } : { status: 'fail', detail: 'disk full' }),
+    };
+    started = await startTestApp(
+      {},
+      { readinessChecks: [check('database', true), check('migrations', true), flaky] },
+    );
+    const readyz = () => started!.app.inject({ method: 'GET', url: '/readyz' });
+    const events = (event: string) => started!.logs().filter((l) => l['event'] === event);
+
+    expect((await readyz()).statusCode).toBe(503);
+    expect((await readyz()).statusCode).toBe(503);
+    expect(events(LOG_EVENTS.readinessFailed)).toHaveLength(1);
+    expect(events(LOG_EVENTS.readinessRecovered)).toHaveLength(0);
+
+    healthy = true;
+    expect((await readyz()).statusCode).toBe(200);
+    expect((await readyz()).statusCode).toBe(200);
+    expect(events(LOG_EVENTS.readinessRecovered)).toHaveLength(1);
+    expect(events(LOG_EVENTS.readinessRecovered)[0]).toMatchObject({ level: 'info' });
+
+    healthy = false;
+    expect((await readyz()).statusCode).toBe(503);
+    expect(events(LOG_EVENTS.readinessFailed)).toHaveLength(2);
+    expect(linesMissingExplicitEvent(started.logs())).toEqual([]);
+  });
+
+  it('a real DiskSpaceCheck failure makes /readyz 503 through the default wiring', async () => {
+    started = await startTestApp(
+      {},
+      { statfs: () => Promise.resolve({ bavail: 10, bsize: 4096 }) },
+    );
+    const res = await started.app.inject({ method: 'GET', url: '/readyz' });
+    expect(res.statusCode).toBe(503);
+    const body = ReadyResponse.parse(res.json());
+    expect(body.status).toBe('not-ready');
+    expect(body.checks.diskSpace.status).toBe('fail');
+    expect(body.checks.diskSpace.detail).toContain('MiB free');
+    expect(body.checks.database).toEqual({ status: 'ok' });
+    expect(body.checks.migrations).toEqual({ status: 'ok' });
+  });
+
   it('logs applied migrations at startup', async () => {
     started = await startTestApp();
     expect(started.logs().find((l) => l['event'] === LOG_EVENTS.migrationApplied)).toMatchObject({
@@ -120,7 +166,7 @@ describe.skipIf(process.getuid?.() === 0)('startup with an unwritable data dir',
     try {
       await resetPinoRoot();
       await expect(createApp(testConfig({ dataDir }), { logStream })).rejects.toThrow();
-      const line = parseLogLines(buffer).find((l) => l['event'] === LOG_EVENTS.dataDirNotWritable);
+      const line = parseLogLines(buffer).find((l) => l['event'] === LOG_EVENTS.datadirNotWritable);
       expect(line).toMatchObject({ level: 'error', dataDir, msg: 'data directory not writable' });
     } finally {
       chmodSync(dataDir, 0o700);

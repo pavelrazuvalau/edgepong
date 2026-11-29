@@ -5,6 +5,7 @@ import type { FastifyInstance } from 'fastify';
 import { Logger, PinoLogger } from 'nestjs-pino';
 import { AppModule } from '../app.module.js';
 import type { AppConfig } from '../platform/config/config.schema.js';
+import type { StatFs } from '../platform/health/disk-space.check.js';
 import type { ReadinessCheck } from '../platform/health/readiness-check.js';
 import { registerSecurityHeaders } from '../platform/http/security-headers.js';
 import { FrameworkQuietLogger } from '../platform/observability/framework-logger.js';
@@ -21,6 +22,8 @@ export interface CreateAppOptions {
   extraModules?: Type[];
   /** Test-only: replaces the default /readyz checks. */
   readinessChecks?: readonly ReadinessCheck[];
+  /** Test-only: replaces the disk-space probe of the default /readyz checks. */
+  statfs?: StatFs;
 }
 
 export async function createApp(
@@ -38,6 +41,7 @@ export async function createApp(
       logStream: options.logStream,
       extraModules: options.extraModules,
       readinessChecks: options.readinessChecks,
+      statfs: options.statfs,
     }),
     adapter,
     { bufferLogs: true },

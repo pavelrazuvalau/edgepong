@@ -42,6 +42,18 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
   async onModuleInit(): Promise<void> {
     await this.ensureWritableDataDir();
     const { sqlite, db } = (this.handle = openDatabase(this.config.dataDir));
+    try {
+      this.migrate(sqlite, db);
+    } catch (error) {
+      this.logger.logger.error(
+        { event: LOG_EVENTS.migrationFailed, err: error },
+        'migration failed',
+      );
+      throw error;
+    }
+  }
+
+  private migrate(sqlite: Database.Database, db: BetterSQLite3Database): void {
     const before = migrationStatus(sqlite, this.migrationsFolder);
     runMigrations(db, this.migrationsFolder);
     const after = migrationStatus(sqlite, this.migrationsFolder);
@@ -70,7 +82,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       await access(dataDir, constants.R_OK | constants.W_OK | constants.X_OK);
     } catch (error) {
       this.logger.logger.error(
-        { event: LOG_EVENTS.dataDirNotWritable, dataDir, err: error },
+        { event: LOG_EVENTS.datadirNotWritable, dataDir, err: error },
         'data directory not writable',
       );
       throw error;

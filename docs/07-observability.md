@@ -97,7 +97,9 @@ fields, never secrets. A unit test pins this limit so nobody assumes otherwise.
 ## 5. Health, metrics, diagnostics
 
 - `/healthz` — process is alive. `/readyz` — DB writable, migrations at the expected version, disk space
-  above threshold, last backup younger than 26 h.
+  above threshold. The last-backup-younger-than-26 h check arrives with OP-3 (Phase 8). `readiness.failed`
+  (`warn`) is logged once when `/readyz` turns not-ready, `readiness.recovered` (`info`) when it is ready
+  again; repeated probes while the state is unchanged log nothing.
 - `/metrics` (OP-9, off by default, `METRICS_ENABLED=true`) — Prometheus format: requests and errors by
   code, WS connections, outbox lag, backup age.
 - `edgepong diag` (OP-8) — writes a redacted bundle: version/commit, config without secrets, migration

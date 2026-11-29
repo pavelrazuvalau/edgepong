@@ -209,8 +209,7 @@ describe('correlation and logging', () => {
     });
 
     it('has lowercase dotted area.action values', () => {
-      for (const value of Object.values(LOG_EVENTS))
-        expect(value).toMatch(/^[a-z][a-z_]*\.[a-z_]+$/);
+      for (const value of Object.values(LOG_EVENTS)) expect(value).toMatch(/^[a-z]+\.[a-z_]+$/);
     });
   });
 });
