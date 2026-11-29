@@ -1,0 +1,240 @@
+[
+  {
+    "name": "Bo3 deciding game: left end flips once at 5:x",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAAAA"
+      },
+      {
+        "points": "BBBBBBBBBBB"
+      },
+      {
+        "points": "AAAA"
+      }
+    ],
+    "expect": {
+      "isDecidingGame": true,
+      "leftEnd": "A",
+      "server": "A"
+    }
+  },
+  {
+    "name": "Bo3 deciding game: left end flipped after a side reaches 5",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAAAA"
+      },
+      {
+        "points": "BBBBBBBBBBB"
+      },
+      {
+        "points": "AAAAA"
+      }
+    ],
+    "expect": {
+      "leftEnd": "B",
+      "current": [5, 0]
+    }
+  },
+  {
+    "name": "Bo3 deciding game: no second flip later",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAAAA"
+      },
+      {
+        "points": "BBBBBBBBBBB"
+      },
+      {
+        "points": "AAAAABBBBBAA"
+      }
+    ],
+    "expect": {
+      "leftEnd": "B",
+      "current": [7, 5]
+    }
+  },
+  {
+    "name": "Bo1 swaps ends at 5",
+    "preset": "ittf-11",
+    "gamesToWin": 1,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAA"
+      }
+    ],
+    "expect": {
+      "leftEnd": "B"
+    }
+  },
+  {
+    "name": "Bo1 before 5 no swap",
+    "preset": "ittf-11",
+    "gamesToWin": 1,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAA"
+      }
+    ],
+    "expect": {
+      "leftEnd": "A"
+    }
+  },
+  {
+    "name": "ends change after each game",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAAAA"
+      }
+    ],
+    "expect": {
+      "leftEnd": "B",
+      "games": [[11, 0]]
+    }
+  },
+  {
+    "name": "21-point deciding game swaps at 10",
+    "preset": "legacy-21",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAAAAAAAAAAAAAA"
+      },
+      {
+        "points": "BBBBBBBBBBBBBBBBBBBBB"
+      },
+      {
+        "points": "AAAAAAAAA"
+      }
+    ],
+    "expect": {
+      "leftEnd": "A"
+    }
+  },
+  {
+    "name": "21-point deciding game swaps at 10 (reached)",
+    "preset": "legacy-21",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAAAAAAAAAAAAAA"
+      },
+      {
+        "points": "BBBBBBBBBBBBBBBBBBBBB"
+      },
+      {
+        "points": "AAAAAAAAAA"
+      }
+    ],
+    "expect": {
+      "leftEnd": "B"
+    }
+  },
+  {
+    "name": "sides.swapped flips the left end",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "type": "sides.swapped"
+      }
+    ],
+    "expect": {
+      "leftEnd": "B"
+    }
+  },
+  {
+    "name": "sides.swapped twice restores the left end",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "type": "sides.swapped"
+      },
+      {
+        "type": "sides.swapped"
+      }
+    ],
+    "expect": {
+      "leftEnd": "A"
+    }
+  }
+]

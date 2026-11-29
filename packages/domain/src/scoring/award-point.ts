@@ -1,4 +1,8 @@
 import type { Side } from '../shared/side.js';
+import { other } from '../shared/side.js';
+import { deriveLeftEnd } from './ends.js';
+import { deriveServer } from './serve.js';
+import { thresholds } from './rules.js';
 import type { FoldState } from './fold-state.js';
 import type { GameScore } from './outcome.js';
 import type { MatchRules } from './rules.js';
@@ -17,7 +21,34 @@ function hasWonGame(score: GameScore, side: Side, rules: MatchRules): boolean {
   return own >= rules.pointsPerGame && own - opp >= rules.winBy;
 }
 
-/** Recomputes `gamePoint`, `matchPoint` and `isDecidingGame` from the score. */
+/**
+ * Derives server, receiver and left end from the score (Law 2.13); the deciding-game ends
+ * swap latches once when a side first reaches `endsSwapAt` (Law 2.13.7).
+ */
+export function withDerived(s: FoldState, rules: MatchRules): FoldState {
+  if (s.status !== 'in-progress' || s.firstServer === null || s.initialLeft === null) return s;
+  const reached = Math.max(s.current[0], s.current[1]) >= thresholds(rules).endsSwapAt;
+  const decidingSwapDone =
+    s.decidingSwapDone || (s.isDecidingGame && rules.swapEndsInDecider && reached);
+  const gameIndex = s.games.length;
+  const server = deriveServer({
+    firstServer: s.firstServer,
+    gameIndex,
+    score: s.current,
+    rules,
+    sequenceFlipped: s.sequenceFlipped,
+    expediteAnchor: s.expediteAnchor,
+  });
+  const leftEnd = deriveLeftEnd({
+    initialLeft: s.initialLeft,
+    gameIndex,
+    decidingSwapDone,
+    manualFlips: s.manualEndsFlips,
+  });
+  return { ...s, decidingSwapDone, server, receiver: other(server), leftEnd };
+}
+
+/** Recomputes `gamePoint`, `matchPoint` and `isDecidingGame` from the score, then serve and ends. */
 export function withScoreFlags(s: FoldState, rules: MatchRules): FoldState {
   if (s.status !== 'in-progress') {
     return { ...s, gamePoint: null, matchPoint: null, isDecidingGame: false };
@@ -26,7 +57,7 @@ export function withScoreFlags(s: FoldState, rules: MatchRules): FoldState {
   const matchPoint =
     gamePoint !== null && s.gamesWon[gamePoint] + 1 === rules.gamesToWin ? gamePoint : null;
   const isDecidingGame = s.games.length === 2 * rules.gamesToWin - 2;
-  return { ...s, gamePoint, matchPoint, isDecidingGame };
+  return withDerived({ ...s, gamePoint, matchPoint, isDecidingGame }, rules);
 }
 
 /** Adds one point; closes the game at the win condition and the match at `gamesToWin`. */

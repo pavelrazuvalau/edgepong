@@ -18,7 +18,10 @@ import { scoringPresets, type GamesToWin } from './rules.js';
 import bo3Deciding from './__vectors__/bo3-deciding.json' with { type: 'json' };
 import bo5Straight from './__vectors__/bo5-straight.json' with { type: 'json' };
 import deuce from './__vectors__/deuce.json' with { type: 'json' };
+import serverCorrected from './__vectors__/server-corrected.json' with { type: 'json' };
+import serveOrder from './__vectors__/serve-order.json' with { type: 'json' };
 import legacy21 from './__vectors__/legacy-21.json' with { type: 'json' };
+import ends from './__vectors__/ends.json' with { type: 'json' };
 import rejectionsBasic from './__vectors__/rejections-basic.json' with { type: 'json' };
 
 type VectorEvent = ScoreEvent | { readonly points: string };
@@ -35,6 +38,9 @@ interface Vector {
 const files: Readonly<Record<string, readonly Vector[]>> = {
   'bo3-deciding': bo3Deciding as unknown as readonly Vector[],
   'bo5-straight': bo5Straight as unknown as readonly Vector[],
+  ends: ends as unknown as readonly Vector[],
+  'serve-order': serveOrder as unknown as readonly Vector[],
+  'server-corrected': serverCorrected as unknown as readonly Vector[],
   deuce: deuce as unknown as readonly Vector[],
   'legacy-21': legacy21 as unknown as readonly Vector[],
   'rejections-basic': rejectionsBasic as unknown as readonly Vector[],
@@ -62,6 +68,9 @@ for (const [file, vectors] of Object.entries(files)) {
   describe(file, () => {
     for (const v of vectors) {
       it(v.name, () => {
+        if ((v.expect === undefined) === (v.expectError === undefined)) {
+          throw new Error(`Vector needs exactly one of expect / expectError: ${v.name}`);
+        }
         const result = foldMatch(rulesOf(v), expand(v.events));
         if (v.expectError !== undefined) {
           expect(result.ok).toBe(false);
@@ -71,6 +80,9 @@ for (const [file, vectors] of Object.entries(files)) {
         } else {
           expect(result.ok).toBe(true);
           expect(result.ok && result.value).toMatchObject(v.expect ?? {});
+          const value: object = result.ok ? result.value : {};
+          expect(value).not.toHaveProperty('firstServer');
+          expect(value).not.toHaveProperty('sequenceFlipped');
         }
       });
     }

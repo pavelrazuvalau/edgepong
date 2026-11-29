@@ -13,8 +13,13 @@ export interface FoldState extends MatchState {
   readonly sequenceFlipped: boolean;
   /** Number of manual `sides.swapped` toggles. */
   readonly manualEndsFlips: number;
-  /** Server expedite alternation starts from (Law 2.15), null while expedite is off. */
-  readonly expediteAnchor: Side | null;
+  /** Left end given by `match.started`. */
+  readonly initialLeft: Side | null;
+  /**
+   * Expedite alternation (Law 2.15), null while expedite is off: `server` serves at total
+   * game point `fromPoint`, then service alternates every point.
+   */
+  readonly expediteAnchor: { readonly fromPoint: number; readonly server: Side } | null;
   /** The last effective event of the current game was `let.called`. */
   readonly lastWasLet: boolean;
   /** Ends were already changed in the deciding game (Law 2.13.7). */
@@ -45,6 +50,7 @@ export function initialFoldState(rules: MatchRules): FoldState {
     winner: null,
     outcome: null,
     firstServer: null,
+    initialLeft: null,
     sequenceFlipped: false,
     manualEndsFlips: 0,
     expediteAnchor: null,

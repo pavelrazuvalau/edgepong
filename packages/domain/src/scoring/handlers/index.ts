@@ -1,6 +1,8 @@
 import type { HandlerMap } from './handler.js';
 import { matchStarted } from './match-started.js';
 import { pointWon } from './point-won.js';
+import { serverCorrected } from './server-corrected.js';
+import { sidesSwapped } from './sides-swapped.js';
 
 export type { HandledType, Handler, HandlerMap } from './handler.js';
 
@@ -8,4 +10,6 @@ export type { HandledType, Handler, HandlerMap } from './handler.js';
 export const handlers: Partial<HandlerMap> = {
   'match.started': matchStarted,
   'point.won': pointWon,
+  'server.corrected': serverCorrected,
+  'sides.swapped': sidesSwapped,
 };
