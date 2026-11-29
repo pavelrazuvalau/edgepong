@@ -9,5 +9,5 @@ void i18n.use(initReactI18next).init({
   fallbackLng: 'en',
   resources: { en: { translation: en } },
   interpolation: { escapeValue: false },
-  initAsync: false,
+  initAsync: false, // resources are bundled: init synchronously so the first render already has translations
 });

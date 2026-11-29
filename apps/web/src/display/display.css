@@ -1,0 +1,15 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #000;
+  color: #fff;
+  font-family: system-ui, sans-serif;
+}
+
+#display {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  font-size: 4vw;
+}
