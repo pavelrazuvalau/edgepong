@@ -43,9 +43,20 @@ describe('kFactor', () => {
 
 describe('validateParams', () => {
   const v = (x: unknown) => eloCalculator.validateParams(x);
-  it('accepts defaults and returns a fresh object', () => {
-    const r = v({ ...DEFAULT_ELO_PARAMS, extra: 1 });
-    expect(r).toEqual({ ok: true, value: DEFAULT_ELO_PARAMS });
+  it('accepts defaults', () => {
+    expect(v(DEFAULT_ELO_PARAMS)).toEqual({ ok: true, value: DEFAULT_ELO_PARAMS });
+  });
+  it('returns a fresh object without extra properties', () => {
+    const input = { initialRating: 1200, provisionalK: 30, provisionalMatches: 5, k: 10, extra: 1 };
+    const r = v(input);
+    if (!r.ok) throw new Error('expected ok');
+    expect(r.value).not.toBe(input);
+    expect(r.value).toEqual({
+      initialRating: 1200,
+      provisionalK: 30,
+      provisionalMatches: 5,
+      k: 10,
+    });
   });
   it.each([
     [{ ...DEFAULT_ELO_PARAMS, k: 0 }, 'k'],
@@ -57,6 +68,9 @@ describe('validateParams', () => {
     [{ ...DEFAULT_ELO_PARAMS, provisionalMatches: -1 }, 'provisionalMatches'],
     [{ ...DEFAULT_ELO_PARAMS, provisionalMatches: 101 }, 'provisionalMatches'],
     [{ ...DEFAULT_ELO_PARAMS, initialRating: 3001, k: 0 }, 'initialRating'],
+    [{ ...DEFAULT_ELO_PARAMS, initialRating: 99, provisionalK: 0 }, 'initialRating'],
+    [{ ...DEFAULT_ELO_PARAMS, provisionalK: 0, provisionalMatches: -1 }, 'provisionalK'],
+    [{ ...DEFAULT_ELO_PARAMS, provisionalMatches: -1, k: 0 }, 'provisionalMatches'],
     [null, 'params'],
     [[], 'params'],
     ['x', 'params'],
@@ -109,6 +123,74 @@ describe('recompute (single match)', () => {
   it('rejects a match against oneself', () => {
     const r = run(DEFAULT_ELO_PARAMS, [], [match('a', 'a')]);
     expect(r).toEqual({ ok: false, error: { code: 'SAME_PLAYER', details: { matchId: 'm1' } } });
+  });
+
+  it('returns SAME_PLAYER for a bad match mid-list (all-or-nothing)', () => {
+    const r = run(DEFAULT_ELO_PARAMS, [], [match('a', 'b'), match('c', 'c')]);
+    expect(r).toEqual({ ok: false, error: { code: 'SAME_PLAYER', details: { matchId: 'm1' } } });
+  });
+
+  it('is not zero-sum when the players have different K', () => {
+    const r = run(
+      DEFAULT_ELO_PARAMS,
+      [
+        ['a', { rating: 1500, ratedMatches: 0 }],
+        ['b', { rating: 1500, ratedMatches: 10 }],
+      ],
+      [match('a', 'b')],
+    );
+    if (!r.ok) throw new Error('expected ok');
+    expect(r.value.entries.map((e) => [e.delta, e.k])).toEqual([
+      [20, 40],
+      [-10, 20],
+    ]);
+  });
+
+  it('feeds standings of each match into the next', () => {
+    const r = run(DEFAULT_ELO_PARAMS, [], [match('a', 'b'), match('a', 'b')]);
+    if (!r.ok) throw new Error('expected ok');
+    expect(r.value.entries.slice(2).map((e) => [e.before, e.delta, e.after, e.k])).toEqual([
+      [1520, 18, 1538, 40],
+      [1480, -18, 1462, 40],
+    ]);
+    expect(r.value.standings.get(p('a'))).toEqual({ rating: 1538, ratedMatches: 2 });
+  });
+
+  it('switches to the established K once ratedMatches reaches 9 -> 10 inside recompute', () => {
+    const r = run(
+      DEFAULT_ELO_PARAMS,
+      [
+        ['a', { rating: 1500, ratedMatches: 9 }],
+        ['b', { rating: 1500, ratedMatches: 10 }],
+      ],
+      [match('a', 'b'), match('a', 'b')],
+    );
+    if (!r.ok) throw new Error('expected ok');
+    const [a1, b1, a2, b2] = r.value.entries;
+    expect([a1?.k, b1?.k]).toEqual([40, 20]);
+    expect([a2?.k, b2?.k]).toEqual([20, 20]);
+    expect([a2?.before, a2?.delta, b2?.before, b2?.delta]).toEqual([1520, 9, 1490, -9]);
+  });
+
+  it('applies initialRating to missing players only and does not mutate start', () => {
+    const bRating: PlayerRating = { rating: 1300, ratedMatches: 5 };
+    const start = new Map<PlayerId, PlayerRating>([[p('b'), bRating]]);
+    const r = eloCalculator.recompute({
+      params: { ...DEFAULT_ELO_PARAMS, initialRating: 1200 },
+      start,
+      matches: [match('a', 'b')],
+    });
+    if (!r.ok) throw new Error('expected ok');
+    expect(r.value.entries.map((e) => [e.before, e.delta, e.k])).toEqual([
+      [1200, 26, 40],
+      [1300, -26, 40],
+    ]);
+    expect(r.value.standings.get(p('a'))).toEqual({ rating: 1226, ratedMatches: 1 });
+    expect(r.value.standings.get(p('b'))).toEqual({ rating: 1274, ratedMatches: 6 });
+    expect(start.size).toBe(1);
+    expect(start.get(p('b'))).toBe(bRating);
+    expect(bRating).toEqual({ rating: 1300, ratedMatches: 5 });
+    expect(r.value.standings).not.toBe(start);
   });
 
   it('is registered as elo', () => {

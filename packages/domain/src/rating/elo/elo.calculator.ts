@@ -33,6 +33,10 @@ function entryFor(params: EloParams, match: RatedMatch, who: Participant): Ratin
 export const eloCalculator: RatingCalculator<EloParams> = {
   id: 'elo',
   validateParams: validateEloParams,
+  /**
+   * Processes matches in the given order. All-or-nothing: a `SAME_PLAYER` match anywhere in the
+   * list yields the error and no partial output. `start` is never mutated.
+   */
   recompute({ params, start, matches }) {
     const standings = new Map<PlayerId, PlayerRating>(start);
     const entries: RatingEntry[] = [];

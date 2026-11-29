@@ -27,9 +27,10 @@ export function validateEloParams(input: unknown): Result<EloParams, DomainError
   if (typeof input !== 'object' || input === null || Array.isArray(input)) {
     return invalid('params');
   }
-  const { initialRating, provisionalK, provisionalMatches, k } = input as Readonly<
-    Record<string, unknown>
-  >;
+  const initialRating: unknown = Reflect.get(input, 'initialRating');
+  const provisionalK: unknown = Reflect.get(input, 'provisionalK');
+  const provisionalMatches: unknown = Reflect.get(input, 'provisionalMatches');
+  const k: unknown = Reflect.get(input, 'k');
   if (!inRange(initialRating, 100, 3000)) return invalid('initialRating');
   if (!inRange(provisionalK, 1, 100)) return invalid('provisionalK');
   if (!inRange(provisionalMatches, 0, 100)) return invalid('provisionalMatches');
