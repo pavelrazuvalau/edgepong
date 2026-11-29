@@ -11,6 +11,7 @@ export const LOG_EVENTS = {
   migrationApplied: 'migration.applied',
   dataDirNotWritable: 'data_dir.not_writable',
   readinessFailed: 'readiness.failed',
+  staticDisabled: 'static.disabled',
 } as const;
 
 /**
