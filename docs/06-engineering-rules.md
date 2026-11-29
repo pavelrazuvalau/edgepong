@@ -115,7 +115,7 @@ Job `check` (every push and PR):
 1. `pnpm install --frozen-lockfile`, then `pnpm peers check` (no unmet or conflicting peer dependencies)
 2. `pnpm format:check`
 3. `turbo run lint typecheck` (ESLint, `tsc --noEmit`)
-4. `pnpm test:ci` — Vitest with `--sequence.shuffle`, seed = the run id (printed in the log, reproducible with `VITEST_SEED`)
+4. `pnpm test:ci` — Vitest with `--sequence.shuffle`, seed = the run id (printed in the log, reproducible with `VITEST_SEED`). On GitHub Actions Vitest adds its `github-actions` reporter: failures become PR annotations and each package writes a results table to the job summary (`turbo.json` passes `GITHUB_*` through to `test`; titles set in `packages/config/vitest.base.ts`)
 5. `pnpm depcruise` — architecture boundary check
 6. `turbo run build`
 
