@@ -1,18 +1,26 @@
-import { Body, Controller, Get, Module, Post, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  MethodNotAllowedException,
+  Module,
+  Post,
+  Req,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
+import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import { AppError } from '../../src/platform/http/app-error.js';
-import { ZodValidationPipe } from '../../src/platform/http/zod-validation.pipe.js';
 
-const EchoBody = z.object({ name: z.string().min(1) });
-type EchoBody = z.infer<typeof EchoBody>;
+class EchoDto extends createZodDto(z.object({ name: z.string().min(1) })) {}
 
 /** Test-only endpoints (registered via `extraModules`, never part of the production app). */
 @Controller('api/__probe')
 export class ProbeController {
   @Post('echo')
-  echo(@Body(new ZodValidationPipe(EchoBody)) body: EchoBody): EchoBody {
-    return body;
+  echo(@Body() body: EchoDto): { name: string } {
+    return { name: body.name };
   }
 
   @Get('boom')
@@ -23,6 +31,16 @@ export class ProbeController {
   @Get('rejected')
   rejected(): never {
     throw new AppError('RATE_LIMITED', 'Slow down', 429);
+  }
+
+  @Get('unavailable')
+  unavailable(): never {
+    throw new ServiceUnavailableException('db down: secret detail');
+  }
+
+  @Get('method')
+  method(): never {
+    throw new MethodNotAllowedException();
   }
 
   @Get('ip')

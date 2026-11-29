@@ -32,6 +32,8 @@ describe('error catalog responses', () => {
     expect(JSON.stringify(res.json())).not.toContain('"stack"');
     const line = logs().find((l) => l['event'] === LOG_EVENTS.requestRejected);
     expect(line).toMatchObject({ level: 'warn', status: 400, errorCode: 'VALIDATION_FAILED' });
+    expect(line).not.toHaveProperty('err');
+    expect(line?.['issues']).toEqual([{ path: 'name', issue: 'too_small' }]);
   });
 
   it('passes a valid body through', async () => {
@@ -54,7 +56,28 @@ describe('error catalog responses', () => {
       payload: '{"name":',
     });
     expect(res.statusCode).toBe(400);
-    expect(ErrorResponse.parse(res.json()).error.code).toBe('VALIDATION_FAILED');
+    expect(ErrorResponse.parse(res.json()).error.code).toBe('BAD_REQUEST');
+  });
+
+  it('answers a 405 with BAD_REQUEST keeping the status', async () => {
+    const { app } = await start();
+    const res = await app.inject({ method: 'GET', url: '/api/__probe/method' });
+    expect(res.statusCode).toBe(405);
+    expect(ErrorResponse.parse(res.json()).error.code).toBe('BAD_REQUEST');
+  });
+
+  it('turns a 5xx HttpException into an opaque 500 INTERNAL_ERROR logged as failed', async () => {
+    const { app, logs } = await start();
+    const res = await app.inject({ method: 'GET', url: '/api/__probe/unavailable' });
+    expect(res.statusCode).toBe(500);
+    expect(ErrorResponse.parse(res.json()).error).toEqual({
+      code: 'INTERNAL_ERROR',
+      message: 'Internal error',
+    });
+    expect(res.body).not.toContain('secret detail');
+    const line = logs().find((l) => l['event'] === LOG_EVENTS.requestFailed);
+    expect(line).toMatchObject({ level: 'error', status: 500, errorCode: 'INTERNAL_ERROR' });
+    expect(JSON.stringify(line)).toContain('secret detail');
   });
 
   it('answers an AppError with its own status and code, logged at warn', async () => {
@@ -82,7 +105,7 @@ describe('error catalog responses', () => {
     expect(res.body).not.toContain('root cause');
     expect(res.body).not.toContain('stack');
     const line = logs().find((l) => l['event'] === LOG_EVENTS.requestFailed);
-    expect(line).toMatchObject({ level: 'error', status: 500, err: { code: 'INTERNAL_ERROR' } });
+    expect(line).toMatchObject({ level: 'error', status: 500, errorCode: 'INTERNAL_ERROR' });
     const serialized = JSON.stringify(line);
     expect(serialized).toContain('sensitive internal detail');
     expect(serialized).toContain('root cause detail');

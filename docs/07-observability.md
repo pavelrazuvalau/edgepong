@@ -23,6 +23,8 @@ One JSON object per line on stdout (`nestjs-pino`); Docker handles rotation
 ID format: a type prefix + a UUID (the server generates UUIDv7; the client may send any UUID version).
 | domain IDs | `leagueId`, `matchId`, `tournamentId`, `seq`, `epoch` | the business object involved |
 | `durationMs` | `12` | on completion lines |
+| `errorCode` | `VALIDATION_FAILED` | catalog code (the one the client receives) on every rejected or failed request line. Not named `code`: a top-level `code` is redacted (§4) |
+| `status` | `400` | HTTP status of a rejected or failed request line |
 | `err.code`, `err.message`, `err.cause`, `err.stack` | `LEASE_REVOKED`, … | errors only (§2) |
 
 If logs are shipped to Elasticsearch with the ECS mapping, rename `event` to `event.action` at ingestion (ECS defines `event` as an object).
@@ -38,6 +40,12 @@ and every line inside a request/WS message gets them automatically.
 | `warn` | a rejected or suspicious action, or degraded state | `SEQ_GAP`, `LEASE_REVOKED`, invite brute-force rate limit hit, disk < 10%, WS heartbeat lost |
 | `info` | lifecycle and business state changes | startup (version, config summary), migration applied, match started/finished/corrected, device registered/revoked, tournament stage advanced, backup done |
 | `debug` | detail for troubleshooting, off by default (`LOG_LEVEL=debug`) | every WS message type, every HTTP request, fold results |
+
+HTTP failures (`platform/http` exception filter): a 4xx is `request.rejected` at `warn` with `errorCode`, `status` and,
+for schema failures, `issues` (`[{ path, issue }]`: field paths and Zod issue codes, never submitted values); it has no
+`err`. A 5xx (including 5xx `HttpException`s) is `request.failed` at `error` with `errorCode: INTERNAL_ERROR`, `status`
+and `err` carrying the original error as its `cause` chain; `err.code` repeats `INTERNAL_ERROR` there and is kept.
+The client only ever gets the catalog code and a fixed message.
 
 Rules:
 

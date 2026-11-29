@@ -3,7 +3,13 @@ import { ErrorCode } from './error-code.js';
 
 describe('ErrorCode', () => {
   it('accepts every catalog code', () => {
-    for (const c of ['VALIDATION_FAILED', 'NOT_FOUND', 'INTERNAL_ERROR', 'RATE_LIMITED']) {
+    for (const c of [
+      'VALIDATION_FAILED',
+      'NOT_FOUND',
+      'BAD_REQUEST',
+      'INTERNAL_ERROR',
+      'RATE_LIMITED',
+    ]) {
       expect(ErrorCode.safeParse(c).success).toBe(true);
     }
   });

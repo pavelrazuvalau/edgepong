@@ -2,15 +2,19 @@ import { TraceId, type ErrorResponse } from '@edgepong/contracts';
 import { Catch, HttpException, type ArgumentsHost, type ExceptionFilter } from '@nestjs/common';
 import type { FastifyReply } from 'fastify';
 import { PinoLogger } from 'nestjs-pino';
+import type { z } from 'zod';
 import { currentCorrelation } from '../observability/correlation-context.js';
 import { LOG_EVENTS } from '../observability/log-events.js';
 import { AppError } from './app-error.js';
-import { ZodValidationException } from './zod-validation.pipe.js';
+import { ZodValidationException } from 'nestjs-zod';
 
 const INTERNAL_MESSAGE = 'Internal error';
 
 function statusOf(error: unknown): number | undefined {
-  if (error instanceof HttpException) return error.getStatus();
+  if (error instanceof HttpException) {
+    const status = error.getStatus();
+    return status >= 400 && status < 500 ? status : undefined;
+  }
   if (typeof error === 'object' && error !== null && 'statusCode' in error) {
     const status = error.statusCode;
     if (typeof status === 'number' && status >= 400 && status < 500) return status;
@@ -29,16 +33,20 @@ export function toAppError(error: unknown): AppError {
   if (status === 429)
     return new AppError('RATE_LIMITED', 'Too many requests', 429, { cause: error });
   if (status !== undefined) {
-    // e.g. malformed JSON or an oversized body, rejected by Fastify before any handler ran
-    return new AppError('VALIDATION_FAILED', 'Bad request', status, { cause: error });
+    // malformed JSON, 405, 413, 401/403 (own codes in Phase 4): generic, keeps its status
+    return new AppError('BAD_REQUEST', 'Bad request', status, { cause: error });
   }
   return new AppError('INTERNAL_ERROR', INTERNAL_MESSAGE, 500, { cause: error });
 }
 
 /** Names and codes of the failed fields only: submitted values may be secrets and are never logged. */
-function issueSummary(error: AppError): { path: string; code: string }[] | undefined {
+function issueSummary(error: AppError): { path: string; issue: string }[] | undefined {
   if (!(error.cause instanceof ZodValidationException)) return undefined;
-  return error.cause.issues.map((issue) => ({ path: issue.path.join('.'), code: issue.code }));
+  const zodError = error.cause.getZodError() as { issues?: readonly z.core.$ZodIssue[] };
+  return (zodError.issues ?? []).map((issue) => ({
+    path: issue.path.join('.'),
+    issue: issue.code,
+  }));
 }
 
 @Catch()
