@@ -2,6 +2,7 @@ import { err, ok, type Result } from '../shared/result.js';
 import type { ScoreEvent, ScoringError } from './events.js';
 import { initialFoldState, toMatchState, type FoldState } from './fold-state.js';
 import { handlers, type Handler } from './handlers/index.js';
+import { requireNotSuspended } from './handlers/guards.js';
 import { resolveUndos } from './undo.js';
 import type { MatchRules } from './rules.js';
 import type { MatchState } from './state.js';
@@ -23,6 +24,8 @@ export function foldMatch(
   if (!resolved.ok) return resolved;
   let state: FoldState = initialFoldState(rules);
   for (const { event, index } of resolved.value) {
+    const gate = requireNotSuspended(state, event.type);
+    if (!gate.ok) return err({ ...gate.error, atIndex: index });
     const next = handlerFor(event)(state, event, rules);
     if (!next.ok) return err({ ...next.error, atIndex: index });
     state = next.value;

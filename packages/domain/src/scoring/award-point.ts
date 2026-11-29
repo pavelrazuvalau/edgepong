@@ -67,7 +67,7 @@ export function withScoreFlags(s: FoldState, rules: MatchRules): FoldState {
 export function awardPoint(s: FoldState, side: Side, rules: MatchRules): FoldState {
   const current = plusOne(s.current, side);
   if (!hasWonGame(current, side, rules))
-    return withScoreFlags({ ...s, current, lastWasLet: false }, rules);
+    return withScoreFlags({ ...s, current, lastWasLet: false, lastRallyServer: s.server }, rules);
   const games = [...s.games, current];
   const gamesWon = { ...s.gamesWon, [side]: s.gamesWon[side] + 1 };
   // Expedite alternates from the first point of every later game (HMO 15.1.3).
@@ -81,6 +81,7 @@ export function awardPoint(s: FoldState, side: Side, rules: MatchRules): FoldSta
     gamesWon,
     current: [0, 0],
     lastWasLet: false,
+    lastRallyServer: null,
     expediteAnchor,
   };
   if (gamesWon[side] < rules.gamesToWin) return withScoreFlags(closed, rules);

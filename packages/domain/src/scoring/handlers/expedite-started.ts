@@ -15,14 +15,14 @@ type ExpediteStarted = Extract<ScoreEvent, { type: 'expedite.started' }>;
 
 /**
  * Who serves the next point: the interrupted rally's server after a let, the game's first server
- * at 0:0, else the receiver of the previous rally (HMO 15.1.2).
+ * at 0:0, else the receiver of the rally actually played last (HMO 15.1.2): a later
+ * `server.corrected` does not rewrite who served it.
  */
 function nextServer(s: FoldState, rules: MatchRules, firstServer: Side): Side {
-  const points = s.current[0] + s.current[1];
-  if (s.lastWasLet || points === 0) {
-    return deriveServerAt(s, rules, firstServer, points);
+  if (s.lastWasLet || s.lastRallyServer === null) {
+    return deriveServerAt(s, rules, firstServer, s.current[0] + s.current[1]);
   }
-  return other(deriveServerAt(s, rules, firstServer, points - 1));
+  return other(s.lastRallyServer);
 }
 
 /** The actual server (sequence flip included) of the point played after `points` points. */

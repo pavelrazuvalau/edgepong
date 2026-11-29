@@ -22,7 +22,9 @@ export interface FoldState extends MatchState {
    * Re-anchored at `{0, first server of the game}` when a new game starts.
    */
   readonly expediteAnchor: { readonly fromPoint: number; readonly server: Side } | null;
-  /** The last effective event of the current game was `let.called`. */
+  /** Server of the rally behind the last point of the current game (penalty points too); null at game start. */
+  readonly lastRallyServer: Side | null;
+  /** A let was called since the last point. */
   readonly lastWasLet: boolean;
   /** Ends were already changed in the deciding game (Law 2.13.7). */
   readonly decidingSwapDone: boolean;
@@ -56,6 +58,7 @@ export function initialFoldState(rules: MatchRules): FoldState {
     sequenceFlipped: false,
     manualEndsFlips: 0,
     expediteAnchor: null,
+    lastRallyServer: null,
     lastWasLet: false,
     decidingSwapDone: false,
     corrected: false,

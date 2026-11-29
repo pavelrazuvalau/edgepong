@@ -20,7 +20,7 @@ The same function runs on the scorer (instant feedback, offline) and on the serv
 |---|---|---|
 | `match.started` | `firstServer: 'A' \| 'B'`, `sides: { left: Side }` | `left` = the side at the left end |
 | `point.won` | `side: 'A' \| 'B'`, `reason?: PointReason` | end of game/match is computed, not sent; `reason` defaults to `rally` |
-| `let.called` | `reason?: 'net-serve' \| 'disturbance' \| 'other'` | rally replayed: no score or serve change, logged only |
+| `let.called` | `reason?: 'net-serve' \| 'disturbance' \| 'other'` | rally replayed: no score or serve change; matters only for the expedite server (§1.1) |
 | `timeout.taken` | `side: 'A' \| 'B' \| 'both'` | 1 per player per match (ITTF); a second one is rejected (`TIMEOUT_ALREADY_TAKEN`); `both` needs both unused |
 | `card.issued` | `side`, `card: 'yellow' \| 'yellow-red' \| 'red'`, `note?` | see §1.1 for penalty points |
 | `expedite.started` | — | expedite system from now to the end of the match (§1.1) |
@@ -41,19 +41,26 @@ guarantee of correctness.
 
 ### 1.1 Referee rules applied by the fold (ITTF baseline)
 
-- **Cards.** First offence: `yellow` (warning, no points). Next offence: `yellow-red` — the fold
-  awards the penalty itself: 1 point to the opponent the first time, 2 points every further time. The
-  penalty points are **derived** from the stored `card.issued` (counted with reason `penalty`), not stored
-  as separate events — so undoing the card also removes its penalty. `red` = disqualification: the organizer ends the match
-  with `match.abandoned {reason: 'disqualified'}`.
+- **Cards.** First offence: `yellow` (warning, no points). After a warning: `yellow-red` — the fold
+  awards the penalty itself: 1 point to the opponent the first time, 2 points the second time; further
+  misbehaviour is referred to the referee (a third `yellow-red`, a second `yellow` or a `yellow-red`
+  without a warning is `CARD_SEQUENCE_INVALID`). Penalty points are **derived** from the stored
+  `card.issued`, not stored as separate events — so undoing the card also removes its penalty. They are
+  awarded one at a time (HMO 17.3.3): if one ends the game the rest opens the next game, if one ends the
+  match the rest is ignored. `red` = suspension: the state keeps `suspendedBy` and every event except
+  `match.abandoned` is rejected with `MATCH_SUSPENDED`; the referee either ends the match with
+  `match.abandoned {reason: 'disqualified', winner}` or resumes play by undoing the red card.
 - **Timeouts.** One per player per match; the scorer shows a 1-minute countdown; no score change.
-- **Expedite.** Started by the scorer (the scorer suggests it when a game is unfinished after 10 minutes);
-  not introduced once 18 points in total have been scored in the game (Law 2.15.2; 38 for 21-point games),
-  else `EXPEDITE_NOT_ALLOWED`; starting it twice is rejected too. The next server is the one of the
-  interrupted rally if the last event was `let.called`, else the receiver of the previous rally (the first
-  server at 0:0). From then on the serve alternates every point, and every later game starts with the server
-  due by the match sequence (HMO 15.1.3); the scorer shows a return counter, and 13 successful returns by the receiver give the receiver the point
-  (`reason: 'expedite-13-returns'`, accepted only with expedite on and for the receiver, else `POINT_REASON_INVALID`). It stays on until the end of the match.
+- **Expedite.** Started by the scorer (the scorer suggests it when a game is unfinished after 10
+  minutes); not introduced once 18 points in total have been scored in the game (Law 2.15.2; 38 for
+  21-point games), else `EXPEDITE_NOT_ALLOWED`; starting it twice is rejected too. The next server is
+  the one of the interrupted rally if a let was called since the last point, else the receiver of the
+  rally actually played last (the first server at 0:0); a later `server.corrected` does not rewrite who
+  served that rally. From then on the serve alternates every point, and every later game starts with the
+  server due by the match sequence (HMO 15.1.3). The scorer shows a return counter; 13 successful
+  returns by the receiver give the receiver the point (`reason: 'expedite-13-returns'`, accepted only
+  with expedite on and for the receiver, else `POINT_REASON_INVALID`). It stays on until the end of the
+  match.
 - **Wrong server.** `server.corrected` sets the correct server from the next point; points already played stand.
 
 **Scorer UI:** the main screen keeps only big `+1` buttons and undo (casual play). Referee actions —

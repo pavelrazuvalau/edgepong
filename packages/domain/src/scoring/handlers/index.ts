@@ -1,4 +1,5 @@
 import type { HandlerMap } from './handler.js';
+import { cardIssued } from './card-issued.js';
 import { expediteStarted } from './expedite-started.js';
 import { letCalled } from './let-called.js';
 import { matchStarted } from './match-started.js';
@@ -17,5 +18,6 @@ export const handlers: Partial<HandlerMap> = {
   'sides.swapped': sidesSwapped,
   'let.called': letCalled,
   'timeout.taken': timeoutTaken,
+  'card.issued': cardIssued,
   'expedite.started': expediteStarted,
 };
