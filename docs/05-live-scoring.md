@@ -18,15 +18,15 @@ The same function runs on the scorer (instant feedback, offline) and on the serv
 
 | Event | Payload | Note |
 |---|---|---|
-| `match.started` | `firstServer: 'A' \| 'B'`, `sides` | |
+| `match.started` | `firstServer: 'A' \| 'B'`, `sides: { left: Side }` | `left` = the side at the left end |
 | `point.won` | `side: 'A' \| 'B'`, `reason?: PointReason` | end of game/match is computed, not sent; `reason` defaults to `rally` |
 | `let.called` | `reason?: 'net-serve' \| 'disturbance' \| 'other'` | rally replayed: no score or serve change, logged only |
-| `timeout.taken` | `side` | 1 per player per match (ITTF); a second one is rejected |
+| `timeout.taken` | `side: 'A' \| 'B' \| 'both'` | 1 per player per match (ITTF); a second one is rejected (`TIMEOUT_ALREADY_TAKEN`); `both` needs both unused |
 | `card.issued` | `side`, `card: 'yellow' \| 'yellow-red' \| 'red'`, `note?` | see §1.1 for penalty points |
 | `expedite.started` | — | expedite system from now to the end of the match (§1.1) |
 | `server.corrected` | `server: 'A' \| 'B'` | fixes a wrong serving order; score stays as played (ITTF) |
 | `sides.swapped` | — | manual change of ends (if not playing by the rule) |
-| `event.undone` | — | undoes the last undoable event (point, let, timeout, card, …), including across a game boundary |
+| `event.undone` | — | undoes the last undoable event (point, let, timeout, card, …), including across a game boundary, the final point of a match and `match.abandoned` |
 | `match.abandoned` | `reason: 'retired' \| 'walkover' \| 'disqualified' \| 'other'`, `winner?` | not Elo-rated; tournament points per TR-10 |
 | `result.corrected` | `games: [a, b][]`, `winner`, `reason` | organizer correction after the match; overrides the folded result, kept in the log for audit |
 
@@ -47,10 +47,13 @@ guarantee of correctness.
   as separate events — so undoing the card also removes its penalty. `red` = disqualification: the organizer ends the match
   with `match.abandoned {reason: 'disqualified'}`.
 - **Timeouts.** One per player per match; the scorer shows a 1-minute countdown; no score change.
-- **Expedite.** Started by the scorer (the scorer suggests it when a game is unfinished after 10 minutes,
-  unless both players have at least 9 points). From then on the serve alternates every point; the scorer shows a
-  return counter, and 13 successful returns by the receiver give the receiver the point
-  (`reason: 'expedite-13-returns'`). It stays on until the end of the match.
+- **Expedite.** Started by the scorer (the scorer suggests it when a game is unfinished after 10 minutes);
+  not introduced once 18 points in total have been scored in the game (Law 2.15.2; 38 for 21-point games),
+  else `EXPEDITE_NOT_ALLOWED`; starting it twice is rejected too. The next server is the one of the
+  interrupted rally if the last event was `let.called`, else the receiver of the previous rally (the first
+  server at 0:0). From then on the serve alternates every point, and every later game starts with the server
+  due by the match sequence (HMO 15.1.3); the scorer shows a return counter, and 13 successful returns by the receiver give the receiver the point
+  (`reason: 'expedite-13-returns'`, accepted only with expedite on and for the receiver, else `POINT_REASON_INVALID`). It stays on until the end of the match.
 - **Wrong server.** `server.corrected` sets the correct server from the next point; points already played stand.
 
 **Scorer UI:** the main screen keeps only big `+1` buttons and undo (casual play). Referee actions —

@@ -1,0 +1,53 @@
+import { domainError } from '../../shared/domain-error.js';
+import { err, ok } from '../../shared/result.js';
+import { other } from '../../shared/side.js';
+import { withDerived } from '../award-point.js';
+import type { ScoreEvent } from '../events.js';
+import { thresholds } from '../rules.js';
+import { deriveServer } from '../serve.js';
+import type { FoldState } from '../fold-state.js';
+import type { MatchRules } from '../rules.js';
+import type { Side } from '../../shared/side.js';
+import type { Handler } from './handler.js';
+import { requireInPlay } from './guards.js';
+
+type ExpediteStarted = Extract<ScoreEvent, { type: 'expedite.started' }>;
+
+/**
+ * Who serves the next point: the interrupted rally's server after a let, the game's first server
+ * at 0:0, else the receiver of the previous rally (HMO 15.1.2).
+ */
+function nextServer(s: FoldState, rules: MatchRules, firstServer: Side): Side {
+  const points = s.current[0] + s.current[1];
+  if (s.lastWasLet || points === 0) {
+    return deriveServerAt(s, rules, firstServer, points);
+  }
+  return other(deriveServerAt(s, rules, firstServer, points - 1));
+}
+
+/** The actual server (sequence flip included) of the point played after `points` points. */
+const deriveServerAt = (s: FoldState, rules: MatchRules, firstServer: Side, points: number): Side =>
+  deriveServer({
+    firstServer,
+    gameIndex: s.games.length,
+    score: [points, 0],
+    rules,
+    sequenceFlipped: s.sequenceFlipped,
+    expediteAnchor: null,
+  });
+
+/** Starts the expedite system for the rest of the match (Law 2.15). */
+export const expediteStarted: Handler<ExpediteStarted> = (s, _e: ExpediteStarted, rules) => {
+  const inPlay = requireInPlay(s);
+  if (!inPlay.ok) return inPlay;
+  const points = s.current[0] + s.current[1];
+  if (s.expedite || points >= thresholds(rules).expediteMaxTotal || s.firstServer === null) {
+    return err(domainError('EXPEDITE_NOT_ALLOWED'));
+  }
+  const actual = nextServer(s, rules, s.firstServer);
+  // The anchor lives in raw sequence space: `deriveServer` applies the flip afterwards.
+  const server = s.sequenceFlipped ? other(actual) : actual;
+  return ok(
+    withDerived({ ...s, expedite: true, expediteAnchor: { fromPoint: points, server } }, rules),
+  );
+};

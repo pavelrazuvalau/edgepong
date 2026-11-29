@@ -17,7 +17,9 @@ export interface FoldState extends MatchState {
   readonly initialLeft: Side | null;
   /**
    * Expedite alternation (Law 2.15), null while expedite is off: `server` serves at total
-   * game point `fromPoint`, then service alternates every point.
+   * game point `fromPoint`, then service alternates every point. `server` is in RAW sequence
+   * space (before the `sequenceFlipped` correction, which `deriveServer` applies afterwards).
+   * Re-anchored at `{0, first server of the game}` when a new game starts.
    */
   readonly expediteAnchor: { readonly fromPoint: number; readonly server: Side } | null;
   /** The last effective event of the current game was `let.called`. */

@@ -24,6 +24,8 @@ import serveOrder from './__vectors__/serve-order.json' with { type: 'json' };
 import legacy21 from './__vectors__/legacy-21.json' with { type: 'json' };
 import ends from './__vectors__/ends.json' with { type: 'json' };
 import undo from './__vectors__/undo.json' with { type: 'json' };
+import timeouts from './__vectors__/timeouts.json' with { type: 'json' };
+import expedite from './__vectors__/expedite.json' with { type: 'json' };
 import rejectionsBasic from './__vectors__/rejections-basic.json' with { type: 'json' };
 
 /** Every key of the public `MatchState`; a FoldState-only key leaking out fails the comparison. */
@@ -68,6 +70,8 @@ const files: Readonly<Record<string, readonly Vector[]>> = {
   'legacy-21': legacy21 as unknown as readonly Vector[],
   'rejections-basic': rejectionsBasic as unknown as readonly Vector[],
   undo: undo as unknown as readonly Vector[],
+  timeouts: timeouts as unknown as readonly Vector[],
+  expedite: expedite as unknown as readonly Vector[],
 };
 
 const isSide = (c: string): c is Side => c === 'A' || c === 'B';

@@ -1,7 +1,7 @@
 import type { Side } from '../shared/side.js';
 import { other } from '../shared/side.js';
 import { deriveLeftEnd } from './ends.js';
-import { deriveServer } from './serve.js';
+import { deriveServer, gameFirstServer } from './serve.js';
 import { thresholds } from './rules.js';
 import type { FoldState } from './fold-state.js';
 import type { GameScore } from './outcome.js';
@@ -66,10 +66,23 @@ export function withScoreFlags(s: FoldState, rules: MatchRules): FoldState {
 /** Adds one point; closes the game at the win condition and the match at `gamesToWin`. */
 export function awardPoint(s: FoldState, side: Side, rules: MatchRules): FoldState {
   const current = plusOne(s.current, side);
-  if (!hasWonGame(current, side, rules)) return withScoreFlags({ ...s, current }, rules);
+  if (!hasWonGame(current, side, rules))
+    return withScoreFlags({ ...s, current, lastWasLet: false }, rules);
   const games = [...s.games, current];
   const gamesWon = { ...s.gamesWon, [side]: s.gamesWon[side] + 1 };
-  const closed: FoldState = { ...s, games, gamesWon, current: [0, 0] };
+  // Expedite alternates from the first point of every later game (HMO 15.1.3).
+  const expediteAnchor =
+    s.expediteAnchor !== null && s.firstServer !== null
+      ? { fromPoint: 0, server: gameFirstServer(s.firstServer, games.length) }
+      : s.expediteAnchor;
+  const closed: FoldState = {
+    ...s,
+    games,
+    gamesWon,
+    current: [0, 0],
+    lastWasLet: false,
+    expediteAnchor,
+  };
   if (gamesWon[side] < rules.gamesToWin) return withScoreFlags(closed, rules);
   return withScoreFlags(
     {
