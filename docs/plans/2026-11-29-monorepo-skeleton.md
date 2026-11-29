@@ -48,8 +48,8 @@ GitHub Actions.
 
 ## Review Focus
 
-1. **`PUBLIC_ORIGIN` spellings** — `https://Pong.Example.com:443/` must normalize to `https://pong.example.com`
-   (accepted); `https://pong.example.com/app` (path) and `ftp://…` rejected; `http://localhost:5173` accepted.
+1. **`PUBLIC_ORIGIN` spellings** — `https://EdgePong.Example.com:443/` must normalize to `https://edgepong.example.com`
+   (accepted); `https://edgepong.example.com/app` (path) and `ftp://…` rejected; `http://localhost:5173` accepted.
    Pinned in Task 6.
 2. **Hostile `X-Trace-Id`** — 10 kB value, newline/`"` injection, wrong prefix → dropped, never echoed raw into
    a log line. Pinned in Task 7.
@@ -242,10 +242,10 @@ GitHub Actions.
 
 - [ ] **Step 1: failing tests** `load-config.spec.ts`:
   - missing `PUBLIC_ORIGIN` → `err` containing `PUBLIC_ORIGIN is required`;
-  - `http://pong.example.com` → `err` (`PUBLIC_ORIGIN must use https unless the host is localhost`);
+  - `http://edgepong.example.com` → `err` (`PUBLIC_ORIGIN must use https unless the host is localhost`);
   - `http://localhost:5173`, `http://127.0.0.1:3000` → `ok`, `isHttps: false`;
-  - `https://Pong.Example.com:443/` → `ok`, `publicOrigin: 'https://pong.example.com'`, `isHttps: true`;
-  - `https://pong.example.com/app`, `ftp://x` → `err`;
+  - `https://EdgePong.Example.com:443/` → `ok`, `publicOrigin: 'https://edgepong.example.com'`, `isHttps: true`;
+  - `https://edgepong.example.com/app`, `ftp://x` → `err`;
   - `TRUST_PROXY=' 10.0.0.0/8, 172.16.0.1 '` → `['10.0.0.0/8','172.16.0.1']`; `TRUST_PROXY='nope'` → `err`;
   - defaults: `dataDir '/data'`, `port 3000`, `logLevel 'info'`, `appVersion '0.0.0+dev'`, `appCommit 'unknown'`;
   - several problems at once → all messages returned.
@@ -321,7 +321,7 @@ GitHub Actions.
   - `http-errors`: invalid echo body → 400, body parses as `ErrorResponse`, `code: 'VALIDATION_FAILED'`;
     `boom` → 500 `INTERNAL_ERROR`, body has no `stack`/original message, log line level 50 with `err.code`;
     `GET /api/nope` → 404 JSON `NOT_FOUND`; `traceId` echoed in the error body when sent.
-  - `security-headers`: with `publicOrigin https://pong.example.com` → CSP equals `CONTENT_SECURITY_POLICY` (and the
+  - `security-headers`: with `publicOrigin https://edgepong.example.com` → CSP equals `CONTENT_SECURITY_POLICY` (and the
     literal string), HSTS `max-age=31536000`, `nosniff`, `no-referrer`, on 200 and on 404; with
     `http://localhost:3000` → no HSTS; request with `Host: evil.example` and `X-Forwarded-Proto: http` → headers unchanged.
   - `trust-proxy`: `inject({ remoteAddress: '10.0.0.5', headers: { 'x-forwarded-for': '203.0.113.7' } })` →
@@ -404,7 +404,7 @@ GitHub Actions.
 
 - [ ] **Step 1: failing tests** (real `listen` on port 0, `ws` client):
   - no `Origin` → `ping {id:'1'}` answered with `pong {id:'1'}`;
-  - `Origin: https://pong.example.com` (= `publicOrigin`) accepted; `Origin: https://evil.example` → upgrade fails (HTTP 403),
+  - `Origin: https://edgepong.example.com` (= `publicOrigin`) accepted; `Origin: https://evil.example` → upgrade fails (HTTP 403),
     also when `Host: evil.example`;
   - `not json`, then `{v:1,type:'nope'}` → no crash, a following `ping` is answered;
   - a 1 MB frame → close code 1009.
@@ -490,7 +490,7 @@ GitHub Actions.
 - `compose.e2e.yml`: `app` (image `${EDGEPONG_IMAGE:-edgepong:e2e}`, `PUBLIC_ORIGIN=https://localhost:8443`,
   `./.e2e-data:/data` — **not** pre-created, so Docker creates it root-owned) + `caddy` (`caddy:2`, port `8443`,
   `Caddyfile.e2e`: `localhost:8443 { tls internal; reverse_proxy app:3000 }`).
-- `nginx.conf.example`: `listen 443 ssl`, `ssl_certificate /etc/letsencrypt/live/pong.example.com/fullchain.pem`,
+- `nginx.conf.example`: `listen 443 ssl`, `ssl_certificate /etc/letsencrypt/live/edgepong.example.com/fullchain.pem`,
   port-80 redirect, `location / { proxy_pass http://127.0.0.1:3000; proxy_http_version 1.1; proxy_set_header Upgrade $http_upgrade;
   proxy_set_header Connection $connection_upgrade; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; proxy_read_timeout 75s; }`.
 

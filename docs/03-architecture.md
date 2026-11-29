@@ -273,7 +273,7 @@ services:
   app:
     image: ghcr.io/pavelrazuvalau/edgepong:1
     environment:
-      PUBLIC_ORIGIN: https://pong.example.com   # required; the only source of the public origin
+      PUBLIC_ORIGIN: https://edgepong.example.com   # required; the only source of the public origin
       TRUST_PROXY: 172.16.0.0/12                 # whose X-Forwarded-For is trusted
     ports: ["127.0.0.1:3000:3000"]               # reachable only by the local proxy
     volumes: ["./data:/data"]
@@ -281,11 +281,11 @@ services:
     logging: { driver: json-file, options: { max-size: 10m, max-file: "5" } }
 ```
 
-- **Own proxy (e.g. nginx + Let's Encrypt):** proxy `https://pong.example.com` to `127.0.0.1:3000`
+- **Own proxy (e.g. nginx + Let's Encrypt):** proxy `https://edgepong.example.com` to `127.0.0.1:3000`
   with WebSocket upgrade headers — `infra/nginx.conf.example`.
 - **No proxy yet:** `docker compose -f compose.yml -f compose.caddy.yml up -d` adds **Caddy**, which
   obtains and renews Let's Encrypt certificates, redirects HTTP → HTTPS and proxies WebSockets; its
-  whole config is `pong.example.com { reverse_proxy app:3000 }`.
+  whole config is `edgepong.example.com { reverse_proxy app:3000 }`.
 - The app itself sends CSP, HSTS (when `PUBLIC_ORIGIN` is HTTPS) and other security headers, and never
   derives its origin from `Host` / `X-Forwarded-*`.
 - **Development:** `http://localhost` needs no certificate. Phones and the APK on the LAN use a

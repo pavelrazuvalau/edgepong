@@ -76,6 +76,23 @@ is required with any stack).
 **Decision:** React + Vite + TypeScript, PWA from day one, Capacitor for the Android APK.
 The scoreboard is built as a separate lightweight Vite entry (`display.html`) for weak Smart TVs.
 
+### 3.1 UI kit and styling
+
+| Criterion (weight) | Tailwind + shadcn/ui (Radix) | Mantine | MUI | Chakra UI |
+|---|---|---|---|---|
+| Strict CSP (no runtime CSS-in-JS, no `<style>` injection) (25%) | 4 | 4 | 2 | 2 |
+| Custom look: scorer, TV scoreboard, brackets (20%) | **5** (code lives in the repo) | 3 | 2 | 3 |
+| Bundle size / weak TVs (15%) | 5 | 3 | 2 | 3 |
+| Accessibility primitives (15%) | 5 (Radix) | 4 | 5 | 4 |
+| AI generation quality, ecosystem (15%) | **5** | 3 | 4 | 3 |
+| Ready-made components out of the box (10%) | 3 | **5** | **5** | 4 |
+| **Total** | **≈4.6** | ≈3.6 | ≈2.9 | ≈3.0 |
+
+The most widely used React combination today; components are copied into `shared/ui`, so there is no
+library lock-in or version upgrade treadmill. **Known caveat:** Radix scroll-lock (dialogs, sheets)
+injects a `<style>` element, which `style-src 'self'` blocks. Decided when the first such component
+lands (Phase 4 UI): a per-response style nonce or `style-src 'self' 'unsafe-inline'` (CSS-only risk).
+
 ## 4. Database
 
 Load: ~100 users, thousands of matches, a handful of simultaneous live matches → ~1–10 writes/s at peak.

@@ -43,7 +43,7 @@ signature made for one purpose cannot be reused for another:
 ```
 edgepong-auth-v1
 purpose: <register | login | recover | add-recovery-key>
-origin: https://pong.example.com
+origin: https://edgepong.example.com
 nonce: <base64url>
 device-public-key: <base64url>          (register, recover)
 device-id: <uuid>                       (login)
@@ -55,7 +55,7 @@ recovery-key-id: <uuid>                 (recover)
 ### 4.0 Finding the server
 
 The web app talks to its own origin. The single universal APK learns the server from the invite:
-the QR code and link have the form `https://pong.example.com/join#code=K7Q4-9XMP-2DHA`; the in-app
+the QR code and link have the form `https://edgepong.example.com/join#code=K7Q4-9XMP-2DHA`; the in-app
 scanner (or a pasted link) yields both the server origin and the code. `edgepong://join?server=…#code=…`
 opens the APK directly from a link (no per-domain App Links needed). The app can hold several servers;
 keys, sessions and outboxes are stored **per server origin**. The `origin` in every signed message is the
@@ -121,7 +121,7 @@ WebSocket: the first message after connecting is `auth {session}` (not in the UR
 {
   "format": "edgepong-recovery",
   "version": 1,
-  "origin": "https://pong.example.com",
+  "origin": "https://edgepong.example.com",
   "userId": "…",
   "recoveryKeyId": "…",
   "kdf": { "alg": "argon2id", "m": 65536, "t": 3, "p": 1, "salt": "base64url" },
