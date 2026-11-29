@@ -225,7 +225,7 @@
     "expectError": { "code": "MATCH_SUSPENDED", "atIndex": 2 }
   },
   {
-    "name": "retired in a Bo5 after two games each",
+    "name": "retired in a Bo5 after one game each",
     "preset": "ittf-11",
     "gamesToWin": 3,
     "events": [
@@ -245,5 +245,15 @@
         ]
       }
     }
+  },
+  {
+    "name": "other with a winner still has no winner and no outcome",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "match.abandoned", "reason": "other", "winner": "A" }
+    ],
+    "expect": { "status": "abandoned", "winner": null, "outcome": null }
   }
 ]

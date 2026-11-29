@@ -6,11 +6,14 @@ import type { MatchRules } from './rules.js';
 
 export type ResultErrorCode = 'RESULT_INVALID';
 
-type Problem = 'incomplete' | 'margin' | 'after-decided' | 'not-decided' | 'winner-mismatch';
+type Problem =
+  'score' | 'incomplete' | 'margin' | 'after-decided' | 'not-decided' | 'winner-mismatch';
 type Validation = Result<MatchOutcome, DomainError<ResultErrorCode>>;
 
 const invalid = (game: number, problem: Problem): DomainError<ResultErrorCode> =>
   domainError('RESULT_INVALID', { game, problem });
+
+const isScore = (x: number): boolean => Number.isInteger(x) && x >= 0;
 
 /** The game ended by the rules (Law 2.11.1), or null when the score is not a finished game. */
 function gameProblem([a, b]: GameScore, rules: MatchRules): 'incomplete' | 'margin' | null {
@@ -43,6 +46,7 @@ function tally(
   const wins: Record<Side, number> = { A: 0, B: 0 };
   let winner: Side | null = null;
   for (const [index, game] of games.entries()) {
+    if (!isScore(game[0]) || !isScore(game[1])) return err(invalid(index, 'score'));
     if (winner !== null) return err(invalid(index, 'after-decided'));
     const partial = lastMayBePartial && index === games.length - 1 && isPartial(game, rules);
     if (partial) continue;
@@ -64,7 +68,11 @@ export function validateResult(rules: MatchRules, games: readonly GameScore[]): 
   return ok({ kind: 'played', winner, games });
 }
 
-/** A retirement or disqualification: like `validateResult`, but the last game may be partial and the match must be open. */
+/**
+ * A retirement or disqualification: like `validateResult`, but the last game may be partial and
+ * the match must be open; a complete match is `after-decided` at the last game index. A trailing
+ * [0,0] game is accepted (the fold itself omits it).
+ */
 export function validateRetiredResult(
   rules: MatchRules,
   games: readonly GameScore[],

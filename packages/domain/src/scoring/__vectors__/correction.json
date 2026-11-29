@@ -325,5 +325,62 @@
       }
     ],
     "expectError": { "code": "RESULT_INVALID", "atIndex": 2 }
+  },
+  {
+    "name": "a correction while suspended is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "card.issued", "side": "B", "card": "red" },
+      {
+        "type": "result.corrected",
+        "outcome": { "kind": "walkover", "winner": "A" },
+        "reason": "x"
+      }
+    ],
+    "expectError": { "code": "MATCH_SUSPENDED", "atIndex": 2 }
+  },
+  {
+    "name": "a negative score is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      {
+        "type": "result.corrected",
+        "outcome": { "kind": "played", "winner": "A", "games": [[11, -1]] },
+        "reason": "x"
+      }
+    ],
+    "expectError": { "code": "RESULT_INVALID", "atIndex": 1 }
+  },
+  {
+    "name": "a fractional score is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      {
+        "type": "result.corrected",
+        "outcome": { "kind": "played", "winner": "A", "games": [[11, 2.5]] },
+        "reason": "x"
+      }
+    ],
+    "expectError": { "code": "RESULT_INVALID", "atIndex": 1 }
+  },
+  {
+    "name": "a negative partial game of a retirement is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      {
+        "type": "result.corrected",
+        "outcome": { "kind": "retired", "winner": "A", "games": [[-3, 2]] },
+        "reason": "x"
+      }
+    ],
+    "expectError": { "code": "RESULT_INVALID", "atIndex": 1 }
   }
 ]

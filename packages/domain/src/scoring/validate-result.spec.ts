@@ -48,6 +48,8 @@ describe('validateResult', () => {
     ['a tied game', [[11, 11]], 'margin'],
     ['below the point limit', [[10, 8]], 'incomplete'],
     ['a 0:0 game', [[0, 0]], 'incomplete'],
+    ['a negative score', [[11, -1]], 'score'],
+    ['a fractional score', [[11, 2.5]], 'score'],
   ])('rejects %s', (_n, games, expected) => {
     expect(problem(validateResult(bo3, games))).toEqual({
       code: 'RESULT_INVALID',
@@ -122,6 +124,30 @@ describe('validateRetiredResult', () => {
 
   it('accepts a completed last game while the match is open', () => {
     expect(validateRetiredResult(bo3, [[11, 4]], 'B', 'retired').ok).toBe(true);
+  });
+
+  it('rejects a negative or fractional partial game', () => {
+    expect(problem(validateRetiredResult(bo3, [[-3, 2]], 'A', 'retired'))).toEqual({
+      code: 'RESULT_INVALID',
+      game: 0,
+      problem: 'score',
+    });
+    expect(
+      problem(
+        validateRetiredResult(
+          bo3,
+          [
+            [11, 4],
+            [1.5, 0],
+          ],
+          'A',
+          'retired',
+        ),
+      ),
+    ).toMatchObject({
+      game: 1,
+      problem: 'score',
+    });
   });
 
   it('rejects a complete match', () => {

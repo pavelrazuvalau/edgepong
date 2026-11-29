@@ -48,8 +48,9 @@ guarantee of correctness.
   `card.issued`, not stored as separate events — so undoing the card also removes its penalty. They are
   awarded one at a time (HMO 17.3.3): if one ends the game the rest opens the next game, if one ends the
   match the rest is ignored; a card issued between games applies to the next game. A penalty point counts
-  as a point served by the player due at that score (it matters for the expedite server below). `red` = suspension: the state keeps `suspendedBy` and every event except
-  `match.abandoned` is rejected with `MATCH_SUSPENDED`; the referee either ends the match with
+  as a point served by the player due at that score (it matters for the expedite server below). `red` =
+  suspension: the state keeps `suspendedBy` and every event except `match.abandoned` and `event.undone` is
+  rejected with `MATCH_SUSPENDED`; the referee either ends the match with
   `match.abandoned {reason: 'disqualified', winner}` or resumes play by undoing the red card.
 - **Timeouts.** One per player per match; the scorer shows a 1-minute countdown; no score change.
 - **Expedite.** Started by the scorer (the scorer suggests it when a game is unfinished after 10
