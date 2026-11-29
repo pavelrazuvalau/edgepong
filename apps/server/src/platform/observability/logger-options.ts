@@ -2,17 +2,21 @@ import { stdTimeFunctions, type LoggerOptions } from 'pino';
 import type { Params } from 'nestjs-pino';
 import type { AppConfig } from '../config/config.schema.js';
 import { currentCorrelation } from './correlation-context.js';
-import { LOG_EVENTS } from './log-events.js';
+import { FALLBACK_EVENTS, LOG_EVENTS } from './log-events.js';
 import { REDACT_PATHS, sanitizeLogObject } from './redaction.js';
 
 const INFO = 30;
 const WARN = 40;
 const ERROR = 50;
 
-/** Lines written by framework code (Nest, libraries) have no explicit event; give them a catalog fallback. */
+/** Framework lines (those with a Nest `context`) have no explicit event; give them a fallback. */
+function isFrameworkLine(merged: Record<string, unknown>): boolean {
+  return merged['context'] !== undefined;
+}
+
 function fallbackEvent(level: number, correlation: object | undefined): string {
-  if (level >= ERROR) return correlation ? LOG_EVENTS.requestFailed : LOG_EVENTS.appError;
-  return level >= WARN ? LOG_EVENTS.appWarning : LOG_EVENTS.appInfo;
+  if (level >= ERROR) return correlation ? LOG_EVENTS.requestFailed : FALLBACK_EVENTS.appError;
+  return level >= WARN ? FALLBACK_EVENTS.appWarning : FALLBACK_EVENTS.appInfo;
 }
 
 /** The only request fields that may appear on a log line: no headers, no query string, no body. */
@@ -28,11 +32,12 @@ export function buildPinoOptions(config: AppConfig): LoggerOptions {
     formatters: { level: (label) => ({ level: label }), log: sanitizeLogObject },
     redact: [...REDACT_PATHS],
     serializers: { req: serializeRequest },
-    mixin(merged, level) {
+    mixin(mergeObject, level) {
+      const merged = mergeObject as Record<string, unknown>;
       const correlation = currentCorrelation();
       return {
         ...correlation,
-        ...(level >= INFO && (merged as Record<string, unknown>)['event'] === undefined
+        ...(isFrameworkLine(merged) && level >= INFO && merged['event'] === undefined
           ? { event: fallbackEvent(level, correlation) }
           : {}),
       };

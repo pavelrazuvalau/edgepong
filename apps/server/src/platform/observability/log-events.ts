@@ -7,7 +7,13 @@ export const LOG_EVENTS = {
   requestCompleted: 'request.completed',
   requestSlow: 'request.slow',
   requestFailed: 'request.failed',
-  /** Fallbacks for info/warn/error lines written by framework code without an explicit event. */
+} as const;
+
+/**
+ * Fallbacks for framework (Nest `context`) lines written without an explicit event. Our own code
+ * never uses these: lines without a `context` must carry an event from LOG_EVENTS (tested).
+ */
+export const FALLBACK_EVENTS = {
   appInfo: 'app.info',
   appWarning: 'app.warning',
   appError: 'app.error',

@@ -152,6 +152,28 @@ describe('log redaction', () => {
       expect(output()).not.toContain('SECRET-');
     });
 
+    it('redacts code in plain objects under err/cause, keeps it only on real Error instances', () => {
+      const { logger, output } = capture();
+      logger.error({ err: { meta: { code: secret('meta-code') } } }, 'plain err');
+      logger.error({ err: { message: 'x', cause: { code: secret('cause-code') } } }, 'plain cause');
+      logger.error({ err: { code: secret('err-code') } }, 'plain err code');
+      expect(output()).not.toContain('SECRET-');
+    });
+
+    it('keeps code on AppError-like and Node errno errors, including a cause chain', () => {
+      const { logger, output } = capture();
+      class AppError extends Error {
+        constructor(readonly code: string) {
+          super('app');
+        }
+      }
+      const errno = Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
+      logger.error({ err: new AppError('SEQ_GAP') }, 'app');
+      logger.error({ err: new Error('wrap', { cause: errno }) }, 'errno');
+      expect(output()).toContain('SEQ_GAP');
+      expect(output()).toContain('ENOENT');
+    });
+
     it('still redacts a top-level code field', () => {
       const { logger, output } = capture();
       logger.info({ code: secret('code') }, 'invite');

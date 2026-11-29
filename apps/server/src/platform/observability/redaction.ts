@@ -34,7 +34,7 @@ export const REDACT_PATHS: readonly string[] = [
 
 const SECRET_SET = new Set(SECRET_KEYS.map((key) => key.toLowerCase()));
 const URL_KEYS = new Set(['url', 'path']);
-/** `code` is a legitimate error code on errors (docs/07 §1 `err.code`), a secret everywhere else. */
+/** `code` is a legitimate error code only as an own property of a real Error (docs/07 §1 `err.code`); a secret everywhere else. */
 const ERROR_CODE_KEY = 'code';
 
 function stripQuery(value: string): string {
@@ -46,12 +46,17 @@ function isOpaque(value: object): boolean {
   return value instanceof Date || value instanceof RegExp || ArrayBuffer.isView(value);
 }
 
-function sanitizeEntry(key: string, value: unknown, inError: boolean, depth: number): unknown {
+function sanitizeEntry(
+  key: string,
+  value: unknown,
+  holderIsError: boolean,
+  depth: number,
+): unknown {
   const lower = key.toLowerCase();
-  const isSecret = SECRET_SET.has(lower) && !(inError && lower === ERROR_CODE_KEY);
+  const isSecret = SECRET_SET.has(lower) && !(holderIsError && lower === ERROR_CODE_KEY);
   if (isSecret) return REDACTED;
   if (URL_KEYS.has(lower) && typeof value === 'string') return stripQuery(value);
-  return walk(value, depth + 1, inError || key === 'err' || key === 'cause');
+  return walk(value, depth + 1);
 }
 
 function cloneError(error: Error): Error {
@@ -83,14 +88,14 @@ function sanitizeError(error: Error, depth: number): Error {
   return clone;
 }
 
-function walk(value: unknown, depth: number, inError: boolean): unknown {
+function walk(value: unknown, depth: number): unknown {
   if (typeof value !== 'object' || value === null || isOpaque(value)) return value;
   if (depth > MAX_REDACTION_DEPTH) return TRUNCATED;
-  if (Array.isArray(value)) return value.map((item: unknown) => walk(item, depth + 1, inError));
+  if (Array.isArray(value)) return value.map((item: unknown) => walk(item, depth + 1));
   if (value instanceof Error) return sanitizeError(value, depth);
   const out: Record<string, unknown> = {};
   for (const [key, entry] of Object.entries(value))
-    out[key] = sanitizeEntry(key, entry, inError, depth);
+    out[key] = sanitizeEntry(key, entry, false, depth);
   return out;
 }
 

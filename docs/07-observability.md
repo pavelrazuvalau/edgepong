@@ -41,7 +41,9 @@ Rules:
 
 - Every info/warn/error line has an `event` from the catalog; `msg` is free text and may change.
   Framework lines (Nest `InstanceLoader`, `RoutesResolver`, `RouterExplorer`, `NestFactory`, `NestApplication`) are `debug`;
-  other framework lines without an explicit event get `app.info`/`app.warning`/`app.error` (`request.failed` for errors inside a request).
+  other framework lines (those with a Nest `context`) without an explicit event get a fallback from `FALLBACK_EVENTS`
+  (`app.info`/`app.warning`/`app.error`, `request.failed` for errors inside a request). Lines written by our own code
+  never use fallbacks: no `context` means an explicit `LOG_EVENTS` value (enforced by a test).
 - Every error/warn line has an **error code from the catalog** (`packages/contracts/errors`) — the same
   code the client receives — and the **cause chain** (`err.cause`), so a log line maps to one known situation.
 - A **domain rejection** (e.g. invalid event) is `warn` with the reason and the IDs needed to replay it
@@ -72,7 +74,8 @@ What the logger guarantees (`redaction.ts`, a pino `formatters.log` hook; tests 
 
 - **Key-based redaction at any depth.** The value of any secret key (the list above, plus `authorization`, `cookie`,
   `set-cookie`; case-insensitive) is replaced with `[Redacted]` anywhere in the log object: nested objects, arrays,
-  and `err`/`cause` chains. Exception: `code` on an error object (`err.code`) is the error code and is kept.
+  and `err`/`cause` chains. Exception: `code` as an own property of a real `Error` instance (`err.code`) is the error code and is kept;
+  in plain objects, even under `err`/`cause`, it is redacted.
 - **Depth cap 10.** Anything nested deeper is replaced with `[Truncated]`.
 - **URL queries stripped.** Any string field named `url` or `path` loses its query string and fragment.
 - **Never serialized:** request headers and bodies (only `method` is logged for a request).

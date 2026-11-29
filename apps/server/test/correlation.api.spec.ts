@@ -1,7 +1,8 @@
 import { RequestId } from '@edgepong/contracts';
 import { Controller, Get, Logger, Module } from '@nestjs/common';
 import { afterEach, describe, expect, it } from 'vitest';
-import { LOG_EVENTS } from '../src/platform/observability/log-events.js';
+import { FALLBACK_EVENTS, LOG_EVENTS } from '../src/platform/observability/log-events.js';
+import { linesMissingExplicitEvent } from './helpers/event-guard.js';
 import { startTestApp, type TestApp } from './helpers/test-app.js';
 
 @Controller('api/test-log')
@@ -176,17 +177,20 @@ describe('correlation and logging', () => {
   });
 
   describe('event keys', () => {
-    const EVENTS: readonly unknown[] = Object.values(LOG_EVENTS);
-    const levelsFromInfo = new Set(['info', 'warn', 'error', 'fatal']);
-
-    it('puts a catalog event on every info/warn/error line of a whole run', async () => {
+    it('puts an explicit catalog event on every info/warn/error line our code wrote in a whole run', async () => {
       started = await startTestApp({ logLevel: 'info' }, { extraModules: [LoggingModule] });
       await started.app.inject({ method: 'GET', url: '/api/test-log' });
       await started.app.inject({ method: 'GET', url: '/api/test-log/boom' });
       await started.whenLogged((l) => l['level'] === 'error');
-      const lines = started.logs().filter((l) => levelsFromInfo.has(String(l['level'])));
-      expect(lines.length).toBeGreaterThanOrEqual(4); // started, 2x warn, error
-      for (const line of lines) expect(EVENTS).toContain(line['event']);
+      const lines = started.logs();
+      expect(lines.some((l) => l['event'] === LOG_EVENTS.serverStarted)).toBe(true);
+      expect(lines.some((l) => l['context'] !== undefined && l['level'] === 'error')).toBe(true);
+      expect(linesMissingExplicitEvent(lines)).toEqual([]);
+      for (const line of lines.filter(
+        (l) => l['context'] === undefined && l['level'] !== 'debug',
+      )) {
+        expect(Object.values(FALLBACK_EVENTS)).not.toContain(line['event']);
+      }
     });
 
     it('keeps Nest framework lines at debug', async () => {
