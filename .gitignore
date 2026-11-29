@@ -24,3 +24,6 @@ test-results/
 *.tsbuildinfo
 infra/dev/certs/
 .dev-data/
+
+# Playwright MCP snapshots/screenshots
+.playwright-mcp/
