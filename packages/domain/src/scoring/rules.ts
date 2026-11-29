@@ -30,30 +30,36 @@ export interface ScoringPreset {
 const invalid = (field: string): Result<never, DomainError<RulesErrorCode>> =>
   err(domainError('RULES_INVALID', { field }));
 
-const fieldChecks: readonly (readonly [string, (r: Record<string, unknown>) => boolean])[] = [
-  ['gamesToWin', (r) => [1, 2, 3, 4].includes(r['gamesToWin'] as number)],
-  ['pointsPerGame', (r) => r['pointsPerGame'] === 11 || r['pointsPerGame'] === 21],
-  ['winBy', (r) => r['winBy'] === 2],
-  [
-    'servesPerTurn',
-    (r) =>
-      (r['servesPerTurn'] === 2 || r['servesPerTurn'] === 5) &&
-      !(r['pointsPerGame'] === 21 && r['servesPerTurn'] === 2),
-  ],
-  ['deuceServesPerTurn', (r) => r['deuceServesPerTurn'] === 1],
-  ['swapEndsInDecider', (r) => typeof r['swapEndsInDecider'] === 'boolean'],
-];
+const isGamesToWin = (v: unknown): v is GamesToWin => v === 1 || v === 2 || v === 3 || v === 4;
+const isPoints = (v: unknown): v is PointsPerGame => v === 11 || v === 21;
+const isServes = (v: unknown): v is 2 | 5 => v === 2 || v === 5;
+const servesMatch = (points: PointsPerGame, serves: 2 | 5): boolean =>
+  points === 11 ? serves === 2 : serves === 5;
 
-/** Checks fields in declaration order and reports the first bad one. */
+/** Checks fields in declaration order, reports the first bad one, returns a fresh object. */
 export function validateRules(input: unknown): Result<MatchRules, DomainError<RulesErrorCode>> {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) {
     return invalid('rules');
   }
-  const r = input as Record<string, unknown>;
-  for (const [field, isValid] of fieldChecks) {
-    if (!isValid(r)) return invalid(field);
+  const r = input as Readonly<Record<string, unknown>>;
+  const { gamesToWin, pointsPerGame, winBy, servesPerTurn, deuceServesPerTurn } = r;
+  const { swapEndsInDecider } = r;
+  if (!isGamesToWin(gamesToWin)) return invalid('gamesToWin');
+  if (!isPoints(pointsPerGame)) return invalid('pointsPerGame');
+  if (winBy !== 2) return invalid('winBy');
+  if (!isServes(servesPerTurn) || !servesMatch(pointsPerGame, servesPerTurn)) {
+    return invalid('servesPerTurn');
   }
-  return ok(r as unknown as MatchRules);
+  if (deuceServesPerTurn !== 1) return invalid('deuceServesPerTurn');
+  if (typeof swapEndsInDecider !== 'boolean') return invalid('swapEndsInDecider');
+  return ok({
+    gamesToWin,
+    pointsPerGame,
+    winBy,
+    servesPerTurn,
+    deuceServesPerTurn,
+    swapEndsInDecider,
+  });
 }
 
 export function thresholds(rules: MatchRules): RuleThresholds {
@@ -61,6 +67,7 @@ export function thresholds(rules: MatchRules): RuleThresholds {
   return {
     deuceAt: long ? 20 : 10,
     endsSwapAt: long ? 10 : 5,
+    // Law 2.15.2: 2 x (points - 2); lookup keeps the literal type, a test checks the formula.
     expediteMaxTotal: long ? 38 : 18,
   };
 }
