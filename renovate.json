@@ -14,6 +14,16 @@
       "matchPackageNames": ["@fastify/static"],
       "allowedVersions": "<11"
     },
+    {
+      "description": "typescript-eslint 8 peers typescript <6.1; lift together with typescript-eslint",
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<6.1"
+    },
+    {
+      "description": "Our own image: compose tracks the moving :main tag on purpose, never pin it",
+      "matchPackageNames": ["ghcr.io/pavelrazuvalau/edgepong"],
+      "enabled": false
+    },
     { "groupName": "nestjs", "matchPackageNames": ["/^@nestjs\\//"] },
     { "groupName": "react", "matchPackageNames": ["/^react/", "/^@types\\/react/"] },
     { "groupName": "vite", "matchPackageNames": ["/^vite/", "/^@vitejs\\//"] },
