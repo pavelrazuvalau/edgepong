@@ -76,6 +76,23 @@ is required with any stack).
 **Decision:** React + Vite + TypeScript, PWA from day one, Capacitor for the Android APK.
 The scoreboard is built as a separate lightweight Vite entry (`display.html`) for weak Smart TVs.
 
+### 3.1 UI kit and styling
+
+| Criterion (weight) | Tailwind + shadcn/ui (Radix) | Mantine | MUI | Chakra UI |
+|---|---|---|---|---|
+| Strict CSP (no runtime CSS-in-JS, no `<style>` injection) (25%) | 4 | 4 | 2 | 2 |
+| Custom look: scorer, TV scoreboard, brackets (20%) | **5** (code lives in the repo) | 3 | 2 | 3 |
+| Bundle size / weak TVs (15%) | 5 | 3 | 2 | 3 |
+| Accessibility primitives (15%) | 5 (Radix) | 4 | 5 | 4 |
+| AI generation quality, ecosystem (15%) | **5** | 3 | 4 | 3 |
+| Ready-made components out of the box (10%) | 3 | **5** | **5** | 4 |
+| **Total** | **≈4.6** | ≈3.6 | ≈2.9 | ≈3.0 |
+
+The most widely used React combination today; components are copied into `shared/ui`, so there is no
+library lock-in or version upgrade treadmill. **Known caveat:** Radix scroll-lock (dialogs, sheets)
+injects a `<style>` element, which `style-src 'self'` blocks. Decided when the first such component
+lands (Phase 4 UI): a per-response style nonce or `style-src 'self' 'unsafe-inline'` (CSS-only risk).
+
 ## 4. Database
 
 Load: ~100 users, thousands of matches, a handful of simultaneous live matches → ~1–10 writes/s at peak.
@@ -109,15 +126,15 @@ Pub/sub is in-memory behind an `EventBus` port; a Redis adapter only if multiple
 
 | Layer | Choice | Note |
 |---|---|---|
-| Runtime | Node.js Active LTS | pinned in `.nvmrc` and the Dockerfile |
+| Runtime | Node.js 26 | pinned in `.nvmrc` (`26`), `engines` and the Dockerfile; pnpm 12.23.0 via `packageManager` (installed standalone, corepack is not bundled with Node 26) |
 | Monorepo | pnpm workspaces + Turborepo | task cache, `turbo run lint test build` |
-| Language | TypeScript `strict` | `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` |
-| Server | NestJS + `@nestjs/platform-fastify` | |
+| Language | TypeScript 6.0 `strict` | `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`; held at 6.0.x because `typescript-eslint` peers `<6.1` |
+| Server | NestJS 11 + `@nestjs/platform-fastify` | `@fastify/static` 10 (the major `platform-fastify` 11 peers); `nestjs-zod` peers `^10 \|\| ^11` |
 | Validation/contracts | Zod + `nestjs-zod` | OpenAPI generated from Zod |
 | WebSocket | `@nestjs/platform-ws` (`ws`) | own typed protocol |
 | ORM/migrations | Drizzle ORM + drizzle-kit, `better-sqlite3` | migrations on startup |
 | Logging | `nestjs-pino` | JSON logs |
-| Rate limiting | `@nestjs/throttler` | for `/auth/*` and invites |
+| Rate limiting | `@nestjs/throttler` | for `/api/auth/*` and invites |
 | Crypto (server) | `node:crypto` (Ed25519, ECDSA P-256, SHA-256) | no third-party libraries |
 | Client | React + Vite | |
 | Routing | React Router (SPA mode) | |
@@ -135,4 +152,4 @@ Pub/sub is in-memory behind an `EventBus` port; a Redis adapter only if multiple
 | Quality | ESLint (flat) + typescript-eslint, Prettier, dependency-cruiser | |
 | Deployment | Docker (single image) behind the operator's proxy; nginx example, optional Caddy profile | `infra/`, [ADR-0010](adr/0010-tls-at-operator-proxy.md) |
 | Dev TLS | `mkcert` (LAN devices), Caddy `tls internal` (e2e) | localhost needs none |
-| CI | GitHub Actions | lint/test/build, image, APK |
+| CI | GitHub Actions | lint/test/build, image, e2e; APK from Phase 4 |

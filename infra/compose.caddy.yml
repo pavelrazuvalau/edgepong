@@ -1,0 +1,24 @@
+# Adds Caddy (automatic Let's Encrypt) in front of the app. Use together with compose.yml:
+#   docker compose -f compose.yml -f compose.caddy.yml up -d
+# Ports 80 and 443 must be free and edgepong.example.com must resolve to this host.
+services:
+  app:
+    ports: !override [] # only Caddy is exposed
+  caddy:
+    image: caddy:2
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

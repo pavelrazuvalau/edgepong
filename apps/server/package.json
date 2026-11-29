@@ -1,0 +1,50 @@
+{
+  "name": "@edgepong/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "swc src -d dist --strip-leading-paths --config-file .swcrc --ignore \"**/*.spec.ts\"",
+    "start": "node dist/main.js",
+    "dev": "pnpm run build && (swc src -d dist --strip-leading-paths --config-file .swcrc --ignore \"**/*.spec.ts\" --watch --quiet & PUBLIC_ORIGIN=http://localhost:5173 DATA_DIR=../../.dev-data node --watch dist/main.js; kill $! 2>/dev/null)",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@edgepong/contracts": "workspace:*",
+    "@edgepong/domain": "workspace:*",
+    "@fastify/static": "10.1.12",
+    "@nestjs/common": "11.2.12",
+    "@nestjs/core": "11.2.12",
+    "@nestjs/platform-fastify": "11.2.12",
+    "@nestjs/platform-ws": "11.2.12",
+    "@nestjs/websockets": "11.2.12",
+    "better-sqlite3": "13.2.0",
+    "drizzle-orm": "0.45.4",
+    "fastify": "5.12.8",
+    "nestjs-pino": "5.3.2",
+    "nestjs-zod": "5.6.0",
+    "pino": "10.4.0",
+    "pino-http": "11.0.0",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "uuid": "14.0.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@edgepong/config": "workspace:*",
+    "@swc/cli": "0.8.2",
+    "@swc/core": "1.16.22",
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "26.6.11",
+    "@types/ws": "8.18.2",
+    "chokidar": "5.0.0",
+    "drizzle-kit": "0.31.11",
+    "eslint": "10.16.0",
+    "typescript": "6.0.3",
+    "unplugin-swc": "2.0.0",
+    "vitest": "5.1.2",
+    "ws": "8.23.1"
+  }
+}

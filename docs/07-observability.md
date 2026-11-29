@@ -12,15 +12,22 @@ One JSON object per line on stdout (`nestjs-pino`); Docker handles rotation
 |---|---|---|
 | `time`, `level` | `2026-11-28T12:00:00.123Z`, `info` | |
 | `app.version`, `app.commit` | `0.2.0`, `d8f0cba` | which build produced the line |
+| `event` | `server.started` | stable machine key for search and alerts; one of `LOG_EVENTS` (`platform/observability/log-events.ts`) |
 | `module`, `op` | `matches`, `append-score-events` | where: module and use case (command/query name) |
 | `msg` | `score event rejected` | short, stable, human-readable |
-| `reqId` | `r_01J…` | one HTTP request or one WS message |
-| `connId` | `c_01J…` | one WS connection (spans many messages) |
+| `reqId` | `r_<uuid>` | one HTTP request or one WS message |
+| `connId` | `c_<uuid>` | one WS connection (spans many messages) |
 | `clientId` | `d_7f3a…` | pseudonymous device ID (the device UUID, never a name) |
-| `traceId` | `t_01J…` | the client action that started it all (sent by the client, see §3) |
+| `traceId` | `t_<uuid>` | the client action that started it all (sent by the client, see §3) |
 | domain IDs | `leagueId`, `matchId`, `tournamentId`, `seq`, `epoch` | the business object involved |
 | `durationMs` | `12` | on completion lines |
+| `errorCode` | `VALIDATION_FAILED` | catalog code (the one the client receives) on every line about a request or WS message whose client receives an error. Operational warn/error lines carry none (see §2). Not named `code`: a top-level `code` is redacted (§4) |
+| `status` | `400` | HTTP status of a rejected or failed request line |
 | `err.code`, `err.message`, `err.cause`, `err.stack` | `LEASE_REVOKED`, … | errors only (§2) |
+
+ID format: a type prefix + a UUID (the server generates UUIDv7; the client may send any UUID version).
+
+If logs are shipped to Elasticsearch with the ECS mapping, rename `event` to `event.action` at ingestion (ECS defines `event` as an object).
 
 Correlation IDs are kept in an async context (`AsyncLocalStorage`), so code never passes them by hand
 and every line inside a request/WS message gets them automatically.
@@ -34,21 +41,41 @@ and every line inside a request/WS message gets them automatically.
 | `info` | lifecycle and business state changes | startup (version, config summary), migration applied, match started/finished/corrected, device registered/revoked, tournament stage advanced, backup done |
 | `debug` | detail for troubleshooting, off by default (`LOG_LEVEL=debug`) | every WS message type, every HTTP request, fold results |
 
+HTTP failures (`platform/http` exception filter): a 4xx is `request.rejected` at `warn` with `errorCode`, `status` and,
+for schema failures, `issues` (`[{ path, issue }]`: field paths and Zod issue codes, never submitted values); it has no
+`err`. A 5xx (including 5xx `HttpException`s) is `request.failed` at `error` with `errorCode: INTERNAL_ERROR`, `status`
+and `err` carrying the original error as its `cause` chain; `err.code` repeats `INTERNAL_ERROR` there and is kept.
+The client only ever gets the catalog code and a fixed message.
+
+A WS message handler that throws is `ws.handler.failed` at `error` with `errorCode: INTERNAL_ERROR` and `err`; the
+socket is closed with 1011 and other connections are unaffected.
+
 Rules:
 
-- Every error/warn line has an **error code from the catalog** (`packages/contracts/errors`) — the same
-  code the client receives — and the **cause chain** (`err.cause`), so a log line maps to one known situation.
+- Every info/warn/error line has an `event` from the catalog; `msg` is free text and may change.
+  Keys are lowercase dotted, two or more segments (`^[a-z]+(\.[a-z][a-z_]*)+$`): the first (area) segment has no underscore, later ones may (`datadir.not_writable`, `ws.message.rejected`).
+  Framework lines (Nest `InstanceLoader`, `RoutesResolver`, `RouterExplorer`, `NestFactory`, `NestApplication`) are `debug`;
+  other framework lines (those with a Nest `context`) without an explicit event get a fallback from `FALLBACK_EVENTS`
+  (`app.info`/`app.warning`/`app.error`, `request.failed` for errors inside a request). Lines written by our own code
+  never use fallbacks: no `context` means an explicit `LOG_EVENTS` value (enforced by a test).
+- A warn/error line about a request or WS message whose client receives an error has an **`errorCode` from the
+  catalog** (`packages/contracts/errors`) — the same code the client receives. Operational warn/error lines
+  (`request.slow`, `readiness.failed`, `static.disabled`, `ws.upgrade.rejected`, `datadir.not_writable`,
+  `migration.failed`) are identified by their `event` alone, plus `err` (with its **cause chain**,
+  `err.cause`) when there is an exception, so a log line maps to one known situation.
 - A **domain rejection** (e.g. invalid event) is `warn` with the reason and the IDs needed to replay it
   (`matchId`, `seq`, event type) — enough to reproduce with the fold and the test vectors.
 - **Startup** logs version, commit, Node version, enabled features and a redacted config summary.
 - One line per **completed** request/WS message at `debug` (method/type, status/result, `durationMs`);
-  slow ones (> 500 ms) at `warn`.
+  slow ones (> 500 ms) at `warn`. HTTP completion lines carry `method`, the matched `route` template
+  (never the raw path or query string: paths can contain share tokens), `status` and `durationMs`.
+- `X-Trace-Id` is logged (as `traceId`) only if it validates as a `TraceId`; invalid values are dropped, never logged.
 
 ## 3. Client errors (OP-7)
 
 - Web and APK generate a `traceId` per user action and send it as the `X-Trace-Id` header / WS envelope field.
 - Uncaught errors, failed requests and offline-queue conflicts are buffered on the device and sent to
-  `POST /client-errors` (rate-limited, max 50 per device per hour, size-limited) with: `traceId`, app version,
+  `POST /api/client-errors` (rate-limited, max 50 per device per hour, size-limited) with: `traceId`, app version,
   platform (web/android, browser/WebView version), route, error code/message/stack, and the last
   10 breadcrumbs (route changes, WS state, outbox size).
 - The server logs them at `warn` with `source: client`, so a user's report ("the score didn't show") can be
@@ -57,14 +84,29 @@ Rules:
 ## 4. Redaction — never in logs
 
 Invite codes, session tokens, display tokens, share-link tokens, nonces, signatures, public or private
-keys, recovery files, passphrases, raw request bodies of `/auth/*`, IP addresses beyond the rate-limit
-key (stored hashed). Display names are not logged — use IDs. A pino `redact` list plus a unit test that
-feeds known secrets through the logger and asserts they never appear enforces this.
+keys, recovery files, passphrases, raw request bodies of `/api/auth/*`, IP addresses beyond the rate-limit
+key (stored hashed). Display names are not logged — use IDs.
+
+What the logger guarantees (`redaction.ts`, a pino `formatters.log` hook; tests in `redaction.spec.ts`):
+
+- **Key-based redaction at any depth.** The value of any secret key (the list above, plus `authorization`, `cookie`,
+  `set-cookie`; case-insensitive) is replaced with `[Redacted]` anywhere in the log object: nested objects, arrays,
+  and `err`/`cause` chains. Exception: `code` as an own property of a real `Error` instance (`err.code`) is the error code and is kept;
+  in plain objects, even under `err`/`cause`, it is redacted.
+- **Depth cap 10.** Anything nested deeper is replaced with `[Truncated]`.
+- **URL queries stripped.** Any string field named `url` or `path` loses its query string and fragment.
+- **Never serialized:** request headers and bodies (only `method` is logged for a request).
+
+What it does NOT do: **no value scrubbing of free text.** A secret interpolated into `msg`, `err.message`, a cause
+message or a stack trace is logged as is. Rule: error messages and `msg` never interpolate secret values; pass IDs as
+fields, never secrets. A unit test pins this limit so nobody assumes otherwise.
 
 ## 5. Health, metrics, diagnostics
 
 - `/healthz` — process is alive. `/readyz` — DB writable, migrations at the expected version, disk space
-  above threshold, last backup younger than 26 h.
+  above threshold. The last-backup-younger-than-26 h check arrives with OP-3 (Phase 8). `readiness.failed`
+  (`warn`) is logged once when `/readyz` turns not-ready, `readiness.recovered` (`info`) when it is ready
+  again; repeated probes while the state is unchanged log nothing.
 - `/metrics` (OP-9, off by default, `METRICS_ENABLED=true`) — Prometheus format: requests and errors by
   code, WS connections, outbox lag, backup age.
 - `edgepong diag` (OP-8) — writes a redacted bundle: version/commit, config without secrets, migration

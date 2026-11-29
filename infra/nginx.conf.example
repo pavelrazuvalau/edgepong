@@ -1,0 +1,39 @@
+# Example nginx site for EdgePong behind Let's Encrypt (ADR-0010).
+# Replace edgepong.example.com.
+# TRUST_PROXY (compose.yml) must match the address the app sees this proxy from. For a host nginx going to
+# the published 127.0.0.1:3000 port that is the Docker bridge gateway (172.17.0.1 / 172.18+.0.1), not
+# 127.0.0.1: keep 172.16.0.0/12 or use `docker network inspect <network> -f '{{(index .IPAM.Config 0).Gateway}}'`.
+# Custom address pools (192.168.x) and rootless Docker differ. Never set only 127.0.0.1.
+
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name edgepong.example.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name edgepong.example.com;
+
+    ssl_certificate     /etc/letsencrypt/live/edgepong.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/edgepong.example.com/privkey.pem;
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 75s;
+    }
+}

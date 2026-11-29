@@ -1,0 +1,5 @@
+{
+  "extends": "@edgepong/config/tsconfig.node.json",
+  "compilerOptions": { "noEmit": true, "lib": ["ES2023"], "types": [] },
+  "include": ["src", "vitest.config.ts"]
+}

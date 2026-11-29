@@ -1,0 +1,26 @@
+# EdgePong, app only. Put your own TLS proxy in front (see nginx.conf.example) or add the Caddy
+# profile: docker compose -f compose.yml -f compose.caddy.yml up -d   (ADR-0010)
+services:
+  app:
+    # Until v0.1 use :main; from v0.1 on pin the major tag (:0).
+    image: ghcr.io/pavelrazuvalau/edgepong:main
+    environment:
+      PUBLIC_ORIGIN: https://edgepong.example.com # required; the only source of the public origin
+      # Whose X-Forwarded-For is trusted. A host proxy reaching the published 127.0.0.1:3000 port is seen
+      # by the container as the Docker bridge gateway (172.17.0.1, 172.18+.0.1), not 127.0.0.1, so the
+      # default below covers Docker's 172.16.0.0/12 bridge pools. Alternatively set the exact gateway:
+      #   docker network inspect <network> -f '{{(index .IPAM.Config 0).Gateway}}'
+      # Custom address pools (e.g. 192.168.x) and rootless Docker show other source addresses: check the
+      # client IP in the app logs. Trade-off: 172.16.0.0/12 trusts X-Forwarded-For from ANY container on
+      # those bridges; the exact gateway IP is tighter. Do NOT set only 127.0.0.1 (every client would look like the gateway).
+      TRUST_PROXY: 172.16.0.0/12
+    ports:
+      - '127.0.0.1:3000:3000' # reachable only by the local proxy
+    volumes:
+      - ./data:/data
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '5'

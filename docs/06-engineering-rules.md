@@ -34,22 +34,31 @@ Not checked at all: tests, generated migrations, JSON test vectors, i18n diction
 
 Server:
 
-- `modules/*/domain/**` → only `@edgepong/domain` and the same `domain/`. **No** `@nestjs/*`, `drizzle-orm`.
-- `modules/*/application/**` → own `domain/`, own `ports/`, `@edgepong/domain`, `@edgepong/contracts` (types).
-- `modules/*/infrastructure/**` → `application/`, `domain/`, `platform/database`, `drizzle-orm`.
-- `modules/*/interface/**` → `application/`, `@edgepong/contracts`, `@nestjs/*`.
-- `modules/A/**` → `modules/B/**` **only** through `modules/B/index.ts`.
-- No cycles between modules.
-- `platform/**` does not import `modules/**`.
+Rules live in `.dependency-cruiser.cjs` (rule name in parentheses); each has a fixture in
+`tools/arch-tests/fixtures/depcruise/` (`violations/` must fail, `clean/` must pass), checked by `pnpm test`.
+
+- `modules/*/domain/**` → only `@edgepong/domain` and the same `domain/`. **No** `@nestjs/*`, `drizzle-orm` (`domain-pure`).
+- `modules/*/application/**` → own `domain/`, own `ports/`, `apps/server/src/shared/**`, `@edgepong/domain`, `@edgepong/contracts` (types); nothing else (`application-no-framework`).
+- `modules/*/infrastructure/**` → own `application/`, `domain/`, `ports/`, `platform/database`, `shared/**`, `drizzle-orm`, `@nestjs/*`,
+  and **other modules' `index.ts`** (R8; e.g. an access-port adapter calling a facade) (`infrastructure-allowed`).
+- `modules/*/interface/**` → own `application/`, `shared/**`, `@edgepong/contracts`, `@nestjs/*`, `nestjs-zod` (`interface-allowed`).
+- `modules/A/**` → `modules/B/**` **only** through `modules/B/index.ts` (`module-only-via-index`).
+- No cycles (`no-circular`).
+- `platform/**` does not import `modules/**` (`platform-not-modules`).
+- `apps/server/src/shared/**` (`AppError`, later the `AppLogger` port in `shared/logging`, implemented by
+  `platform/observability` and introduced with the first module command in Phase 4) imports no `@nestjs/*`,
+  `drizzle-orm`, `platform/**` or `modules/**` (`server-shared-pure`).
 
 Packages:
 
-- `packages/domain` — **no** dependencies (no runtime deps, no Node APIs, no DOM).
-- `packages/contracts` → `zod` only.
-- `packages/auth-protocol` → `contracts`; no Node- or DOM-specific APIs (encodings implemented by hand).
+- `packages/domain` — **no** dependencies (no runtime deps, no Node APIs, no DOM) (`pkg-domain-no-deps`, `pkg-no-node-builtins`).
+- `packages/contracts` → `zod` only (`pkg-contracts-zod-only`).
+- `packages/auth-protocol` → `contracts`; no Node- or DOM-specific APIs (encodings implemented by hand) (`pkg-auth-protocol-contracts-only`).
 
-Client (FSD): `app → pages → widgets → features → entities → shared`; a slice is imported only
-through its `index.ts`; slices of the same layer do not import each other.
+Client (FSD): `app → pages → widgets → features → entities → shared` (`fsd-layer-order`); a slice is imported only
+through its `index.ts` (`fsd-slice-via-index`); slices of the same layer do not import each other (`fsd-no-same-layer-slices`).
+`display/` (the read-only scoreboard entry, `display.html`) is a top-level entry beside `app`: it may import only
+`widgets`, `entities` and `shared`, and no layer imports it. Its bundle must not contain React (checked by the web build).
 
 ## 3. TypeScript
 
@@ -58,6 +67,7 @@ through its `index.ts`; slices of the same layer do not import each other.
 - Domain errors use `Result<T, E>` (`packages/domain/src/shared/result.ts`), no exceptions.
   The application layer turns a domain error into an `AppError` with a code from `contracts/errors`.
 - Branded IDs (`type MatchId = Brand<string, 'MatchId'>`).
+- Error messages and log `msg` never interpolate secret values: pass IDs as fields, never secrets (`07` §4).
 - Time only through a `Clock` port (testability); randomness through a `RandomSource` port.
 
 ## 4. Naming
@@ -86,18 +96,45 @@ through its `index.ts`; slices of the same layer do not import each other.
 
 New behavior is written test-first (red → green → refactor).
 
+**Every task proves its failures, deterministically:**
+
+- **Red first, for the right reason.** A new test is run and seen failing *before* the code exists, and
+  the failure message matches the missing behavior (not a typo, import or setup error).
+- **Failure paths are tests too.** Each command/endpoint covers its rejections explicitly (invalid input,
+  forbidden, conflict, each error code it can return) — not only the happy path.
+- **Deterministic.** Time only via `Clock` / fake timers, randomness via `RandomSource` or a fixed seed,
+  IDs injected; no real network, no `sleep`; each test gets its own temp-file DB. Tests do not depend on
+  order: CI runs Vitest with `--sequence.shuffle` and prints the seed, so a failure is reproducible.
+- **Flaky = broken.** No retries that hide failures (Playwright `retries: 0` in CI); a flaky test is
+  fixed or deleted with the reason in the commit.
+
 ## 6. CI (GitHub Actions)
 
-1. `pnpm install --frozen-lockfile`
-2. `turbo run lint typecheck test` (ESLint, `tsc --noEmit`, Vitest)
-3. `depcruise` — architecture boundary check
-4. `turbo run build` → Docker image (pushed only from `main` / tags)
-5. Android APK build (`cap sync android` + Gradle) — on tags
-6. Playwright e2e against the built image — on PRs to `main`
+Job `check` (every push and PR):
+
+1. `pnpm install --frozen-lockfile`, then `pnpm peers check` (no unmet or conflicting peer dependencies)
+2. `pnpm format:check`
+3. `turbo run lint typecheck` (ESLint, `tsc --noEmit`)
+4. `pnpm test:ci` — Vitest with `--sequence.shuffle`, seed = the run id (printed in the log, reproducible with `VITEST_SEED`). On GitHub Actions Vitest adds its `github-actions` reporter: failures become PR annotations and each package writes a results table to the job summary (`turbo.json` passes `GITHUB_*` through to `test`; titles set in `packages/config/vitest.base.ts`)
+5. `pnpm depcruise` — architecture boundary check
+6. `turbo run build`
+
+Pipeline: `check` -> `build` -> `e2e` -> `publish`. The image is built exactly once.
+- `build` (after `check`, all events): one Buildx build of `infra/docker/Dockerfile` (`APP_VERSION` = `X.Y.Z` on tags, else
+  `X.Y.Z+<sha7>`), tagged `edgepong:ci` plus the metadata-action tags, exported as a tar artifact (`image`, 1 day). No push.
+- `e2e` (after `build`, all events): loads that tar, starts `infra/dev/compose.e2e.yml` (`EDGEPONG_IMAGE=edgepong:ci`), asserts
+  PID 1 runs as uid 1000 and owns its data dir, then Playwright (HTTPS via Caddy `tls internal`, CA trusted in an isolated NSS
+  db). The spec reads the expected version from `/healthz` and rejects the `0.0.0+dev` default.
+- `publish` (after `e2e`, only push to `main` / `v*` tags; the only job with `packages: write`): loads the same tar and pushes
+  every metadata tag to GHCR. It never builds.
+
+Android APK build (`cap sync android` + Gradle, on tags) joins the pipeline in Phase 4 with the Capacitor shell.
 
 ## 7. Git and ADRs
 
-- Conventional Commits (`feat(matches): …`, `fix(identity): …`).
+- Commits follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/):
+  `<type>(<scope>): <summary>`, scope = module or package (`feat(matches): …`, `fix(identity): …`);
+  breaking changes marked with `!` or a `BREAKING CHANGE:` footer.
 - A decision that changes the architecture or stack is first written up as an ADR in `docs/adr/`.
 - A PR for one module must not touch another module's internals (other than its `index.ts`).
 

@@ -20,21 +20,24 @@
 edgepong/
 ├─ apps/
 │  ├─ server/                 NestJS app (HTTP + WS + serving the SPA)
-│  └─ web/                    React + Vite (PWA), Capacitor (android/, later ios/)
+│  └─ web/                    React + Vite (PWA); Capacitor `android/` arrives in Phase 4, `ios/` later
 ├─ packages/
 │  ├─ domain/                 pure TS: scoring, rating, tournament, shared
 │  ├─ contracts/              Zod schemas: REST DTOs, WS protocol, error codes
 │  ├─ auth-protocol/          canonical payloads for signatures, base64url, protocol versions
-│  └─ config/                 shared tsconfig, eslint, depcruise presets
+│  └─ config/                 shared tsconfig, eslint, vitest presets
+├─ tools/
+│  └─ arch-tests/             tests of the guard rails themselves (ESLint rules, dependency-cruiser rules) on fixtures
+├─ e2e/                       Playwright against the built image over HTTPS
 ├─ infra/
 │  ├─ docker/Dockerfile       multi-stage: build web + server → one image
 │  ├─ compose.yml             app only (behind the operator's proxy)
 │  ├─ nginx.conf.example      TLS, HTTP → HTTPS, WebSocket upgrade
 │  ├─ compose.caddy.yml       optional profile: Caddy with automatic HTTPS
 │  ├─ Caddyfile
-│  └─ dev/                    mkcert setup for LAN testing, Caddy `tls internal` for e2e
+│  └─ dev/                    mkcert setup for LAN testing, Caddy `tls internal` + compose for e2e
 ├─ docs/
-├─ pnpm-workspace.yaml · turbo.json · .nvmrc · CLAUDE.md
+├─ pnpm-workspace.yaml · turbo.json · .dependency-cruiser.cjs · .nvmrc · CLAUDE.md
 ```
 
 Package dependency graph (arrow = "may import"):
@@ -55,6 +58,11 @@ graph LR
 
 ## 3. Server (`apps/server`)
 
+State after Phase 2 (skeleton): `platform/{config,observability,http,database,health,static,realtime}`
+exist and work; `modules/*` contain only an empty module and `index.ts` each; `platform/events`,
+`platform/backup` and `cli/` are not there yet and arrive with the features that need them. The tree below is
+the target layout.
+
 ```
 apps/server/src/
 ├─ main.ts                        bootstrap (Fastify adapter, WsAdapter, pino)
@@ -69,6 +77,7 @@ apps/server/src/
 │  ├─ observability/              logger, correlation context, redaction, client error intake, metrics
 │  ├─ health/                     /healthz, /readyz
 │  └─ static/                     serving the built SPA and display.html
+├─ shared/                        framework-free server kernel (no Nest, no Drizzle): AppError; later the AppLogger port
 ├─ modules/
 │  ├─ identity/                   accounts, devices, invites, sessions, challenges, recovery
 │  ├─ leagues/                    leagues, members and roles, invitations, access policies, tables, display tokens
@@ -79,6 +88,15 @@ apps/server/src/
 │  └─ audit/                      security and correction event log
 └─ cli/                           `admin:invite`, `backup:now`, `rating:recompute`
 ```
+
+- `shared/` is imported by `platform/` and by every module layer except `domain/`; it imports neither of them.
+  Modules log through an `AppLogger` port in `src/shared/logging`, implemented by `platform/observability`;
+  the port arrives with the first module command in Phase 4.
+- `createApp` also calls `app.init()`, so anything that must exist before init (adapters, `@fastify/static`,
+  hooks, not-found handlers) is installed inside `createApp`, never by the caller. The SPA fallback is an
+  `onRequest` hook gated on `request.is404`; `/api` misses fall through to Nest's own not-found handler, so they
+  still reach `AppExceptionFilter` as JSON `NOT_FOUND`.
+- Fastify's `ignoreTrailingSlash` is global: a controller must not declare both `x` and `x/`.
 
 ### 3.1 Module layout (using `matches` as the example)
 
@@ -158,6 +176,10 @@ without touching them.
   All calls go `tournaments → matches`, so there is no cycle.
 
 ### 3.3 Request authorization
+
+HTTP layout: REST under `/api/*`; `/healthz`, `/readyz`, `/ws` at the root; everything else serves the
+SPA (`index.html` fallback) or `display.html`.
+
 
 `identity` provides `SessionGuard` and `@Actor()` → `ActorContext { userId, deviceId, isAdmin }`.
 League permissions are checked by `leagues` via `LeaguePolicy` (`can(actor, 'match.correct', leagueId)`),
@@ -267,21 +289,24 @@ graph LR
 # infra/compose.yml (sketch)
 services:
   app:
-    image: ghcr.io/pavelrazuvalau/edgepong:1
+    image: ghcr.io/pavelrazuvalau/edgepong:main  # until v0.1; from v0.1 on pin the major tag (:0)
     environment:
-      PUBLIC_ORIGIN: https://pong.example.com   # required; the only source of the public origin
-      TRUST_PROXY: 172.16.0.0/12                 # whose X-Forwarded-For is trusted
+      PUBLIC_ORIGIN: https://edgepong.example.com   # required; the only source of the public origin
+      # Whose X-Forwarded-For is trusted. A host proxy via the published 127.0.0.1:3000 appears as the Docker
+      # bridge gateway (172.17.0.1, 172.18+.0.1), not 127.0.0.1. 172.16.0.0/12 covers it but trusts any
+      # container on those bridges; the exact gateway IP is tighter. Never 127.0.0.1 alone.
+      TRUST_PROXY: 172.16.0.0/12
     ports: ["127.0.0.1:3000:3000"]               # reachable only by the local proxy
     volumes: ["./data:/data"]
     restart: unless-stopped
     logging: { driver: json-file, options: { max-size: 10m, max-file: "5" } }
 ```
 
-- **Own proxy (e.g. nginx + Let's Encrypt):** proxy `https://pong.example.com` to `127.0.0.1:3000`
+- **Own proxy (e.g. nginx + Let's Encrypt):** proxy `https://edgepong.example.com` to `127.0.0.1:3000`
   with WebSocket upgrade headers — `infra/nginx.conf.example`.
 - **No proxy yet:** `docker compose -f compose.yml -f compose.caddy.yml up -d` adds **Caddy**, which
   obtains and renews Let's Encrypt certificates, redirects HTTP → HTTPS and proxies WebSockets; its
-  whole config is `pong.example.com { reverse_proxy app:3000 }`.
+  whole config is `edgepong.example.com { reverse_proxy app:3000 }`.
 - The app itself sends CSP, HSTS (when `PUBLIC_ORIGIN` is HTTPS) and other security headers, and never
   derives its origin from `Host` / `X-Forwarded-*`.
 - **Development:** `http://localhost` needs no certificate. Phones and the APK on the LAN use a

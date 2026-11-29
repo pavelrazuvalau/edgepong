@@ -1,0 +1,219 @@
+/**
+ * Architecture boundaries (docs/06-engineering-rules.md §2, docs/03-architecture.md §5).
+ * Rule paths are unanchored so they match the real tree and tools/arch-tests/fixtures/depcruise alike.
+ * Every rule has a failing fixture in tools/arch-tests/fixtures/depcruise/violations/<rule>/.
+ *
+ * Third-party / workspace packages are matched by import name OR by resolved node_modules path,
+ * so a rule fires whether or not the package is installed or resolvable.
+ */
+const SERVER = '(?:^|/)apps/server/src';
+const MODULES = `${SERVER}/modules`;
+const WEB = '(?:^|/)apps/web/src';
+const NOT_SPEC = '\\.spec\\.tsx?$';
+
+/** import-name or resolved-path pattern for npm packages (alternatives like `zod|drizzle-orm`). */
+const npm = (names) => `(?:^|(?:^|/)node_modules/)(?:${names})(?:/|$)`;
+const NEST = npm('@nestjs/[^/]+');
+const DRIZZLE = npm('drizzle-orm');
+const NESTJS_ZOD = npm('nestjs-zod');
+const SERVER_SHARED = `${SERVER}/shared/`;
+const PLATFORM_DATABASE = `${SERVER}/platform/database/`;
+const EDGEPONG_DOMAIN = `(?:^@edgepong/domain(?:/|$)|(?:^|/)packages/domain/)`;
+const EDGEPONG_CONTRACTS = `(?:^@edgepong/contracts(?:/|$)|(?:^|/)packages/contracts/)`;
+
+/** FSD layers, highest first. A layer may import only layers after it. */
+const FSD = ['app', 'pages', 'widgets', 'features', 'entities', 'shared'];
+// `app` is the top layer: nothing is above it, so it gets no rule.
+const fsdLayerOrderRules = FSD.slice(1).map((layer, i) => ({
+  name: 'fsd-layer-order',
+  comment: `FSD: ${layer} must not import a higher layer (app → pages → widgets → features → entities → shared)`,
+  severity: 'error',
+  from: { path: `${WEB}/${layer}/` },
+  to: { path: `${WEB}/(?:${FSD.slice(0, i + 1).join('|')})/` },
+}));
+
+const packageRule = (name, pkg, comment, allowed) => ({
+  name,
+  comment,
+  severity: 'error',
+  from: { path: `(?:^|/)packages/${pkg}/src/`, pathNot: NOT_SPEC },
+  to: { pathNot: allowed },
+});
+
+/** @type {import('dependency-cruiser').IConfiguration} */
+module.exports = {
+  forbidden: [
+    {
+      name: 'no-circular',
+      comment: 'No import cycles (06 §2: no cycles between modules).',
+      severity: 'error',
+      from: {},
+      to: { circular: true },
+    },
+    {
+      name: 'module-only-via-index',
+      comment: 'modules/A may import modules/B only through modules/B/index.ts.',
+      severity: 'error',
+      from: { path: `${MODULES}/([^/]+)/` },
+      to: {
+        path: `${MODULES}/[^/]+/`,
+        pathNot: [`${MODULES}/$1/`, `${MODULES}/[^/]+/index\\.ts$`],
+      },
+    },
+    {
+      name: 'domain-pure',
+      comment:
+        'modules/*/domain imports only @edgepong/domain and its own domain/ (no frameworks, no Node).',
+      severity: 'error',
+      from: { path: `${MODULES}/([^/]+)/domain/`, pathNot: NOT_SPEC },
+      to: { pathNot: [`${MODULES}/$1/domain/`, EDGEPONG_DOMAIN] },
+    },
+    {
+      name: 'application-no-framework',
+      comment:
+        'modules/*/application is an allow-list: own domain/, application/ (incl. ports/), server shared/, @edgepong/domain, @edgepong/contracts. Nothing else.',
+      severity: 'error',
+      from: { path: `${MODULES}/([^/]+)/application/`, pathNot: NOT_SPEC },
+      to: {
+        pathNot: [
+          `${MODULES}/$1/(?:domain|application|ports)/`,
+          SERVER_SHARED,
+          EDGEPONG_DOMAIN,
+          EDGEPONG_CONTRACTS,
+        ],
+      },
+    },
+    {
+      name: 'infrastructure-allowed',
+      comment:
+        'modules/*/infrastructure is an allow-list: own application/, domain/, ports/, infrastructure/, server shared/, other modules via their index.ts only, platform/database, drizzle-orm, @nestjs/*, @edgepong/domain, @edgepong/contracts.',
+      severity: 'error',
+      from: { path: `${MODULES}/([^/]+)/infrastructure/`, pathNot: NOT_SPEC },
+      to: {
+        pathNot: [
+          `${MODULES}/$1/(?:application|domain|ports|infrastructure)/`,
+          `${MODULES}/[^/]+/index\\.ts$`,
+          PLATFORM_DATABASE,
+          SERVER_SHARED,
+          DRIZZLE,
+          NEST,
+          EDGEPONG_DOMAIN,
+          EDGEPONG_CONTRACTS,
+        ],
+      },
+    },
+    {
+      name: 'interface-allowed',
+      comment:
+        'modules/*/interface is an allow-list: own application/, interface/, server shared/, @edgepong/contracts, @edgepong/domain, @nestjs/*, nestjs-zod.',
+      severity: 'error',
+      from: { path: `${MODULES}/([^/]+)/interface/`, pathNot: NOT_SPEC },
+      to: {
+        pathNot: [
+          `${MODULES}/$1/(?:application|interface)/`,
+          SERVER_SHARED,
+          EDGEPONG_CONTRACTS,
+          EDGEPONG_DOMAIN,
+          NEST,
+          NESTJS_ZOD,
+        ],
+      },
+    },
+    {
+      name: 'platform-not-modules',
+      comment: 'platform/** does not import modules/**.',
+      severity: 'error',
+      from: { path: `${SERVER}/platform/` },
+      to: { path: `${MODULES}/` },
+    },
+    {
+      name: 'server-shared-pure',
+      comment:
+        'apps/server/src/shared is the framework-free kernel: no @nestjs/*, drizzle-orm, platform/** or modules/**.',
+      severity: 'error',
+      from: { path: SERVER_SHARED, pathNot: NOT_SPEC },
+      to: { path: [NEST, DRIZZLE, `${SERVER}/platform/`, `${MODULES}/`] },
+    },
+    packageRule(
+      'pkg-domain-no-deps',
+      'domain',
+      'packages/domain has no dependencies (no packages, no Node APIs).',
+      '(?:^|/)packages/domain/src/',
+    ),
+    packageRule('pkg-contracts-zod-only', 'contracts', 'packages/contracts depends on zod only.', [
+      '(?:^|/)packages/contracts/src/',
+      npm('zod'),
+    ]),
+    packageRule(
+      'pkg-auth-protocol-contracts-only',
+      'auth-protocol',
+      'packages/auth-protocol depends on contracts only.',
+      ['(?:^|/)packages/auth-protocol/src/', EDGEPONG_CONTRACTS],
+    ),
+    {
+      name: 'pkg-no-node-builtins',
+      comment: 'domain, contracts and auth-protocol must not use Node built-ins (spec files may).',
+      severity: 'error',
+      from: {
+        path: '(?:^|/)packages/(?:domain|contracts|auth-protocol)/src/',
+        pathNot: NOT_SPEC,
+      },
+      to: { dependencyTypes: ['core'] },
+    },
+    ...fsdLayerOrderRules,
+    {
+      name: 'fsd-layer-order',
+      comment:
+        'FSD: display is a top-level entry beside app and may import only widgets, entities, shared.',
+      severity: 'error',
+      from: { path: `${WEB}/display/` },
+      to: { path: `${WEB}/(?:app|pages|features)/` },
+    },
+    {
+      name: 'fsd-layer-order',
+      comment: 'FSD: no layer imports display (display and app do not import each other).',
+      severity: 'error',
+      from: { path: `${WEB}/(?:${FSD.join('|')})/` },
+      to: { path: `${WEB}/display/` },
+    },
+    {
+      name: 'fsd-no-same-layer-slices',
+      comment: 'Slices of the same FSD layer do not import each other.',
+      severity: 'error',
+      from: { path: `${WEB}/(pages|widgets|features|entities)/([^/]+)/` },
+      to: { path: `${WEB}/$1/[^/]+/`, pathNot: `${WEB}/$1/$2/` },
+    },
+    {
+      name: 'fsd-slice-via-index',
+      comment: 'A slice is imported only through its index.ts (from inside another slice).',
+      severity: 'error',
+      from: { path: `${WEB}/((?:pages|widgets|features|entities)/[^/]+)/` },
+      to: {
+        path: `${WEB}/(?:pages|widgets|features|entities)/[^/]+/`,
+        pathNot: [`${WEB}/$1/`, `${WEB}/[^/]+/[^/]+/index\\.tsx?$`],
+      },
+    },
+    {
+      name: 'fsd-slice-via-index',
+      comment: 'A slice is imported only through its index.ts (from app/shared/display).',
+      severity: 'error',
+      from: { path: `${WEB}/(?:app|shared|display)/` },
+      to: {
+        path: `${WEB}/(?:pages|widgets|features|entities)/[^/]+/`,
+        pathNot: `${WEB}/[^/]+/[^/]+/index\\.tsx?$`,
+      },
+    },
+  ],
+  options: {
+    // tools/arch-tests/fixtures hold deliberate violations; never part of the real run.
+    exclude: { path: '(?:^|/)(?:tools/arch-tests/fixtures|dist)/' },
+    doNotFollow: { path: '(?:^|/)node_modules/' },
+    tsPreCompilationDeps: true,
+    moduleSystems: ['es6', 'cjs'],
+    enhancedResolveOptions: {
+      exportsFields: ['exports'],
+      conditionNames: ['import', 'require', 'node', 'default', 'types'],
+      mainFields: ['module', 'main', 'types'],
+    },
+  },
+};

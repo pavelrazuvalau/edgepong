@@ -1,0 +1,11 @@
+{
+  "home": {
+    "title": "EdgePong",
+    "version": "Version {{version}}",
+    "server": {
+      "checking": "Checking server…",
+      "ok": "Server OK · {{version}}",
+      "unreachable": "Server unreachable"
+    }
+  }
+}
