@@ -15,7 +15,7 @@
     "build": "turbo run build",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "depcruise": "depcruise $(for d in apps packages; do test -d $d && printf '%s ' $d; done) --config .dependency-cruiser.cjs",
+    "depcruise": "depcruise apps packages --config .dependency-cruiser.cjs",
     "lint:root": "eslint eslint.config.js .dependency-cruiser.cjs"
   },
   "devDependencies": {

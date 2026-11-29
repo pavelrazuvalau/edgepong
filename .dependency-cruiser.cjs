@@ -84,12 +84,13 @@ module.exports = {
     {
       name: 'infrastructure-allowed',
       comment:
-        'modules/*/infrastructure is an allow-list: own application/, domain/, ports/, infrastructure/, platform/database, drizzle-orm, @nestjs/*, @edgepong/domain, @edgepong/contracts.',
+        'modules/*/infrastructure is an allow-list: own application/, domain/, ports/, infrastructure/, other modules via their index.ts only, platform/database, drizzle-orm, @nestjs/*, @edgepong/domain, @edgepong/contracts.',
       severity: 'error',
       from: { path: `${MODULES}/([^/]+)/infrastructure/`, pathNot: NOT_SPEC },
       to: {
         pathNot: [
           `${MODULES}/$1/(?:application|domain|ports|infrastructure)/`,
+          `${MODULES}/[^/]+/index\\.ts$`,
           PLATFORM_DATABASE,
           DRIZZLE,
           NEST,

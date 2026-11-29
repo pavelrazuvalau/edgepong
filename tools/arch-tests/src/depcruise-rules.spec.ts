@@ -86,6 +86,10 @@ const EXPECTED: Record<string, string[]> = {
       (f) => `${M}/a/infrastructure/${f}.ts`,
     ),
   ),
+  'infrastructure-other-module': [
+    ...at('infrastructure-allowed', `${M}/a/infrastructure/uses-other-module-internals.ts`),
+    ...at('module-only-via-index', `${M}/a/infrastructure/uses-other-module-internals.ts`),
+  ],
   'interface-allowed': at(
     'interface-allowed',
     ...['uses-drizzle', 'uses-domain', 'uses-infra', 'uses-platform', 'uses-zod'].map(
