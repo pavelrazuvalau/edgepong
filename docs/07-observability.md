@@ -12,6 +12,7 @@ One JSON object per line on stdout (`nestjs-pino`); Docker handles rotation
 |---|---|---|
 | `time`, `level` | `2026-11-28T12:00:00.123Z`, `info` | |
 | `app.version`, `app.commit` | `0.2.0`, `d8f0cba` | which build produced the line |
+| `event` | `server.started` | stable machine key for search and alerts; one of `LOG_EVENTS` (`platform/observability/log-events.ts`) |
 | `module`, `op` | `matches`, `append-score-events` | where: module and use case (command/query name) |
 | `msg` | `score event rejected` | short, stable, human-readable |
 | `reqId` | `r_<uuid>` | one HTTP request or one WS message |
@@ -38,6 +39,9 @@ and every line inside a request/WS message gets them automatically.
 
 Rules:
 
+- Every info/warn/error line has an `event` from the catalog; `msg` is free text and may change.
+  Framework lines (Nest `InstanceLoader`, `RoutesResolver`, `RouterExplorer`, `NestFactory`, `NestApplication`) are `debug`;
+  other framework lines without an explicit event get `app.info`/`app.warning`/`app.error` (`request.failed` for errors inside a request).
 - Every error/warn line has an **error code from the catalog** (`packages/contracts/errors`) — the same
   code the client receives — and the **cause chain** (`err.cause`), so a log line maps to one known situation.
 - A **domain rejection** (e.g. invalid event) is `warn` with the reason and the IDs needed to replay it
@@ -62,10 +66,20 @@ Rules:
 
 Invite codes, session tokens, display tokens, share-link tokens, nonces, signatures, public or private
 keys, recovery files, passphrases, raw request bodies of `/api/auth/*`, IP addresses beyond the rate-limit
-key (stored hashed). Display names are not logged — use IDs. Secret field names are redacted at the top level and up to three levels of nesting (pino's `*` matches one
-level only, so `REDACT_PATHS` enumerates `x`, `*.x`, `*.*.x`, `*.*.*.x`). Request headers and bodies are never serialized
-(only `method`). A pino `redact` list plus a unit test that
-feeds known secrets through the logger and asserts they never appear enforces this.
+key (stored hashed). Display names are not logged — use IDs.
+
+What the logger guarantees (`redaction.ts`, a pino `formatters.log` hook; tests in `redaction.spec.ts`):
+
+- **Key-based redaction at any depth.** The value of any secret key (the list above, plus `authorization`, `cookie`,
+  `set-cookie`; case-insensitive) is replaced with `[Redacted]` anywhere in the log object: nested objects, arrays,
+  and `err`/`cause` chains. Exception: `code` on an error object (`err.code`) is the error code and is kept.
+- **Depth cap 10.** Anything nested deeper is replaced with `[Truncated]`.
+- **URL queries stripped.** Any string field named `url` or `path` loses its query string and fragment.
+- **Never serialized:** request headers and bodies (only `method` is logged for a request).
+
+What it does NOT do: **no value scrubbing of free text.** A secret interpolated into `msg`, `err.message`, a cause
+message or a stack trace is logged as is. Rule: error messages and `msg` never interpolate secret values; pass IDs as
+fields, never secrets. A unit test pins this limit so nobody assumes otherwise.
 
 ## 5. Health, metrics, diagnostics
 

@@ -58,6 +58,7 @@ through its `index.ts`; slices of the same layer do not import each other.
 - Domain errors use `Result<T, E>` (`packages/domain/src/shared/result.ts`), no exceptions.
   The application layer turns a domain error into an `AppError` with a code from `contracts/errors`.
 - Branded IDs (`type MatchId = Brand<string, 'MatchId'>`).
+- Error messages and log `msg` never interpolate secret values: pass IDs as fields, never secrets (`07` §4).
 - Time only through a `Clock` port (testability); randomness through a `RandomSource` port.
 
 ## 4. Naming

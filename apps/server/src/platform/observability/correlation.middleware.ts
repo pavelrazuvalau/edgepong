@@ -1,6 +1,7 @@
 import { TraceId } from '@edgepong/contracts';
 import type { FastifyInstance } from 'fastify';
 import { runWithCorrelation } from './correlation-context.js';
+import { LOG_EVENTS } from './log-events.js';
 import { newRequestId } from './ids.js';
 
 const SLOW_REQUEST_MS = 500;
@@ -38,8 +39,11 @@ export function registerCorrelation(fastify: FastifyInstance, logger: RequestLog
       status: reply.statusCode,
       durationMs,
     };
-    if (durationMs > SLOW_REQUEST_MS) logger.warn(fields, 'request slow');
-    else logger.debug(fields, 'request completed');
+    if (durationMs > SLOW_REQUEST_MS) {
+      logger.warn({ event: LOG_EVENTS.requestSlow, ...fields }, 'request slow');
+    } else {
+      logger.debug({ event: LOG_EVENTS.requestCompleted, ...fields }, 'request completed');
+    }
     done();
   });
 }

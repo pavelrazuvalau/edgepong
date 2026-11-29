@@ -1,6 +1,7 @@
 import { RequestId } from '@edgepong/contracts';
 import { Controller, Get, Logger, Module } from '@nestjs/common';
 import { afterEach, describe, expect, it } from 'vitest';
+import { LOG_EVENTS } from '../src/platform/observability/log-events.js';
 import { startTestApp, type TestApp } from './helpers/test-app.js';
 
 @Controller('api/test-log')
@@ -48,6 +49,7 @@ describe('correlation and logging', () => {
     expect(line).toBeDefined();
     expect(line).toMatchObject({
       level: 'info',
+      event: 'server.started',
       app: { version: '1.2.3', commit: 'abc1234' },
       node: process.version,
     });
@@ -92,7 +94,12 @@ describe('correlation and logging', () => {
   it('writes a debug completion line with durationMs, status and the route, never the query', async () => {
     const { lines } = await request();
     const done = lines.find((l) => l['msg'] === 'request completed');
-    expect(done).toMatchObject({ level: 'debug', method: 'GET', status: 404 });
+    expect(done).toMatchObject({
+      level: 'debug',
+      event: 'request.completed',
+      method: 'GET',
+      status: 404,
+    });
     expect(typeof done?.['durationMs']).toBe('number');
     expect(JSON.stringify(lines)).not.toContain('secret=Q');
   });
@@ -110,6 +117,7 @@ describe('correlation and logging', () => {
 
   it.each([
     ['10k chars', 'x'.repeat(10_000)],
+    // a space, not \n: header values cannot carry newlines through the transport (the client rejects them)
     ['injected json line', 't_abc {"level":60}'],
     ['request id prefix', 'r_0190a0a0-1111-7222-8333-444455556666'],
     ['uppercase uuid', 't_0190A0A0-1111-7222-8333-444455556666'],
@@ -164,6 +172,36 @@ describe('correlation and logging', () => {
       const failure = lines.find((l) => l['level'] === 'error');
       expect(failure).toBeDefined();
       expect(failure?.['reqId']).toBe(lines.find(isCompletion)?.['reqId']);
+    });
+  });
+
+  describe('event keys', () => {
+    const EVENTS: readonly unknown[] = Object.values(LOG_EVENTS);
+    const levelsFromInfo = new Set(['info', 'warn', 'error', 'fatal']);
+
+    it('puts a catalog event on every info/warn/error line of a whole run', async () => {
+      started = await startTestApp({ logLevel: 'info' }, { extraModules: [LoggingModule] });
+      await started.app.inject({ method: 'GET', url: '/api/test-log' });
+      await started.app.inject({ method: 'GET', url: '/api/test-log/boom' });
+      await started.whenLogged((l) => l['level'] === 'error');
+      const lines = started.logs().filter((l) => levelsFromInfo.has(String(l['level'])));
+      expect(lines.length).toBeGreaterThanOrEqual(4); // started, 2x warn, error
+      for (const line of lines) expect(EVENTS).toContain(line['event']);
+    });
+
+    it('keeps Nest framework lines at debug', async () => {
+      started = await startTestApp({ logLevel: 'debug' });
+      const framework = started
+        .logs()
+        .filter((l) =>
+          ['InstanceLoader', 'NestFactory', 'NestApplication'].includes(String(l['context'])),
+        );
+      expect(framework.length).toBeGreaterThan(0);
+      for (const line of framework) expect(line['level']).toBe('debug');
+    });
+
+    it('has lowercase dotted area.action values', () => {
+      for (const value of Object.values(LOG_EVENTS)) expect(value).toMatch(/^[a-z]+\.[a-z_]+$/);
     });
   });
 });

@@ -4,6 +4,7 @@ import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fa
 import { Logger, PinoLogger } from 'nestjs-pino';
 import { AppModule } from '../app.module.js';
 import type { AppConfig } from '../platform/config/config.schema.js';
+import { FrameworkQuietLogger } from '../platform/observability/framework-logger.js';
 import { registerCorrelation } from '../platform/observability/correlation.middleware.js';
 
 export interface CreateAppOptions {
@@ -27,7 +28,7 @@ export async function createApp(
     adapter,
     { bufferLogs: true },
   );
-  app.useLogger(app.get(Logger));
+  app.useLogger(new FrameworkQuietLogger(app.get(Logger)));
   registerCorrelation(adapter.getInstance(), (await app.resolve(PinoLogger)).logger);
   return app;
 }
