@@ -18,6 +18,7 @@ export const LOG_EVENTS = {
   wsDisconnected: 'ws.disconnected',
   wsMessageRejected: 'ws.message.rejected',
   wsUpgradeRejected: 'ws.upgrade.rejected',
+  wsHandlerFailed: 'ws.handler.failed',
 } as const;
 
 /**

@@ -6,7 +6,14 @@ import type { ReadinessCheck } from './readiness-check.js';
 export class DatabaseCheck implements ReadinessCheck {
   readonly name = 'database';
 
-  constructor(private readonly source: { readonly sqlite: Database.Database }) {}
+  /** True while the last probe failed, so the cause is reported once per outage, not per probe. */
+  private failing = false;
+
+  /** `onFailure` receives the raw error (paths, SQLite internals): it belongs in the log, not the response. */
+  constructor(
+    private readonly source: { readonly sqlite: Database.Database },
+    private readonly onFailure: (error: unknown) => void = () => undefined,
+  ) {}
 
   run(): Promise<CheckResult> {
     const { sqlite } = this.source;
@@ -17,6 +24,7 @@ export class DatabaseCheck implements ReadinessCheck {
         `PRAGMA user_version = ${sqlite.pragma('user_version', { simple: true }) as number}`,
       );
       sqlite.exec('ROLLBACK');
+      this.failing = false;
       return Promise.resolve({ status: 'ok' });
     } catch (error) {
       try {
@@ -24,10 +32,9 @@ export class DatabaseCheck implements ReadinessCheck {
       } catch {
         // a failing rollback must not escape the check; the original failure is what we report
       }
-      return Promise.resolve({
-        status: 'fail',
-        detail: error instanceof Error ? error.message : 'database not writable',
-      });
+      if (!this.failing) this.onFailure(error);
+      this.failing = true;
+      return Promise.resolve({ status: 'fail', detail: 'database not writable' });
     }
   }
 }

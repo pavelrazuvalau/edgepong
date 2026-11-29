@@ -1,7 +1,7 @@
-import type { CheckResult } from '@edgepong/contracts';
+import type { CheckResult, ReadyResponse } from '@edgepong/contracts';
 
 export interface ReadinessCheck {
-  readonly name: 'database' | 'migrations' | 'diskSpace';
+  readonly name: keyof ReadyResponse['checks'];
   run(): Promise<CheckResult>;
 }
 

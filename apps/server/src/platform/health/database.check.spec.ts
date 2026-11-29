@@ -25,14 +25,19 @@ describe('database and migrations checks', () => {
     sqlite.close();
   });
 
-  it('database check fails with a detail on a read-only connection', async () => {
+  it('database check fails with a fixed detail on a read-only connection', async () => {
     const writable = openDatabase(dir);
     runMigrations(writable.db, defaultMigrationsFolder());
     writable.sqlite.close();
     const { sqlite } = openDatabase(dir, { readonly: true });
-    const result = await new DatabaseCheck({ sqlite }).run();
-    expect(result.status).toBe('fail');
-    expect(result.detail).toEqual(expect.any(String));
+    const errors: unknown[] = [];
+    const check = new DatabaseCheck({ sqlite }, (e) => errors.push(e));
+    expect(await check.run()).toEqual({ status: 'fail', detail: 'database not writable' });
+    // the raw SQLite error goes to the callback (the log), once per outage
+    expect(errors).toHaveLength(1);
+    expect((errors[0] as Error).message).toMatch(/readonly/i);
+    await check.run();
+    expect(errors).toHaveLength(1);
     sqlite.close();
   });
 
@@ -45,7 +50,13 @@ describe('database and migrations checks', () => {
       },
     };
     const check = new DatabaseCheck({ sqlite: failing as unknown as Database.Database });
-    expect(await check.run()).toEqual({ status: 'fail', detail: 'database is locked' });
+    const errors: Error[] = [];
+    const reporting = new DatabaseCheck({ sqlite: failing as unknown as Database.Database }, (e) =>
+      errors.push(e as Error),
+    );
+    expect(await check.run()).toEqual({ status: 'fail', detail: 'database not writable' });
+    await reporting.run();
+    expect(errors.map((e) => e.message)).toEqual(['database is locked']);
   });
 
   it('migrations check is ok when current and fails when pending', async () => {

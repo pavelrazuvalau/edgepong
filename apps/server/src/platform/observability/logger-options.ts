@@ -1,13 +1,19 @@
-import { stdTimeFunctions, type LoggerOptions } from 'pino';
+import pino, { stdTimeFunctions, type LoggerOptions } from 'pino';
 import type { Params } from 'nestjs-pino';
 import type { AppConfig } from '../config/config.schema.js';
 import { currentCorrelation } from './correlation-context.js';
 import { FALLBACK_EVENTS, LOG_EVENTS } from './log-events.js';
 import { REDACT_PATHS, sanitizeLogObject } from './redaction.js';
 
-const INFO = 30;
-const WARN = 40;
-const ERROR = 50;
+function levelValue(label: 'info' | 'warn' | 'error'): number {
+  const value = pino.levels.values[label];
+  if (value === undefined) throw new Error(`unknown pino level ${label}`);
+  return value;
+}
+
+const INFO = levelValue('info');
+const WARN = levelValue('warn');
+const ERROR = levelValue('error');
 
 /** Framework lines (those with a Nest `context`) have no explicit event; give them a fallback. */
 function isFrameworkLine(merged: Record<string, unknown>): boolean {

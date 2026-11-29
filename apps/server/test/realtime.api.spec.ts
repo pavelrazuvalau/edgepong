@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import WebSocket from 'ws';
 import { LOG_EVENTS } from '../src/platform/observability/log-events.js';
+import { PingGateway } from '../src/platform/realtime/ping.gateway.js';
 import { isAllowedOrigin } from '../src/platform/realtime/allowed-origins.js';
 import { linesMissingExplicitEvent } from './helpers/event-guard.js';
 import { startTestApp, testConfig, type TestApp } from './helpers/test-app.js';
@@ -109,6 +110,28 @@ describe('/ws', () => {
     const closed = closeCode(ws);
     ws.send('x'.repeat(1024 * 1024));
     expect(await closed).toBe(1009);
+  });
+
+  it('closes with 1011 when a handler throws, logs it, and keeps serving other connections', async () => {
+    started = await startTestApp({ publicOrigin: PUBLIC, isHttps: true });
+    const gateway = started.app.get(PingGateway, { strict: false });
+    const internals = gateway as unknown as { onMessage: (...args: unknown[]) => void };
+    vi.spyOn(internals, 'onMessage').mockImplementationOnce(() => {
+      throw new Error('boom');
+    });
+    const failing = await connect();
+    const closed = closeCode(failing);
+    failing.send(JSON.stringify({ v: 1, type: 'ping', id: 'x' }));
+    expect(await closed).toBe(1011);
+    await started.whenLogged((l) => l['event'] === LOG_EVENTS.wsHandlerFailed);
+    const line = started.logs().find((l) => l['event'] === LOG_EVENTS.wsHandlerFailed);
+    expect(line).toMatchObject({ level: 'error', errorCode: 'INTERNAL_ERROR' });
+    expect(String(line?.['connId'])).toMatch(/^c_/);
+    expect(JSON.stringify(line?.['err'])).toContain('boom');
+    const other = await connect();
+    const reply = nextMessage(other);
+    other.send(JSON.stringify({ v: 1, type: 'ping', id: 'y' }));
+    expect(await reply).toEqual({ v: 1, type: 'pong', id: 'y' });
   });
 
   it('only serves the exact path /ws', async () => {
