@@ -19,13 +19,13 @@ One JSON object per line on stdout (`nestjs-pino`); Docker handles rotation
 | `connId` | `c_<uuid>` | one WS connection (spans many messages) |
 | `clientId` | `d_7f3a…` | pseudonymous device ID (the device UUID, never a name) |
 | `traceId` | `t_<uuid>` | the client action that started it all (sent by the client, see §3) |
-
-ID format: a type prefix + a UUID (the server generates UUIDv7; the client may send any UUID version).
 | domain IDs | `leagueId`, `matchId`, `tournamentId`, `seq`, `epoch` | the business object involved |
 | `durationMs` | `12` | on completion lines |
-| `errorCode` | `VALIDATION_FAILED` | catalog code (the one the client receives) on every rejected or failed request line. Not named `code`: a top-level `code` is redacted (§4) |
+| `errorCode` | `VALIDATION_FAILED` | catalog code (the one the client receives) on every line about a request or WS message whose client receives an error. Operational warn/error lines carry none (see §2). Not named `code`: a top-level `code` is redacted (§4) |
 | `status` | `400` | HTTP status of a rejected or failed request line |
 | `err.code`, `err.message`, `err.cause`, `err.stack` | `LEASE_REVOKED`, … | errors only (§2) |
+
+ID format: a type prefix + a UUID (the server generates UUIDv7; the client may send any UUID version).
 
 If logs are shipped to Elasticsearch with the ECS mapping, rename `event` to `event.action` at ingestion (ECS defines `event` as an object).
 
@@ -47,6 +47,9 @@ for schema failures, `issues` (`[{ path, issue }]`: field paths and Zod issue co
 and `err` carrying the original error as its `cause` chain; `err.code` repeats `INTERNAL_ERROR` there and is kept.
 The client only ever gets the catalog code and a fixed message.
 
+A WS message handler that throws is `ws.handler.failed` at `error` with `errorCode: INTERNAL_ERROR` and `err`; the
+socket is closed with 1011 and other connections are unaffected.
+
 Rules:
 
 - Every info/warn/error line has an `event` from the catalog; `msg` is free text and may change.
@@ -55,8 +58,11 @@ Rules:
   other framework lines (those with a Nest `context`) without an explicit event get a fallback from `FALLBACK_EVENTS`
   (`app.info`/`app.warning`/`app.error`, `request.failed` for errors inside a request). Lines written by our own code
   never use fallbacks: no `context` means an explicit `LOG_EVENTS` value (enforced by a test).
-- Every error/warn line has an **error code from the catalog** (`packages/contracts/errors`) — the same
-  code the client receives — and the **cause chain** (`err.cause`), so a log line maps to one known situation.
+- A warn/error line about a request or WS message whose client receives an error has an **`errorCode` from the
+  catalog** (`packages/contracts/errors`) — the same code the client receives. Operational warn/error lines
+  (`request.slow`, `readiness.failed`, `static.disabled`, `ws.upgrade.rejected`, `datadir.not_writable`,
+  `migration.failed`) are identified by their `event` alone, plus `err` (with its **cause chain**,
+  `err.cause`) when there is an exception, so a log line maps to one known situation.
 - A **domain rejection** (e.g. invalid event) is `warn` with the reason and the IDs needed to replay it
   (`matchId`, `seq`, event type) — enough to reproduce with the fold and the test vectors.
 - **Startup** logs version, commit, Node version, enabled features and a redacted config summary.
