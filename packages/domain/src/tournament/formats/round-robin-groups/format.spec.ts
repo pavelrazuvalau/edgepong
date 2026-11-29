@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seededRandom } from '../../../shared/random.js';
+import { seededRandom, shuffle } from '../../../shared/random.js';
 import type { MatchOutcome } from '../../../scoring/index.js';
 import type { SeededEntry } from '../../format.js';
 import type { EntryId, FixtureId, StageId } from '../../ids.js';
@@ -40,21 +40,27 @@ describe('roundRobinGroups.validateConfig', () => {
   });
 
   it.each([
-    ['both counts', { ...base, groupCount: 2, groupSize: 4 }],
-    ['neither count', { ...base }],
-    ['group size 1', { ...base, groupSize: 1 }],
-    ['group count 0', { ...base, groupCount: 0 }],
-    ['fractional count', { ...base, groupCount: 1.5 }],
-    ['qualifiers 0', { qualifiersPerGroup: 0, gamesToWin: 2, groupCount: 2 }],
-    ['qualifiers fractional', { qualifiersPerGroup: 1.5, gamesToWin: 2, groupCount: 2 }],
-    ['bad gamesToWin', { qualifiersPerGroup: 1, gamesToWin: 5, groupCount: 2 }],
-    ['missing gamesToWin', { qualifiersPerGroup: 1, groupCount: 2 }],
-    ['not an object', 42],
-    ['null', null],
-  ])('rejects %s with CONFIG_INVALID', (_name, input) => {
-    const res = roundRobinGroups.validateConfig(input);
-    expect(res.ok).toBe(false);
-    if (!res.ok) expect(res.error.code).toBe('CONFIG_INVALID');
+    ['both counts', { ...base, groupCount: 2, groupSize: 4 }, 'groupCount'],
+    ['neither count', { ...base }, 'groupCount'],
+    ['group size 1', { ...base, groupSize: 1 }, 'groupSize'],
+    ['fractional size', { ...base, groupSize: 2.5 }, 'groupSize'],
+    ['group count 0', { ...base, groupCount: 0 }, 'groupCount'],
+    ['fractional count', { ...base, groupCount: 1.5 }, 'groupCount'],
+    ['qualifiers 0', { qualifiersPerGroup: 0, gamesToWin: 2, groupCount: 2 }, 'qualifiersPerGroup'],
+    [
+      'qualifiers fractional',
+      { qualifiersPerGroup: 1.5, gamesToWin: 2, groupCount: 2 },
+      'qualifiersPerGroup',
+    ],
+    ['bad gamesToWin', { qualifiersPerGroup: 1, gamesToWin: 5, groupCount: 2 }, 'gamesToWin'],
+    ['missing gamesToWin', { qualifiersPerGroup: 1, groupCount: 2 }, 'gamesToWin'],
+    ['not an object', 42, 'config'],
+    ['null', null, 'config'],
+  ])('rejects %s with CONFIG_INVALID naming the field', (_name, input, field) => {
+    expect(roundRobinGroups.validateConfig(input)).toEqual({
+      ok: false,
+      error: { code: 'CONFIG_INVALID', details: { field } },
+    });
   });
 });
 
@@ -83,6 +89,24 @@ describe('roundRobinGroups.initialize', () => {
   it('rejects fewer than 2 entries per group with ENTRIES_INVALID', () => {
     const res = run(5, { ...base, qualifiersPerGroup: 1, groupCount: 3 });
     expect(res).toMatchObject({ ok: false, error: { code: 'ENTRIES_INVALID' } });
+  });
+
+  it('rejects too few entries per group via the groupSize path with ENTRIES_INVALID', () => {
+    // 5 entries, groupSize 2 -> ceil(5 / 2) = 3 groups, which need at least 6 entries.
+    const res = run(5, { qualifiersPerGroup: 1, gamesToWin: 2, groupSize: 2 });
+    expect(res).toEqual({
+      ok: false,
+      error: { code: 'ENTRIES_INVALID', details: { entries: 5, groupCount: 3 } },
+    });
+  });
+
+  it('stores a copy of the config', () => {
+    const cfg = roundRobinGroups.validateConfig({ ...base, groupCount: 1 });
+    if (!cfg.ok) throw new Error('config');
+    const res = roundRobinGroups.initialize(stage, entries(4), cfg.value, seededRandom('s'));
+    if (!res.ok) throw new Error('init');
+    expect(res.value.config).toEqual(cfg.value);
+    expect(res.value.config).not.toBe(cfg.value);
   });
 
   it('derives groupCount = ceil(n / groupSize)', () => {
@@ -168,12 +192,30 @@ describe('roundRobinGroups.applyResult', () => {
     expect(roundRobinGroups.fixtures(state)).toEqual(before);
   });
 
+  it('leaves the other fixtures untouched', () => {
+    const state = init(3, cfg);
+    const res = roundRobinGroups.applyResult(state, {
+      fixtureId: fid('st1-g1-r1-m1'),
+      outcome: walkover,
+    });
+    if (!res.ok) throw new Error('apply');
+    const others = (st: RoundRobinState) =>
+      roundRobinGroups.fixtures(st).filter((f) => f.id !== 'st1-g1-r1-m1');
+    expect(others(res.value)).toEqual(others(state));
+    expect(others(res.value).every((f) => f.status === 'ready' && f.outcome === undefined)).toBe(
+      true,
+    );
+  });
+
   it('rejects an unknown fixture with UNKNOWN_FIXTURE', () => {
     const res = roundRobinGroups.applyResult(init(3, cfg), {
       fixtureId: fid('nope'),
       outcome: walkover,
     });
-    expect(res).toMatchObject({ ok: false, error: { code: 'UNKNOWN_FIXTURE' } });
+    expect(res).toEqual({
+      ok: false,
+      error: { code: 'UNKNOWN_FIXTURE', details: { fixtureId: 'nope' } },
+    });
   });
 
   it('rejects a second result with DUPLICATE_RESULT', () => {
@@ -186,7 +228,10 @@ describe('roundRobinGroups.applyResult', () => {
       fixtureId: fid('st1-g1-r1-m1'),
       outcome: walkover,
     });
-    expect(second).toMatchObject({ ok: false, error: { code: 'DUPLICATE_RESULT' } });
+    expect(second).toEqual({
+      ok: false,
+      error: { code: 'DUPLICATE_RESULT', details: { fixtureId: 'st1-g1-r1-m1' } },
+    });
   });
 
   it('is complete only when every fixture is done', () => {
@@ -201,16 +246,107 @@ describe('roundRobinGroups.applyResult', () => {
   });
 });
 
-describe('roundRobinGroups.standings (placeholder until Task 13)', () => {
-  it('lists group entries in position order with zeroed stats', () => {
+describe('roundRobinGroups.standings', () => {
+  const apply = (
+    state: RoundRobinState,
+    a: string,
+    b: string,
+    winner: 'a' | 'b',
+  ): RoundRobinState => {
+    const f = roundRobinGroups
+      .fixtures(state)
+      .find((x) => [x.a, x.b].sort().join() === [a, b].sort().join());
+    if (f === undefined) throw new Error(`no fixture ${a}-${b}`);
+    const winnerId = winner === 'a' ? a : b;
+    const outcome: MatchOutcome = {
+      kind: 'played',
+      winner: f.a === winnerId ? 'A' : 'B',
+      games:
+        f.a === winnerId
+          ? [
+              [11, 5],
+              [5, 11],
+              [11, 5],
+            ]
+          : [
+              [5, 11],
+              [11, 5],
+              [5, 11],
+            ],
+    };
+    const res = roundRobinGroups.applyResult(state, { fixtureId: f.id, outcome });
+    if (!res.ok) throw new Error('apply');
+    return res.value;
+  };
+
+  it('before any result: every group ranked by lot, rank 1..n, groupId set, zero stats', () => {
     const state = init(4, { qualifiersPerGroup: 1, gamesToWin: 2, groupCount: 2 });
     const s = roundRobinGroups.standings(state);
-    expect(s.map((x) => [x.groupId, x.entryId, x.rank])).toEqual([
-      ['g1', 'e1', 1],
-      ['g1', 'e4', 2],
-      ['g2', 'e2', 1],
-      ['g2', 'e3', 2],
+    expect(s.map((x) => [x.groupId, x.rank])).toEqual([
+      ['g1', 1],
+      ['g1', 2],
+      ['g2', 1],
+      ['g2', 2],
     ]);
-    expect(s[0]).toMatchObject({ played: 0, matchPoints: 0, decidedBy: null });
+    expect(
+      s
+        .filter((x) => x.groupId === 'g1')
+        .map((x) => x.entryId)
+        .sort(),
+    ).toEqual(['e1', 'e4']);
+    expect(s.every((x) => x.played === 0 && x.decidedBy === 'lot')).toBe(true);
+  });
+
+  it('ranks each group from its own results', () => {
+    let state = init(6, { qualifiersPerGroup: 1, gamesToWin: 2, groupCount: 2 });
+    // g1 = e1, e4, e5; g2 = e2, e3, e6
+    state = apply(state, 'e5', 'e1', 'a');
+    state = apply(state, 'e3', 'e6', 'b');
+    const s = roundRobinGroups.standings(state);
+    expect(s.map((x) => [x.groupId, x.entryId, x.matchPoints, x.decidedBy])).toEqual([
+      ['g1', 'e5', 2, 'matchPoints'],
+      ['g1', 'e1', 1, 'matchPoints'],
+      ['g1', 'e4', 0, 'matchPoints'],
+      ['g2', 'e6', 2, 'matchPoints'],
+      ['g2', 'e3', 1, 'matchPoints'],
+      ['g2', 'e2', 0, 'matchPoints'],
+    ]);
+    expect(s[0]).toMatchObject({
+      played: 1,
+      won: 1,
+      gamesWon: 2,
+      gamesLost: 1,
+      pointsWon: 27,
+      pointsLost: 21,
+    });
+  });
+
+  it("draws each group's lots from seededRandom(String(lotSeed))", () => {
+    let state = init(3, { qualifiersPerGroup: 1, gamesToWin: 2, groupCount: 1 });
+    state = apply(state, 'e1', 'e2', 'a');
+    state = apply(state, 'e2', 'e3', 'a');
+    state = apply(state, 'e3', 'e1', 'a');
+    const group = state.groups[0];
+    if (group === undefined) throw new Error('group');
+    const expected = shuffle(group.entries, seededRandom(String(group.lotSeed)));
+    const s = roundRobinGroups.standings(state);
+    expect(s.map((x) => x.entryId)).toEqual(expected);
+    expect(s.every((x) => x.decidedBy === 'lot')).toBe(true);
+  });
+
+  it('credits a walkover with the configured gamesToWin', () => {
+    const state = init(3, { qualifiersPerGroup: 1, gamesToWin: 3, groupCount: 1 });
+    const res = roundRobinGroups.applyResult(state, {
+      fixtureId: 'st1-g1-r1-m1' as FixtureId,
+      outcome: walkover,
+    });
+    if (!res.ok) throw new Error('apply');
+    const top = roundRobinGroups.standings(res.value)[0];
+    expect(top).toMatchObject({
+      matchPoints: 2,
+      gamesWon: 3,
+      gamesLost: 0,
+      decidedBy: 'matchPoints',
+    });
   });
 });

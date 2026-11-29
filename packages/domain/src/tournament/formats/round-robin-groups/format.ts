@@ -1,5 +1,5 @@
 import { domainError } from '../../../shared/domain-error.js';
-import type { RandomSource } from '../../../shared/random.js';
+import { seededRandom, type RandomSource } from '../../../shared/random.js';
 import { err, ok, type Result } from '../../../shared/result.js';
 import type {
   Fixture,
@@ -13,12 +13,14 @@ import type { EntryId, FixtureId, StageId } from '../../ids.js';
 import { bergerRounds } from './berger.js';
 import { validateRoundRobinConfig, type RoundRobinConfig } from './config.js';
 import { snakeGroups } from './snake.js';
+import { rankGroup, type GroupMatch } from './standings.js';
+import { tallyOutcome } from './tally.js';
 
 export interface RoundRobinGroup {
   id: string;
   /** Entries in group-position order (seed order inside the group). */
   entries: EntryId[];
-  /** Drawn at initialize; Task 13 seeds the tie lots with `seededRandom(String(lotSeed))`. */
+  /** Drawn at initialize; the group's tie lots use `seededRandom(String(lotSeed))`. */
   lotSeed: number;
 }
 
@@ -73,7 +75,7 @@ function initialize(
   const fixtures = groups.flatMap((group, g) =>
     buildFixtures(stageId, group, g, config.qualifiersPerGroup),
   );
-  return ok({ stageId, config, groups, fixtures });
+  return ok({ stageId, config: { ...config }, groups, fixtures });
 }
 
 function applyResult(
@@ -92,23 +94,22 @@ function applyResult(
   return ok({ ...state, fixtures });
 }
 
-/** Placeholder until Task 13: group-position order, zeroed stats. */
+function groupMatches(state: RoundRobinState, groupId: string): GroupMatch[] {
+  return state.fixtures.flatMap((f) =>
+    f.groupId === groupId && f.outcome !== undefined && f.a !== null && f.b !== null
+      ? [{ a: f.a, b: f.b, t: tallyOutcome(f.outcome, state.config.gamesToWin) }]
+      : [],
+  );
+}
+
+/** Per group, ITTF order from the results so far (TR-5, TR-9); groups in group order. */
 function standings(state: RoundRobinState): readonly Standing[] {
   return state.groups.flatMap((group) =>
-    group.entries.map((entryId, i): Standing => ({
-      entryId,
-      rank: i + 1,
-      groupId: group.id,
-      played: 0,
-      won: 0,
-      lost: 0,
-      matchPoints: 0,
-      gamesWon: 0,
-      gamesLost: 0,
-      pointsWon: 0,
-      pointsLost: 0,
-      decidedBy: null,
-    })),
+    rankGroup(
+      group.entries,
+      groupMatches(state, group.id),
+      seededRandom(String(group.lotSeed)),
+    ).map((s): Standing => ({ ...s, groupId: group.id })),
   );
 }
 

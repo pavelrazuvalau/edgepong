@@ -1,0 +1,845 @@
+[
+  {
+    "name": "3-way tie on match points resolved by game ratio among the three",
+    "gamesToWin": 3,
+    "entries": ["a", "b", "c"],
+    "seed": "v1",
+    "results": [
+      {
+        "a": "a",
+        "b": "b",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 1],
+            [11, 2],
+            [11, 3]
+          ]
+        }
+      },
+      {
+        "a": "b",
+        "b": "c",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 1],
+            [11, 2],
+            [9, 11],
+            [11, 3]
+          ]
+        }
+      },
+      {
+        "a": "c",
+        "b": "a",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 1],
+            [9, 11],
+            [11, 2],
+            [8, 11],
+            [11, 3]
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "standings": [
+        {
+          "entryId": "a",
+          "rank": 1,
+          "decidedBy": "gameRatio",
+          "matchPoints": 3,
+          "gamesWon": 5,
+          "gamesLost": 3
+        },
+        {
+          "entryId": "c",
+          "rank": 2,
+          "decidedBy": "gameRatio",
+          "gamesWon": 4,
+          "gamesLost": 5
+        },
+        {
+          "entryId": "b",
+          "rank": 3,
+          "decidedBy": "gameRatio",
+          "gamesWon": 3,
+          "gamesLost": 4
+        }
+      ]
+    }
+  },
+  {
+    "name": "3-way tie: one separated on head-to-head, the other two re-ranked by their own match (Reg 3.7.5.3)",
+    "gamesToWin": 3,
+    "entries": ["a", "b", "c", "d"],
+    "seed": "v2",
+    "results": [
+      {
+        "a": "a",
+        "b": "b",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 1],
+            [9, 11],
+            [11, 2],
+            [9, 11],
+            [11, 3]
+          ]
+        }
+      },
+      {
+        "a": "a",
+        "b": "c",
+        "outcome": {
+          "kind": "walkover",
+          "winner": "A"
+        }
+      },
+      {
+        "a": "c",
+        "b": "b",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 1],
+            [9, 11],
+            [11, 2],
+            [9, 11],
+            [11, 3]
+          ]
+        }
+      },
+      {
+        "a": "d",
+        "b": "a",
+        "outcome": {
+          "kind": "walkover",
+          "winner": "A"
+        }
+      },
+      {
+        "a": "b",
+        "b": "d",
+        "outcome": {
+          "kind": "walkover",
+          "winner": "A"
+        }
+      },
+      {
+        "a": "c",
+        "b": "d",
+        "outcome": {
+          "kind": "walkover",
+          "winner": "A"
+        }
+      }
+    ],
+    "expect": {
+      "standings": [
+        {
+          "entryId": "a",
+          "rank": 1,
+          "decidedBy": "headToHead",
+          "matchPoints": 4
+        },
+        {
+          "entryId": "c",
+          "rank": 2,
+          "decidedBy": "headToHead",
+          "matchPoints": 4
+        },
+        {
+          "entryId": "b",
+          "rank": 3,
+          "decidedBy": "headToHead",
+          "matchPoints": 4
+        },
+        {
+          "entryId": "d",
+          "rank": 4,
+          "decidedBy": "matchPoints",
+          "matchPoints": 2
+        }
+      ]
+    }
+  },
+  {
+    "name": "3-way tie level on games decided by point ratio",
+    "gamesToWin": 2,
+    "entries": ["a", "b", "c"],
+    "seed": "v3",
+    "results": [
+      {
+        "a": "a",
+        "b": "b",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [5, 11],
+            [11, 5]
+          ]
+        }
+      },
+      {
+        "a": "b",
+        "b": "c",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 9],
+            [9, 11],
+            [11, 9]
+          ]
+        }
+      },
+      {
+        "a": "c",
+        "b": "a",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 7],
+            [7, 11],
+            [11, 7]
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "standings": [
+        {
+          "entryId": "a",
+          "rank": 1,
+          "decidedBy": "pointRatio",
+          "pointsWon": 52,
+          "pointsLost": 50
+        },
+        {
+          "entryId": "c",
+          "rank": 2,
+          "decidedBy": "pointRatio",
+          "pointsWon": 58,
+          "pointsLost": 56
+        },
+        {
+          "entryId": "b",
+          "rank": 3,
+          "decidedBy": "pointRatio",
+          "pointsWon": 52,
+          "pointsLost": 56
+        }
+      ]
+    }
+  },
+  {
+    "name": "full dead heat decided by lot",
+    "gamesToWin": 2,
+    "entries": ["a", "b", "c"],
+    "seed": "v4",
+    "results": [
+      {
+        "a": "a",
+        "b": "b",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [5, 11],
+            [11, 5]
+          ]
+        }
+      },
+      {
+        "a": "b",
+        "b": "c",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [5, 11],
+            [11, 5]
+          ]
+        }
+      },
+      {
+        "a": "c",
+        "b": "a",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [5, 11],
+            [11, 5]
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "standings": [
+        {
+          "entryId": "a",
+          "rank": 1,
+          "decidedBy": "lot",
+          "matchPoints": 3,
+          "gamesWon": 3,
+          "gamesLost": 3,
+          "pointsWon": 48,
+          "pointsLost": 48
+        },
+        {
+          "entryId": "c",
+          "rank": 2,
+          "decidedBy": "lot",
+          "matchPoints": 3
+        },
+        {
+          "entryId": "b",
+          "rank": 3,
+          "decidedBy": "lot",
+          "matchPoints": 3
+        }
+      ]
+    }
+  },
+  {
+    "name": "walkover loser and retired loser get 0 match points (TR-10, Reg 3.7.5.1)",
+    "gamesToWin": 2,
+    "entries": ["a", "b", "c"],
+    "seed": "v5",
+    "results": [
+      {
+        "a": "a",
+        "b": "b",
+        "outcome": {
+          "kind": "walkover",
+          "winner": "A"
+        }
+      },
+      {
+        "a": "c",
+        "b": "a",
+        "outcome": {
+          "kind": "retired",
+          "winner": "A",
+          "games": [
+            [11, 8],
+            [4, 2]
+          ]
+        }
+      },
+      {
+        "a": "b",
+        "b": "c",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 9],
+            [11, 9]
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "standings": [
+        {
+          "entryId": "c",
+          "rank": 1,
+          "decidedBy": "matchPoints",
+          "matchPoints": 3,
+          "gamesWon": 2,
+          "gamesLost": 2,
+          "pointsWon": 33,
+          "pointsLost": 32
+        },
+        {
+          "entryId": "a",
+          "rank": 2,
+          "decidedBy": "headToHead",
+          "matchPoints": 2,
+          "played": 2,
+          "won": 1,
+          "lost": 1,
+          "gamesWon": 2,
+          "gamesLost": 2,
+          "pointsWon": 10,
+          "pointsLost": 15
+        },
+        {
+          "entryId": "b",
+          "rank": 3,
+          "decidedBy": "headToHead",
+          "matchPoints": 2,
+          "gamesWon": 2,
+          "gamesLost": 2,
+          "pointsWon": 22,
+          "pointsLost": 18
+        }
+      ]
+    }
+  },
+  {
+    "name": "withdrawn player with only walkover losses: 0/x and x/0 ratios, no NaN",
+    "gamesToWin": 2,
+    "entries": ["a", "b", "c", "w1", "w2"],
+    "seed": "v6",
+    "results": [
+      {
+        "a": "a",
+        "b": "b",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 5]
+          ]
+        }
+      },
+      {
+        "a": "a",
+        "b": "c",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 5]
+          ]
+        }
+      },
+      {
+        "a": "b",
+        "b": "c",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 5]
+          ]
+        }
+      },
+      {
+        "a": "a",
+        "b": "w1",
+        "outcome": {
+          "kind": "walkover",
+          "winner": "A"
+        }
+      },
+      {
+        "a": "a",
+        "b": "w2",
+        "outcome": {
+          "kind": "walkover",
+          "winner": "A"
+        }
+      },
+      {
+        "a": "b",
+        "b": "w1",
+        "outcome": {
+          "kind": "walkover",
+          "winner": "A"
+        }
+      },
+      {
+        "a": "b",
+        "b": "w2",
+        "outcome": {
+          "kind": "walkover",
+          "winner": "A"
+        }
+      },
+      {
+        "a": "c",
+        "b": "w1",
+        "outcome": {
+          "kind": "walkover",
+          "winner": "A"
+        }
+      },
+      {
+        "a": "c",
+        "b": "w2",
+        "outcome": {
+          "kind": "walkover",
+          "winner": "A"
+        }
+      }
+    ],
+    "expect": {
+      "standings": [
+        {
+          "entryId": "a",
+          "rank": 1,
+          "decidedBy": "matchPoints",
+          "matchPoints": 8,
+          "gamesWon": 8,
+          "gamesLost": 0,
+          "pointsWon": 44,
+          "pointsLost": 20
+        },
+        {
+          "entryId": "b",
+          "rank": 2,
+          "decidedBy": "matchPoints",
+          "matchPoints": 7
+        },
+        {
+          "entryId": "c",
+          "rank": 3,
+          "decidedBy": "matchPoints",
+          "matchPoints": 6
+        },
+        {
+          "entryId": "w1",
+          "rank": 4,
+          "decidedBy": "lot",
+          "matchPoints": 0,
+          "played": 3,
+          "lost": 3,
+          "gamesWon": 0,
+          "gamesLost": 6,
+          "pointsWon": 0,
+          "pointsLost": 0
+        },
+        {
+          "entryId": "w2",
+          "rank": 5,
+          "decidedBy": "lot",
+          "matchPoints": 0,
+          "played": 3,
+          "lost": 3,
+          "gamesWon": 0,
+          "gamesLost": 6,
+          "pointsWon": 0,
+          "pointsLost": 0
+        }
+      ]
+    }
+  },
+  {
+    "name": "group of 5, 4-way tie: split on game ratio, remaining pair by their walkover",
+    "gamesToWin": 2,
+    "entries": ["a", "b", "c", "d", "e"],
+    "seed": "v7",
+    "results": [
+      {
+        "a": "a",
+        "b": "c",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 5]
+          ]
+        }
+      },
+      {
+        "a": "a",
+        "b": "d",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [5, 11],
+            [11, 5]
+          ]
+        }
+      },
+      {
+        "a": "b",
+        "b": "a",
+        "outcome": {
+          "kind": "walkover",
+          "winner": "A"
+        }
+      },
+      {
+        "a": "b",
+        "b": "c",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [5, 11],
+            [11, 5]
+          ]
+        }
+      },
+      {
+        "a": "d",
+        "b": "b",
+        "outcome": {
+          "kind": "walkover",
+          "winner": "A"
+        }
+      },
+      {
+        "a": "c",
+        "b": "d",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [5, 11],
+            [11, 5]
+          ]
+        }
+      },
+      {
+        "a": "a",
+        "b": "e",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 5]
+          ]
+        }
+      },
+      {
+        "a": "b",
+        "b": "e",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 5]
+          ]
+        }
+      },
+      {
+        "a": "c",
+        "b": "e",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 5]
+          ]
+        }
+      },
+      {
+        "a": "d",
+        "b": "e",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 5]
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "standings": [
+        {
+          "entryId": "b",
+          "rank": 1,
+          "decidedBy": "headToHead",
+          "matchPoints": 6
+        },
+        {
+          "entryId": "a",
+          "rank": 2,
+          "decidedBy": "headToHead",
+          "matchPoints": 6
+        },
+        {
+          "entryId": "d",
+          "rank": 3,
+          "decidedBy": "gameRatio",
+          "matchPoints": 6
+        },
+        {
+          "entryId": "c",
+          "rank": 4,
+          "decidedBy": "gameRatio",
+          "matchPoints": 6
+        },
+        {
+          "entryId": "e",
+          "rank": 5,
+          "decidedBy": "matchPoints",
+          "matchPoints": 4,
+          "played": 4,
+          "won": 0,
+          "lost": 4
+        }
+      ]
+    }
+  },
+  {
+    "name": "walkovers and a retirement in a cycle: credited games decide",
+    "gamesToWin": 2,
+    "entries": ["a", "b", "c"],
+    "seed": "v8",
+    "results": [
+      {
+        "a": "a",
+        "b": "b",
+        "outcome": {
+          "kind": "walkover",
+          "winner": "A"
+        }
+      },
+      {
+        "a": "b",
+        "b": "c",
+        "outcome": {
+          "kind": "retired",
+          "winner": "A",
+          "games": [
+            [5, 11],
+            [6, 3]
+          ]
+        }
+      },
+      {
+        "a": "c",
+        "b": "a",
+        "outcome": {
+          "kind": "walkover",
+          "winner": "A"
+        }
+      }
+    ],
+    "expect": {
+      "standings": [
+        {
+          "entryId": "c",
+          "rank": 1,
+          "decidedBy": "gameRatio",
+          "matchPoints": 2,
+          "gamesWon": 3,
+          "gamesLost": 2,
+          "pointsWon": 14,
+          "pointsLost": 11
+        },
+        {
+          "entryId": "a",
+          "rank": 2,
+          "decidedBy": "gameRatio",
+          "gamesWon": 2,
+          "gamesLost": 2,
+          "pointsWon": 0,
+          "pointsLost": 0
+        },
+        {
+          "entryId": "b",
+          "rank": 3,
+          "decidedBy": "gameRatio",
+          "gamesWon": 2,
+          "gamesLost": 3,
+          "pointsWon": 11,
+          "pointsLost": 14
+        }
+      ]
+    }
+  },
+  {
+    "name": "incomplete group ranks from the matches played",
+    "gamesToWin": 2,
+    "entries": ["a", "b", "c", "d"],
+    "seed": "v9",
+    "results": [
+      {
+        "a": "b",
+        "b": "a",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 5]
+          ]
+        }
+      },
+      {
+        "a": "b",
+        "b": "d",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 5]
+          ]
+        }
+      },
+      {
+        "a": "c",
+        "b": "d",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 5]
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "standings": [
+        {
+          "entryId": "b",
+          "rank": 1,
+          "decidedBy": "matchPoints",
+          "played": 2,
+          "matchPoints": 4
+        },
+        {
+          "entryId": "c",
+          "rank": 2,
+          "decidedBy": "headToHead",
+          "played": 1,
+          "matchPoints": 2
+        },
+        {
+          "entryId": "d",
+          "rank": 3,
+          "decidedBy": "headToHead",
+          "played": 2,
+          "matchPoints": 2,
+          "gamesLost": 4
+        },
+        {
+          "entryId": "a",
+          "rank": 4,
+          "decidedBy": "matchPoints",
+          "played": 1,
+          "matchPoints": 1
+        }
+      ]
+    }
+  }
+]

@@ -18,7 +18,10 @@ const isInt = (v: unknown, min: number): v is number =>
 
 const isGamesToWin = (v: unknown): v is GamesToWin => v === 1 || v === 2 || v === 3 || v === 4;
 
-/** Exactly one of groupCount (>= 1) / groupSize (>= 2). */
+/**
+ * Exactly one of groupCount (>= 1) / groupSize (>= 2). A bad groupSize given alone is reported
+ * as `groupSize`; anything else (both, neither, a bad groupCount) as `groupCount`.
+ */
 function groupSpec(
   raw: Record<string, unknown>,
 ): Pick<RoundRobinConfig, 'groupCount' | 'groupSize'> | null {
@@ -38,7 +41,11 @@ export function validateRoundRobinConfig(
   if (typeof input !== 'object' || input === null) return bad('config');
   const raw = input as Record<string, unknown>;
   const spec = groupSpec(raw);
-  if (spec === null) return bad('groupCount');
+  if (spec === null) {
+    return bad(
+      raw.groupCount === undefined && raw.groupSize !== undefined ? 'groupSize' : 'groupCount',
+    );
+  }
   const { qualifiersPerGroup, gamesToWin } = raw;
   if (!isInt(qualifiersPerGroup, 1)) return bad('qualifiersPerGroup');
   if (!isGamesToWin(gamesToWin)) return bad('gamesToWin');

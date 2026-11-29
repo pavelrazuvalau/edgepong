@@ -2,7 +2,7 @@ import type { SeededEntry } from '../../format.js';
 
 /**
  * Snake seeding: seeds 1..g go to groups 1..g, the next g seeds to groups g..1, and so on.
- * Group sizes differ by at most one, the larger groups come first. Inside a group the entries
+ * Group sizes differ by at most one. Inside a group the entries
  * stay in seed order (that order is the group position used by the Berger schedule).
  */
 export function snakeGroups(entries: readonly SeededEntry[], groupCount: number): SeededEntry[][] {
