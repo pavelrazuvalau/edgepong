@@ -33,8 +33,8 @@ export function edgepongEslint() {
         '@typescript-eslint/no-explicit-any': 'error',
       },
     },
-    { files: ['**/*.js'], ...tseslint.configs.disableTypeChecked },
-    { files: ['**/*.{ts,tsx,js}'], ignores: SIZE_EXEMPT, rules: sizeRules },
+    { files: ['**/*.{js,cjs,mjs}'], ...tseslint.configs.disableTypeChecked },
+    { files: ['**/*.{ts,tsx,js,cjs,mjs}'], ignores: SIZE_EXEMPT, rules: sizeRules },
     prettier,
   ];
 }

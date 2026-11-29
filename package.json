@@ -15,12 +15,13 @@
     "build": "turbo run build",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "depcruise": "echo \"configured in task 5\"",
-    "lint:root": "eslint eslint.config.js"
+    "depcruise": "depcruise $(for d in apps packages; do test -d $d && printf '%s ' $d; done) --config .dependency-cruiser.cjs",
+    "lint:root": "eslint eslint.config.js .dependency-cruiser.cjs"
   },
   "devDependencies": {
     "@edgepong/config": "workspace:*",
     "@types/node": "26.6.11",
+    "dependency-cruiser": "18.9.0",
     "eslint": "10.16.0",
     "prettier": "3.10.1",
     "turbo": "2.11.13",

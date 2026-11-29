@@ -17,7 +17,7 @@
       "outputs": ["dist/**"]
     },
     "//#lint:root": {
-      "inputs": ["eslint.config.js"]
+      "inputs": ["eslint.config.js", ".dependency-cruiser.cjs"]
     }
   }
 }
