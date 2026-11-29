@@ -2,7 +2,7 @@ import { domainError, type DomainError } from '../shared/domain-error.js';
 import { err, ok, type Result } from '../shared/result.js';
 import type { Side } from '../shared/side.js';
 import type { GameScore, MatchOutcome } from './outcome.js';
-import type { MatchRules } from './rules.js';
+import type { MatchRules, PointsPerGame } from './rules.js';
 
 export type ResultErrorCode = 'RESULT_INVALID';
 
@@ -16,7 +16,10 @@ const invalid = (game: number, problem: Problem): DomainError<ResultErrorCode> =
 const isScore = (x: number): boolean => Number.isInteger(x) && x >= 0;
 
 /** The game ended by the rules (Law 2.11.1), or null when the score is not a finished game. */
-function gameProblem([a, b]: GameScore, rules: MatchRules): 'incomplete' | 'margin' | null {
+function gameProblem(
+  [a, b]: GameScore,
+  rules: Pick<MatchRules, 'pointsPerGame' | 'winBy'>,
+): 'incomplete' | 'margin' | null {
   const high = Math.max(a, b);
   const low = Math.min(a, b);
   if (high < rules.pointsPerGame) return 'incomplete';
@@ -24,6 +27,10 @@ function gameProblem([a, b]: GameScore, rules: MatchRules): 'incomplete' | 'marg
   const valid = deuce ? high - low === rules.winBy : high === rules.pointsPerGame;
   return valid ? null : 'margin';
 }
+
+/** A finished game at `pointsPerGame` (Law 2.11.1), by the same check as `validateResult`. */
+export const isCompleteGame = (game: GameScore, pointsPerGame: PointsPerGame): boolean =>
+  gameProblem(game, { pointsPerGame, winBy: 2 }) === null;
 
 /** A score a game can reach while it is still being played (nobody has won yet). */
 const isPartial = ([a, b]: GameScore, rules: MatchRules): boolean =>

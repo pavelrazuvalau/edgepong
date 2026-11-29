@@ -14,6 +14,7 @@ export { isRatable, type GameScore, type MatchOutcome } from './outcome.js';
 export type { CardStatus, MatchState, MatchStatus } from './state.js';
 export { foldMatch } from './fold.js';
 export {
+  isCompleteGame,
   validateOutcome,
   validateResult,
   validateRetiredResult,

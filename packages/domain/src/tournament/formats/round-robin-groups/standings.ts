@@ -1,4 +1,4 @@
-import { shuffle, type RandomSource } from '../../../shared/random.js';
+import { seededRandom, shuffle } from '../../../shared/random.js';
 import type { Standing, TiebreakCriterion } from '../../format.js';
 import type { EntryId } from '../../ids.js';
 import { compareRatio } from './ratio.js';
@@ -90,7 +90,7 @@ function partition(
 
 interface Ctx {
   matches: readonly GroupMatch[];
-  random: RandomSource;
+  lotSeed: number;
   decided: Decided;
 }
 
@@ -107,7 +107,17 @@ function resolveTie(set: readonly EntryId[], ctx: Ctx): EntryId[] {
     const parts = partition(set, lines, compare);
     if (parts.length > 1) return parts.flatMap((part) => settle(part, criterion, ctx));
   }
-  return settleBy(shuffle(set, ctx.random), 'lot', ctx);
+  return settleBy(drawLot(set, ctx.lotSeed), 'lot', ctx);
+}
+
+/**
+ * Reg 3.7.5.4. Every tie draws from its own stream, `${lotSeed}/<tied ids ascending>`, over the
+ * ids in ascending order: a lot depends only on who is tied, so resolving or changing another tie
+ * never reshuffles it (TR-11 stability).
+ */
+function drawLot(set: readonly EntryId[], lotSeed: number): EntryId[] {
+  const sorted = [...set].sort((x, y) => (x < y ? -1 : x > y ? 1 : 0));
+  return shuffle(sorted, seededRandom(`${lotSeed}/${sorted.join(',')}`));
 }
 
 function settleBy(order: EntryId[], criterion: TiebreakCriterion, ctx: Ctx): EntryId[] {
@@ -120,15 +130,16 @@ const settle = (part: EntryId[], criterion: TiebreakCriterion, ctx: Ctx): EntryI
 
 /**
  * Group standings per ITTF Reg 3.7.5.1–3.7.5.4 (TR-5, TR-10). Stats cover every match given;
- * matches not played yet are simply absent. `random` is consumed only by lots.
+ * matches not played yet are simply absent. `lotSeed` (the group's) seeds the lots, one stream per
+ * tie (see `drawLot`).
  */
 export function rankGroup(
   entries: readonly EntryId[],
   tallies: readonly GroupMatch[],
-  random: RandomSource,
+  lotSeed: number,
 ): Standing[] {
   const overall = linesOf(entries, tallies);
-  const ctx: Ctx = { matches: tallies, random, decided: new Map() };
+  const ctx: Ctx = { matches: tallies, lotSeed, decided: new Map() };
   const order = partition(entries, overall, byMatchPoints).flatMap((part) =>
     settle(part, 'matchPoints', ctx),
   );

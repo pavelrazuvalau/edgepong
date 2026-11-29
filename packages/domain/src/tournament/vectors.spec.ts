@@ -2,7 +2,8 @@
  * Tournament vector runner (spec §4.6).
  *
  * `__vectors__/group-standings.json` is an array of
- * `{ name, gamesToWin, entries, seed, results, expect: { standings } }`: one round-robin group
+ * `{ name, gamesToWin, pointsPerGame?, entries, seed, results, expect: { standings } }`
+ * (`pointsPerGame` defaults to 11): one round-robin group
  * (`groupCount: 1`) of `entries` seeded in list order, initialized with `seededRandom(seed)`.
  * Each result names its pair `{ a, b, outcome }` with the outcome seen from `a` (side A = `a`);
  * the runner finds that pair's fixture and mirrors the outcome when the fixture lists `b` first.
@@ -10,7 +11,7 @@
  * is projected twice and both runs must be identical (determinism, incl. lots).
  */
 import { describe, expect, it } from 'vitest';
-import type { GameScore, GamesToWin, MatchOutcome } from '../scoring/index.js';
+import type { GameScore, GamesToWin, MatchOutcome, PointsPerGame } from '../scoring/index.js';
 import { seededRandom } from '../shared/random.js';
 import { other } from '../shared/side.js';
 import type { Standing } from './format.js';
@@ -27,6 +28,7 @@ interface VectorResult {
 interface Vector {
   readonly name: string;
   readonly gamesToWin: GamesToWin;
+  readonly pointsPerGame?: PointsPerGame;
   readonly entries: readonly string[];
   readonly seed: string;
   readonly results: readonly VectorResult[];
@@ -48,6 +50,7 @@ function project(v: Vector): readonly Standing[] {
     groupCount: 1,
     qualifiersPerGroup: 1,
     gamesToWin: v.gamesToWin,
+    pointsPerGame: v.pointsPerGame ?? 11,
   });
   if (!config.ok) throw new Error(`config: ${config.error.code}`);
   const entries = v.entries.map((id, i) => ({ entryId: id as EntryId, seed: i + 1 }));

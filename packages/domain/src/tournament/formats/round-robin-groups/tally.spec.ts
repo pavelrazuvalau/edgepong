@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { tallyOutcome } from './tally.js';
+import { tallyOutcome, type TallyRules } from './tally.js';
+
+const r2: TallyRules = { gamesToWin: 2, pointsPerGame: 11 };
+const r3: TallyRules = { gamesToWin: 3, pointsPerGame: 11 };
+const legacy: TallyRules = { gamesToWin: 2, pointsPerGame: 21 };
 
 describe('tallyOutcome', () => {
   it('played: winner 2, loser 1 match points; games and points as played', () => {
@@ -13,7 +17,7 @@ describe('tallyOutcome', () => {
           [12, 14],
         ],
       },
-      2,
+      r2,
     );
     expect(t).toEqual({
       winner: 'B',
@@ -24,7 +28,7 @@ describe('tallyOutcome', () => {
   });
 
   it('walkover: loser 0 match points, winner gamesToWin games, 0 points both (TR-10)', () => {
-    expect(tallyOutcome({ kind: 'walkover', winner: 'A' }, 3)).toEqual({
+    expect(tallyOutcome({ kind: 'walkover', winner: 'A' }, r3)).toEqual({
       winner: 'A',
       matchPoints: { A: 2, B: 0 },
       games: { A: 3, B: 0 },
@@ -43,7 +47,7 @@ describe('tallyOutcome', () => {
           [4, 6],
         ],
       },
-      3,
+      r3,
     );
     expect(t).toEqual({
       winner: 'A',
@@ -64,7 +68,7 @@ describe('tallyOutcome', () => {
           [11, 13],
         ],
       },
-      3,
+      r3,
     );
     expect(t.games).toEqual({ A: 1, B: 3 });
     const loserWonLast = tallyOutcome(
@@ -76,7 +80,7 @@ describe('tallyOutcome', () => {
           [11, 9],
         ],
       },
-      3,
+      r3,
     );
     expect(loserWonLast.games).toEqual({ A: 1, B: 3 });
   });
@@ -88,7 +92,7 @@ describe('tallyOutcome', () => {
         winner: 'B',
         games: [[8, 2]],
       },
-      2,
+      r2,
     );
     expect(t).toEqual({
       winner: 'B',
@@ -99,11 +103,18 @@ describe('tallyOutcome', () => {
   });
 
   it('retired before any game: like a walkover with no points', () => {
-    expect(tallyOutcome({ kind: 'retired', winner: 'A', games: [] }, 2)).toEqual({
+    expect(tallyOutcome({ kind: 'retired', winner: 'A', games: [] }, r2)).toEqual({
       winner: 'A',
       matchPoints: { A: 2, B: 0 },
       games: { A: 2, B: 0 },
       points: { A: 0, B: 0 },
     });
+  });
+
+  it('21-point games: a finished 21-x last game counts, a partial 11-x does not', () => {
+    const finished = tallyOutcome({ kind: 'retired', winner: 'B', games: [[21, 15]] }, legacy);
+    expect(finished.games).toEqual({ A: 1, B: 2 });
+    const partial = tallyOutcome({ kind: 'retired', winner: 'B', games: [[11, 5]] }, legacy);
+    expect(partial).toMatchObject({ games: { A: 0, B: 2 }, points: { A: 11, B: 5 } });
   });
 });

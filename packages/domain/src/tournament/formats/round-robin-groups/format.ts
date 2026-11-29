@@ -1,5 +1,5 @@
 import { domainError } from '../../../shared/domain-error.js';
-import { seededRandom, type RandomSource } from '../../../shared/random.js';
+import type { RandomSource } from '../../../shared/random.js';
 import { err, ok, type Result } from '../../../shared/result.js';
 import type {
   Fixture,
@@ -20,7 +20,7 @@ export interface RoundRobinGroup {
   id: string;
   /** Entries in group-position order (seed order inside the group). */
   entries: EntryId[];
-  /** Drawn at initialize; the group's tie lots use `seededRandom(String(lotSeed))`. */
+  /** Drawn at initialize; seeds the group's tie lots, one stream per tie (`rankGroup`). */
   lotSeed: number;
 }
 
@@ -97,7 +97,7 @@ function applyResult(
 function groupMatches(state: RoundRobinState, groupId: string): GroupMatch[] {
   return state.fixtures.flatMap((f) =>
     f.groupId === groupId && f.outcome !== undefined && f.a !== null && f.b !== null
-      ? [{ a: f.a, b: f.b, t: tallyOutcome(f.outcome, state.config.gamesToWin) }]
+      ? [{ a: f.a, b: f.b, t: tallyOutcome(f.outcome, state.config) }]
       : [],
   );
 }
@@ -105,11 +105,10 @@ function groupMatches(state: RoundRobinState, groupId: string): GroupMatch[] {
 /** Per group, ITTF order from the results so far (TR-5, TR-9); groups in group order. */
 function standings(state: RoundRobinState): readonly Standing[] {
   return state.groups.flatMap((group) =>
-    rankGroup(
-      group.entries,
-      groupMatches(state, group.id),
-      seededRandom(String(group.lotSeed)),
-    ).map((s): Standing => ({ ...s, groupId: group.id })),
+    rankGroup(group.entries, groupMatches(state, group.id), group.lotSeed).map((s): Standing => ({
+      ...s,
+      groupId: group.id,
+    })),
   );
 }
 

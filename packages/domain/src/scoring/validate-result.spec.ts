@@ -3,7 +3,12 @@ import type { GameScore, MatchOutcome } from './outcome.js';
 import { isRatable } from './outcome.js';
 import { foldMatch } from './fold.js';
 import { scoringPresets, type GamesToWin, type MatchRules } from './rules.js';
-import { validateOutcome, validateResult, validateRetiredResult } from './validate-result.js';
+import {
+  isCompleteGame,
+  validateOutcome,
+  validateResult,
+  validateRetiredResult,
+} from './validate-result.js';
 
 function rulesOf(preset: string, gamesToWin: GamesToWin): MatchRules {
   const found = scoringPresets.get(preset);
@@ -265,5 +270,23 @@ describe('through the fold', () => {
     const outcome = folded.ok ? folded.value.outcome : null;
     expect(outcome).toEqual({ kind: 'retired', winner: 'A', games: [] });
     expect(outcome !== null && isRatable(outcome)).toBe(false);
+  });
+});
+
+describe('isCompleteGame', () => {
+  it.each([
+    [[11, 9], 11, true],
+    [[3, 11], 11, true],
+    [[12, 10], 11, true],
+    [[16, 14], 11, true],
+    [[11, 10], 11, false],
+    [[10, 8], 11, false],
+    [[13, 9], 11, false],
+    [[21, 15], 21, true],
+    [[22, 20], 21, true],
+    [[11, 5], 21, false],
+    [[21, 20], 21, false],
+  ] as const)('%j at %i points: %s', (game, points, complete) => {
+    expect(isCompleteGame(game, points)).toBe(complete);
   });
 });

@@ -35,8 +35,11 @@ export interface Standing {
   entryId: EntryId;
   rank: number;
   groupId?: string;
+  /** Matches with a result; walkovers, retirements and disqualifications count as played. */
   played: number;
+  /** Matches won, walkovers included. */
   won: number;
+  /** Matches lost, walkovers included. */
   lost: number;
   matchPoints: number;
   gamesWon: number;

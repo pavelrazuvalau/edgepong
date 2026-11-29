@@ -18,7 +18,7 @@ function init(n: number, config: unknown, seed = 's'): RoundRobinState {
   return res.value;
 }
 
-const base = { qualifiersPerGroup: 2, gamesToWin: 2 };
+const base = { qualifiersPerGroup: 2, gamesToWin: 2, pointsPerGame: 11 };
 
 describe('roundRobinGroups.validateConfig', () => {
   it('has id round-robin-groups', () => {
@@ -29,6 +29,13 @@ describe('roundRobinGroups.validateConfig', () => {
     expect(roundRobinGroups.validateConfig({ ...base, groupCount: 3 })).toEqual({
       ok: true,
       value: { ...base, groupCount: 3 },
+    });
+  });
+
+  it('accepts 21-point games', () => {
+    expect(roundRobinGroups.validateConfig({ ...base, pointsPerGame: 21, groupCount: 1 })).toEqual({
+      ok: true,
+      value: { ...base, pointsPerGame: 21, groupCount: 1 },
     });
   });
 
@@ -46,14 +53,32 @@ describe('roundRobinGroups.validateConfig', () => {
     ['fractional size', { ...base, groupSize: 2.5 }, 'groupSize'],
     ['group count 0', { ...base, groupCount: 0 }, 'groupCount'],
     ['fractional count', { ...base, groupCount: 1.5 }, 'groupCount'],
-    ['qualifiers 0', { qualifiersPerGroup: 0, gamesToWin: 2, groupCount: 2 }, 'qualifiersPerGroup'],
     [
-      'qualifiers fractional',
-      { qualifiersPerGroup: 1.5, gamesToWin: 2, groupCount: 2 },
+      'qualifiers 0',
+      { qualifiersPerGroup: 0, gamesToWin: 2, pointsPerGame: 11, groupCount: 2 },
       'qualifiersPerGroup',
     ],
-    ['bad gamesToWin', { qualifiersPerGroup: 1, gamesToWin: 5, groupCount: 2 }, 'gamesToWin'],
-    ['missing gamesToWin', { qualifiersPerGroup: 1, groupCount: 2 }, 'gamesToWin'],
+    [
+      'qualifiers fractional',
+      { qualifiersPerGroup: 1.5, gamesToWin: 2, pointsPerGame: 11, groupCount: 2 },
+      'qualifiersPerGroup',
+    ],
+    [
+      'bad gamesToWin',
+      { qualifiersPerGroup: 1, gamesToWin: 5, pointsPerGame: 11, groupCount: 2 },
+      'gamesToWin',
+    ],
+    [
+      'missing gamesToWin',
+      { qualifiersPerGroup: 1, groupCount: 2, pointsPerGame: 11 },
+      'gamesToWin',
+    ],
+    ['bad pointsPerGame', { ...base, groupCount: 2, pointsPerGame: 15 }, 'pointsPerGame'],
+    [
+      'missing pointsPerGame',
+      { qualifiersPerGroup: 1, gamesToWin: 2, groupCount: 2 },
+      'pointsPerGame',
+    ],
     ['not an object', 42, 'config'],
     ['null', null, 'config'],
   ])('rejects %s with CONFIG_INVALID naming the field', (_name, input, field) => {
@@ -72,7 +97,7 @@ describe('roundRobinGroups.initialize', () => {
   };
 
   it('rejects qualifiersPerGroup not below the smallest group with CONFIG_INVALID', () => {
-    const res = run(8, { qualifiersPerGroup: 4, gamesToWin: 2, groupCount: 2 });
+    const res = run(8, { qualifiersPerGroup: 4, gamesToWin: 2, pointsPerGame: 11, groupCount: 2 });
     expect(res).toEqual({
       ok: false,
       error: { code: 'CONFIG_INVALID', details: { field: 'qualifiersPerGroup', smallestGroup: 4 } },
@@ -81,9 +106,11 @@ describe('roundRobinGroups.initialize', () => {
 
   it('measures the smallest group, not the largest', () => {
     // 9 entries / 2 groups: sizes 5 and 4; q = 4 is not below 4.
-    const res = run(9, { qualifiersPerGroup: 4, gamesToWin: 2, groupCount: 2 });
+    const res = run(9, { qualifiersPerGroup: 4, gamesToWin: 2, pointsPerGame: 11, groupCount: 2 });
     expect(res.ok).toBe(false);
-    expect(run(9, { qualifiersPerGroup: 3, gamesToWin: 2, groupCount: 2 }).ok).toBe(true);
+    expect(
+      run(9, { qualifiersPerGroup: 3, gamesToWin: 2, pointsPerGame: 11, groupCount: 2 }).ok,
+    ).toBe(true);
   });
 
   it('rejects fewer than 2 entries per group with ENTRIES_INVALID', () => {
@@ -93,7 +120,7 @@ describe('roundRobinGroups.initialize', () => {
 
   it('rejects too few entries per group via the groupSize path with ENTRIES_INVALID', () => {
     // 5 entries, groupSize 2 -> ceil(5 / 2) = 3 groups, which need at least 6 entries.
-    const res = run(5, { qualifiersPerGroup: 1, gamesToWin: 2, groupSize: 2 });
+    const res = run(5, { qualifiersPerGroup: 1, gamesToWin: 2, pointsPerGame: 11, groupSize: 2 });
     expect(res).toEqual({
       ok: false,
       error: { code: 'ENTRIES_INVALID', details: { entries: 5, groupCount: 3 } },
@@ -110,7 +137,12 @@ describe('roundRobinGroups.initialize', () => {
   });
 
   it('derives groupCount = ceil(n / groupSize)', () => {
-    const state = init(13, { qualifiersPerGroup: 1, gamesToWin: 2, groupSize: 4 });
+    const state = init(13, {
+      qualifiersPerGroup: 1,
+      gamesToWin: 2,
+      pointsPerGame: 11,
+      groupSize: 4,
+    });
     expect(state.groups).toHaveLength(4);
     expect(state.groups.map((g) => g.entries.length)).toEqual([3, 3, 3, 4]); // seed 13 lands in the 4th (reversed) row, so group 4;
   });
@@ -130,7 +162,12 @@ describe('roundRobinGroups.initialize', () => {
   });
 
   it('creates ready fixtures with ids <stage>-g<g>-r<r>-m<m> and group ids', () => {
-    const state = init(4, { qualifiersPerGroup: 1, gamesToWin: 2, groupCount: 1 });
+    const state = init(4, {
+      qualifiersPerGroup: 1,
+      gamesToWin: 2,
+      pointsPerGame: 11,
+      groupCount: 1,
+    });
     const fixtures = roundRobinGroups.fixtures(state);
     expect(fixtures).toHaveLength(6);
     expect(fixtures.every((f) => f.status === 'ready' && f.groupId === 'g1')).toBe(true);
@@ -158,7 +195,12 @@ describe('roundRobinGroups.initialize', () => {
   });
 
   it('skips bye pairings for odd groups', () => {
-    const state = init(6, { qualifiersPerGroup: 1, gamesToWin: 2, groupCount: 2 });
+    const state = init(6, {
+      qualifiersPerGroup: 1,
+      gamesToWin: 2,
+      pointsPerGame: 11,
+      groupCount: 2,
+    });
     expect(roundRobinGroups.fixtures(state)).toHaveLength(6);
     expect(roundRobinGroups.fixtures(state).every((f) => f.a !== null && f.b !== null)).toBe(true);
   });
@@ -174,7 +216,7 @@ describe('roundRobinGroups.initialize', () => {
 });
 
 describe('roundRobinGroups.applyResult', () => {
-  const cfg = { qualifiersPerGroup: 1, gamesToWin: 2, groupCount: 1 };
+  const cfg = { qualifiersPerGroup: 1, gamesToWin: 2, pointsPerGame: 11, groupCount: 1 };
   const fid = (s: string): FixtureId => s as FixtureId;
 
   it('stores the outcome and marks the fixture done without mutating the input', () => {
@@ -280,7 +322,12 @@ describe('roundRobinGroups.standings', () => {
   };
 
   it('before any result: every group ranked by lot, rank 1..n, groupId set, zero stats', () => {
-    const state = init(4, { qualifiersPerGroup: 1, gamesToWin: 2, groupCount: 2 });
+    const state = init(4, {
+      qualifiersPerGroup: 1,
+      gamesToWin: 2,
+      pointsPerGame: 11,
+      groupCount: 2,
+    });
     const s = roundRobinGroups.standings(state);
     expect(s.map((x) => [x.groupId, x.rank])).toEqual([
       ['g1', 1],
@@ -298,7 +345,7 @@ describe('roundRobinGroups.standings', () => {
   });
 
   it('ranks each group from its own results', () => {
-    let state = init(6, { qualifiersPerGroup: 1, gamesToWin: 2, groupCount: 2 });
+    let state = init(6, { qualifiersPerGroup: 1, gamesToWin: 2, pointsPerGame: 11, groupCount: 2 });
     // g1 = e1, e4, e5; g2 = e2, e3, e6
     state = apply(state, 'e5', 'e1', 'a');
     state = apply(state, 'e3', 'e6', 'b');
@@ -321,21 +368,27 @@ describe('roundRobinGroups.standings', () => {
     });
   });
 
-  it("draws each group's lots from seededRandom(String(lotSeed))", () => {
-    let state = init(3, { qualifiersPerGroup: 1, gamesToWin: 2, groupCount: 1 });
+  it("draws each group's lots from its lotSeed and the sorted tied ids", () => {
+    let state = init(3, { qualifiersPerGroup: 1, gamesToWin: 2, pointsPerGame: 11, groupCount: 1 });
     state = apply(state, 'e1', 'e2', 'a');
     state = apply(state, 'e2', 'e3', 'a');
     state = apply(state, 'e3', 'e1', 'a');
     const group = state.groups[0];
     if (group === undefined) throw new Error('group');
-    const expected = shuffle(group.entries, seededRandom(String(group.lotSeed)));
+    const sorted = [...group.entries].sort();
+    const expected = shuffle(sorted, seededRandom(`${group.lotSeed}/${sorted.join(',')}`));
     const s = roundRobinGroups.standings(state);
     expect(s.map((x) => x.entryId)).toEqual(expected);
     expect(s.every((x) => x.decidedBy === 'lot')).toBe(true);
   });
 
   it('credits a walkover with the configured gamesToWin', () => {
-    const state = init(3, { qualifiersPerGroup: 1, gamesToWin: 3, groupCount: 1 });
+    const state = init(3, {
+      qualifiersPerGroup: 1,
+      gamesToWin: 3,
+      pointsPerGame: 11,
+      groupCount: 1,
+    });
     const res = roundRobinGroups.applyResult(state, {
       fixtureId: 'st1-g1-r1-m1' as FixtureId,
       outcome: walkover,

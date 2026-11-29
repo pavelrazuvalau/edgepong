@@ -294,7 +294,7 @@
     "expect": {
       "standings": [
         {
-          "entryId": "a",
+          "entryId": "b",
           "rank": 1,
           "decidedBy": "lot",
           "matchPoints": 3,
@@ -310,7 +310,7 @@
           "matchPoints": 3
         },
         {
-          "entryId": "b",
+          "entryId": "a",
           "rank": 3,
           "decidedBy": "lot",
           "matchPoints": 3
@@ -511,7 +511,7 @@
           "matchPoints": 6
         },
         {
-          "entryId": "w1",
+          "entryId": "w2",
           "rank": 4,
           "decidedBy": "lot",
           "matchPoints": 0,
@@ -523,7 +523,7 @@
           "pointsLost": 0
         },
         {
-          "entryId": "w2",
+          "entryId": "w1",
           "rank": 5,
           "decidedBy": "lot",
           "matchPoints": 0,
@@ -838,6 +838,176 @@
           "decidedBy": "matchPoints",
           "played": 1,
           "matchPoints": 1
+        }
+      ]
+    }
+  },
+  {
+    "name": "mutual matches only: overall game ratio would swap 2nd and 3rd",
+    "gamesToWin": 3,
+    "entries": ["a", "b", "c", "d"],
+    "seed": "v10",
+    "results": [
+      {
+        "a": "a",
+        "b": "b",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 1],
+            [11, 2],
+            [11, 3]
+          ]
+        }
+      },
+      {
+        "a": "b",
+        "b": "c",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 1],
+            [11, 2],
+            [9, 11],
+            [11, 3]
+          ]
+        }
+      },
+      {
+        "a": "c",
+        "b": "a",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 1],
+            [9, 11],
+            [11, 2],
+            [8, 11],
+            [11, 3]
+          ]
+        }
+      },
+      {
+        "a": "a",
+        "b": "d",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 1],
+            [9, 11],
+            [11, 2],
+            [9, 11],
+            [11, 3]
+          ]
+        }
+      },
+      {
+        "a": "b",
+        "b": "d",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 1],
+            [11, 2],
+            [11, 3]
+          ]
+        }
+      },
+      {
+        "a": "c",
+        "b": "d",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 1],
+            [9, 11],
+            [11, 2],
+            [9, 11],
+            [11, 3]
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "standings": [
+        {
+          "entryId": "a",
+          "rank": 1,
+          "decidedBy": "gameRatio",
+          "matchPoints": 5,
+          "gamesWon": 8,
+          "gamesLost": 5
+        },
+        {
+          "entryId": "c",
+          "rank": 2,
+          "decidedBy": "gameRatio",
+          "matchPoints": 5,
+          "gamesWon": 7,
+          "gamesLost": 7
+        },
+        {
+          "entryId": "b",
+          "rank": 3,
+          "decidedBy": "gameRatio",
+          "matchPoints": 5,
+          "gamesWon": 6,
+          "gamesLost": 4
+        },
+        {
+          "entryId": "d",
+          "rank": 4,
+          "decidedBy": "matchPoints",
+          "matchPoints": 3
+        }
+      ]
+    }
+  },
+  {
+    "name": "21-point games: a retirement after a finished 21-x game keeps that game",
+    "gamesToWin": 2,
+    "pointsPerGame": 21,
+    "entries": ["a", "b"],
+    "seed": "v11",
+    "results": [
+      {
+        "a": "a",
+        "b": "b",
+        "outcome": {
+          "kind": "retired",
+          "winner": "A",
+          "games": [
+            [15, 21],
+            [11, 5]
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "standings": [
+        {
+          "entryId": "a",
+          "rank": 1,
+          "decidedBy": "matchPoints",
+          "matchPoints": 2,
+          "gamesWon": 2,
+          "gamesLost": 1,
+          "pointsWon": 26,
+          "pointsLost": 26
+        },
+        {
+          "entryId": "b",
+          "rank": 2,
+          "decidedBy": "matchPoints",
+          "matchPoints": 0,
+          "gamesWon": 1,
+          "gamesLost": 2
         }
       ]
     }
