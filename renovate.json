@@ -24,6 +24,16 @@
       "matchPackageNames": ["ghcr.io/pavelrazuvalau/edgepong"],
       "enabled": false
     },
+    {
+      "description": "chokidar is only here as the @swc/cli peer (^5); lift together with @swc/cli",
+      "matchPackageNames": ["chokidar"],
+      "allowedVersions": "<6"
+    },
+    {
+      "description": "engines is a supported range, not a lock: keep it a range",
+      "matchDepTypes": ["engines"],
+      "rangeStrategy": "replace"
+    },
     { "groupName": "nestjs", "matchPackageNames": ["/^@nestjs\\//"] },
     { "groupName": "react", "matchPackageNames": ["/^react/", "/^@types\\/react/"] },
     { "groupName": "vite", "matchPackageNames": ["/^vite/", "/^@vitejs\\//"] },
