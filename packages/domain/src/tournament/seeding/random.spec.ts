@@ -4,6 +4,8 @@ import type { EntryId } from '../ids.js';
 import { seedRandom } from './random.js';
 
 const ids = ['a', 'b', 'c', 'd', 'e'] as EntryId[];
+const PINNED_DRAW_1 = ['d', 'e', 'c', 'a', 'b'];
+const PINNED_DRAW_2 = ['d', 'c', 'b', 'e', 'a'];
 
 describe('seedRandom', () => {
   it('is a seeded permutation with seeds 1..n, pinned for "draw-1"', () => {
@@ -20,7 +22,10 @@ describe('seedRandom', () => {
     expect(b).not.toEqual(a);
     expect(seedRandom(ids, seededRandom('draw-1')).map((e) => e.entryId)).toEqual(a);
   });
-});
 
-const PINNED_DRAW_1 = ['d', 'e', 'c', 'a', 'b'];
-const PINNED_DRAW_2 = ['d', 'c', 'b', 'e', 'a'];
+  it('does not mutate its input', () => {
+    const copy = [...ids];
+    seedRandom(ids, seededRandom('draw-1'));
+    expect(ids).toEqual(copy);
+  });
+});

@@ -22,4 +22,14 @@ describe('seedManual', () => {
       error: { code: 'ENTRIES_INVALID', details: { entryId: 'x' } },
     });
   });
+
+  it('returns an empty list for an empty order', () => {
+    expect(seedManual([])).toEqual({ ok: true, value: [] });
+  });
+
+  it('does not mutate its input', () => {
+    const order = [id('x'), id('y')];
+    seedManual(order);
+    expect(order).toEqual([id('x'), id('y')]);
+  });
 });

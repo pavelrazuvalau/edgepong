@@ -1,0 +1,46 @@
+import type { GamesToWin } from '../../../scoring/index.js';
+import { domainError } from '../../../shared/domain-error.js';
+import { err, ok, type Result } from '../../../shared/result.js';
+import type { TournamentError } from '../../format.js';
+
+export interface RoundRobinConfig {
+  groupCount?: number;
+  groupSize?: number;
+  qualifiersPerGroup: number;
+  gamesToWin: GamesToWin;
+}
+
+const bad = (field: string): Result<never, TournamentError> =>
+  err(domainError('CONFIG_INVALID', { field }));
+
+const isInt = (v: unknown, min: number): v is number =>
+  typeof v === 'number' && Number.isInteger(v) && v >= min;
+
+const isGamesToWin = (v: unknown): v is GamesToWin => v === 1 || v === 2 || v === 3 || v === 4;
+
+/** Exactly one of groupCount (>= 1) / groupSize (>= 2). */
+function groupSpec(
+  raw: Record<string, unknown>,
+): Pick<RoundRobinConfig, 'groupCount' | 'groupSize'> | null {
+  const { groupCount, groupSize } = raw;
+  if (groupCount !== undefined && groupSize === undefined && isInt(groupCount, 1)) {
+    return { groupCount };
+  }
+  if (groupSize !== undefined && groupCount === undefined && isInt(groupSize, 2)) {
+    return { groupSize };
+  }
+  return null;
+}
+
+export function validateRoundRobinConfig(
+  input: unknown,
+): Result<RoundRobinConfig, TournamentError> {
+  if (typeof input !== 'object' || input === null) return bad('config');
+  const raw = input as Record<string, unknown>;
+  const spec = groupSpec(raw);
+  if (spec === null) return bad('groupCount');
+  const { qualifiersPerGroup, gamesToWin } = raw;
+  if (!isInt(qualifiersPerGroup, 1)) return bad('qualifiersPerGroup');
+  if (!isGamesToWin(gamesToWin)) return bad('gamesToWin');
+  return ok({ ...spec, qualifiersPerGroup, gamesToWin });
+}

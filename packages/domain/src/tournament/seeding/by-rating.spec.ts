@@ -54,4 +54,55 @@ describe('seedByRating', () => {
   it('returns an empty list for no entries', () => {
     expect(seedByRating([], seededRandom('x'))).toEqual([]);
   });
+
+  it('draws nothing when all ratings are distinct', () => {
+    let draws = 0;
+    const counting = {
+      nextInt: (): number => {
+        draws += 1;
+        return 0;
+      },
+    };
+    seedByRating(
+      [
+        { entryId: id('a'), rating: 1500 },
+        { entryId: id('b'), rating: 1600 },
+        { entryId: id('c'), rating: 1400 },
+      ],
+      counting,
+    );
+    expect(draws).toBe(0);
+  });
+
+  it('consumes the random source highest tie group first', () => {
+    const calls: number[] = [];
+    const recording = {
+      nextInt: (max: number): number => {
+        calls.push(max);
+        return 0;
+      },
+    };
+    const entries = [
+      { entryId: id('l1'), rating: 1500 },
+      { entryId: id('l2'), rating: 1500 },
+      { entryId: id('h1'), rating: 1700 },
+      { entryId: id('h2'), rating: 1700 },
+      { entryId: id('h3'), rating: 1700 },
+    ];
+    // nextInt(0) keeps shuffle a no-op swap with index 0: the high group (3) draws first.
+    const out = seedByRating(entries, recording).map((e) => e.entryId);
+    expect(calls).toEqual([3, 2, 2]);
+    expect(out.slice(0, 3).sort()).toEqual(['h1', 'h2', 'h3']);
+    expect(out.slice(3).sort()).toEqual(['l1', 'l2']);
+  });
+
+  it('does not mutate its input', () => {
+    const entries = [
+      { entryId: id('a'), rating: 1500 },
+      { entryId: id('b'), rating: 1700 },
+    ];
+    const copy = entries.map((e) => ({ ...e }));
+    seedByRating(entries, seededRandom('x'));
+    expect(entries).toEqual(copy);
+  });
 });
