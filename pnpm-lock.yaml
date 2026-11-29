@@ -207,6 +207,28 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@8.4.0(@types/node@26.6.11))
 
+  packages/auth-protocol:
+    dependencies:
+      '@edgepong/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+    devDependencies:
+      '@edgepong/config':
+        specifier: workspace:*
+        version: link:../config
+      '@vitest/coverage-v8':
+        specifier: 5.1.2
+        version: 5.1.2(vitest@5.1.2)
+      eslint:
+        specifier: 10.16.0
+        version: 10.16.0
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@8.4.0(@types/node@26.6.11))
+
   packages/config:
     dependencies:
       '@eslint/js':
@@ -244,6 +266,9 @@ importers:
       '@edgepong/config':
         specifier: workspace:*
         version: link:../config
+      '@types/node':
+        specifier: 26.6.11
+        version: 26.6.11
       '@vitest/coverage-v8':
         specifier: 5.1.2
         version: 5.1.2(vitest@5.1.2)
