@@ -38,13 +38,16 @@ Rules live in `.dependency-cruiser.cjs` (rule name in parentheses); each has a f
 `tools/arch-tests/fixtures/depcruise/` (`violations/` must fail, `clean/` must pass), checked by `pnpm test`.
 
 - `modules/*/domain/**` → only `@edgepong/domain` and the same `domain/`. **No** `@nestjs/*`, `drizzle-orm` (`domain-pure`).
-- `modules/*/application/**` → own `domain/`, own `ports/`, `@edgepong/domain`, `@edgepong/contracts` (types); nothing else (`application-no-framework`).
-- `modules/*/infrastructure/**` → own `application/`, `domain/`, `ports/`, `platform/database`, `drizzle-orm`, `@nestjs/*`,
+- `modules/*/application/**` → own `domain/`, own `ports/`, `apps/server/src/shared/**`, `@edgepong/domain`, `@edgepong/contracts` (types); nothing else (`application-no-framework`).
+- `modules/*/infrastructure/**` → own `application/`, `domain/`, `ports/`, `platform/database`, `shared/**`, `drizzle-orm`, `@nestjs/*`,
   and **other modules' `index.ts`** (R8; e.g. an access-port adapter calling a facade) (`infrastructure-allowed`).
-- `modules/*/interface/**` → own `application/`, `@edgepong/contracts`, `@nestjs/*`, `nestjs-zod` (`interface-allowed`).
+- `modules/*/interface/**` → own `application/`, `shared/**`, `@edgepong/contracts`, `@nestjs/*`, `nestjs-zod` (`interface-allowed`).
 - `modules/A/**` → `modules/B/**` **only** through `modules/B/index.ts` (`module-only-via-index`).
 - No cycles (`no-circular`).
 - `platform/**` does not import `modules/**` (`platform-not-modules`).
+- `apps/server/src/shared/**` (`AppError`, later the `AppLogger` port in `shared/logging`, implemented by
+  `platform/observability` and introduced with the first module command in Phase 4) imports no `@nestjs/*`,
+  `drizzle-orm`, `platform/**` or `modules/**` (`server-shared-pure`).
 
 Packages:
 

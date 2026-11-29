@@ -16,6 +16,7 @@ const npm = (names) => `(?:^|(?:^|/)node_modules/)(?:${names})(?:/|$)`;
 const NEST = npm('@nestjs/[^/]+');
 const DRIZZLE = npm('drizzle-orm');
 const NESTJS_ZOD = npm('nestjs-zod');
+const SERVER_SHARED = `${SERVER}/shared/`;
 const PLATFORM_DATABASE = `${SERVER}/platform/database/`;
 const EDGEPONG_DOMAIN = `(?:^@edgepong/domain(?:/|$)|(?:^|/)packages/domain/)`;
 const EDGEPONG_CONTRACTS = `(?:^@edgepong/contracts(?:/|$)|(?:^|/)packages/contracts/)`;
@@ -70,12 +71,13 @@ module.exports = {
     {
       name: 'application-no-framework',
       comment:
-        'modules/*/application is an allow-list: own domain/, application/ (incl. ports/), @edgepong/domain, @edgepong/contracts. Nothing else.',
+        'modules/*/application is an allow-list: own domain/, application/ (incl. ports/), server shared/, @edgepong/domain, @edgepong/contracts. Nothing else.',
       severity: 'error',
       from: { path: `${MODULES}/([^/]+)/application/`, pathNot: NOT_SPEC },
       to: {
         pathNot: [
           `${MODULES}/$1/(?:domain|application|ports)/`,
+          SERVER_SHARED,
           EDGEPONG_DOMAIN,
           EDGEPONG_CONTRACTS,
         ],
@@ -84,7 +86,7 @@ module.exports = {
     {
       name: 'infrastructure-allowed',
       comment:
-        'modules/*/infrastructure is an allow-list: own application/, domain/, ports/, infrastructure/, other modules via their index.ts only, platform/database, drizzle-orm, @nestjs/*, @edgepong/domain, @edgepong/contracts.',
+        'modules/*/infrastructure is an allow-list: own application/, domain/, ports/, infrastructure/, server shared/, other modules via their index.ts only, platform/database, drizzle-orm, @nestjs/*, @edgepong/domain, @edgepong/contracts.',
       severity: 'error',
       from: { path: `${MODULES}/([^/]+)/infrastructure/`, pathNot: NOT_SPEC },
       to: {
@@ -92,6 +94,7 @@ module.exports = {
           `${MODULES}/$1/(?:application|domain|ports|infrastructure)/`,
           `${MODULES}/[^/]+/index\\.ts$`,
           PLATFORM_DATABASE,
+          SERVER_SHARED,
           DRIZZLE,
           NEST,
           EDGEPONG_DOMAIN,
@@ -102,12 +105,13 @@ module.exports = {
     {
       name: 'interface-allowed',
       comment:
-        'modules/*/interface is an allow-list: own application/, interface/, @edgepong/contracts, @edgepong/domain, @nestjs/*, nestjs-zod.',
+        'modules/*/interface is an allow-list: own application/, interface/, server shared/, @edgepong/contracts, @edgepong/domain, @nestjs/*, nestjs-zod.',
       severity: 'error',
       from: { path: `${MODULES}/([^/]+)/interface/`, pathNot: NOT_SPEC },
       to: {
         pathNot: [
           `${MODULES}/$1/(?:application|interface)/`,
+          SERVER_SHARED,
           EDGEPONG_CONTRACTS,
           EDGEPONG_DOMAIN,
           NEST,
@@ -121,6 +125,14 @@ module.exports = {
       severity: 'error',
       from: { path: `${SERVER}/platform/` },
       to: { path: `${MODULES}/` },
+    },
+    {
+      name: 'server-shared-pure',
+      comment:
+        'apps/server/src/shared is the framework-free kernel: no @nestjs/*, drizzle-orm, platform/** or modules/**.',
+      severity: 'error',
+      from: { path: SERVER_SHARED, pathNot: NOT_SPEC },
+      to: { path: [NEST, DRIZZLE, `${SERVER}/platform/`, `${MODULES}/`] },
     },
     packageRule(
       'pkg-domain-no-deps',

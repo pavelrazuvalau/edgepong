@@ -16,6 +16,7 @@ const RULES = [
   'infrastructure-allowed',
   'interface-allowed',
   'platform-not-modules',
+  'server-shared-pure',
   'pkg-domain-no-deps',
   'pkg-contracts-zod-only',
   'pkg-auth-protocol-contracts-only',
@@ -97,6 +98,12 @@ const EXPECTED: Record<string, string[]> = {
     ),
   ),
   'platform-not-modules': at('platform-not-modules', 'apps/server/src/platform/bad.ts'),
+  'server-shared-pure': at(
+    'server-shared-pure',
+    ...['uses-nest', 'uses-drizzle', 'uses-platform', 'uses-module'].map(
+      (f) => `apps/server/src/shared/${f}.ts`,
+    ),
+  ),
   'pkg-domain-no-deps': at(
     'pkg-domain-no-deps',
     'packages/domain/src/bad.ts',

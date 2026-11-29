@@ -5,7 +5,7 @@ import { PinoLogger } from 'nestjs-pino';
 import type { z } from 'zod';
 import { currentCorrelation } from '../observability/correlation-context.js';
 import { LOG_EVENTS } from '../observability/log-events.js';
-import { AppError } from './app-error.js';
+import { AppError } from '../../shared/errors/app-error.js';
 import { ZodValidationException } from 'nestjs-zod';
 
 const INTERNAL_MESSAGE = 'Internal error';

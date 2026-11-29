@@ -11,7 +11,7 @@ import {
 import type { FastifyRequest } from 'fastify';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
-import { AppError } from '../../src/platform/http/app-error.js';
+import { AppError } from '../../src/shared/errors/app-error.js';
 
 class EchoDto extends createZodDto(z.object({ name: z.string().min(1) })) {}
 

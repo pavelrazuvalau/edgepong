@@ -77,6 +77,7 @@ apps/server/src/
 │  ├─ observability/              logger, correlation context, redaction, client error intake, metrics
 │  ├─ health/                     /healthz, /readyz
 │  └─ static/                     serving the built SPA and display.html
+├─ shared/                        framework-free server kernel (no Nest, no Drizzle): AppError; later the AppLogger port
 ├─ modules/
 │  ├─ identity/                   accounts, devices, invites, sessions, challenges, recovery
 │  ├─ leagues/                    leagues, members and roles, invitations, access policies, tables, display tokens
@@ -88,6 +89,9 @@ apps/server/src/
 └─ cli/                           `admin:invite`, `backup:now`, `rating:recompute`
 ```
 
+- `shared/` is imported by `platform/` and by every module layer except `domain/`; it imports neither of them.
+  Modules log through an `AppLogger` port in `src/shared/logging`, implemented by `platform/observability`;
+  the port arrives with the first module command in Phase 4.
 - `createApp` also calls `app.init()`, so anything that must exist before init (adapters, `@fastify/static`,
   hooks, not-found handlers) is installed inside `createApp`, never by the caller. The SPA fallback is an
   `onRequest` hook gated on `request.is404`; `/api` misses fall through to Nest's own not-found handler, so they
