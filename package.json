@@ -1,0 +1,29 @@
+{
+  "name": "edgepong",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=26 <27"
+  },
+  "scripts": {
+    "lint": "turbo run lint && eslint .",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:ci": "turbo run test -- --sequence.shuffle --sequence.seed=${VITEST_SEED:-0}",
+    "build": "turbo run build",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "depcruise": "echo \"configured in task 5\""
+  },
+  "devDependencies": {
+    "@edgepong/config": "workspace:*",
+    "@types/node": "26.6.11",
+    "eslint": "10.16.0",
+    "prettier": "3.10.1",
+    "turbo": "2.11.13",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

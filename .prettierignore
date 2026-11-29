@@ -1,0 +1,12 @@
+node_modules
+dist
+build
+coverage
+.turbo
+pnpm-lock.yaml
+.superpowers
+docs
+tools/arch-tests/fixtures
+apps/server/drizzle
+CLAUDE.md
+README.md
