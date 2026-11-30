@@ -29,7 +29,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --coverage",
-    "bench": "vitest bench --run"
+    "bench": "vitest bench --run --reporter=verbose"
   },
   "devDependencies": {
     "@edgepong/config": "workspace:*",
