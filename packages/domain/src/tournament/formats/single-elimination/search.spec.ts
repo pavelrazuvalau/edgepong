@@ -31,23 +31,31 @@ function search(rules: Rule[], left: number): Search {
 }
 
 describe('fill (lot-ordered backtracking)', () => {
+  it('reports budget, not impossible, when the budget runs out inside a dead end', () => {
+    // Without a budget this dead end would be proven impossible after 4 · 3 · 2 placements.
+    const never: Rule = { allows: () => true, open: (b) => b.placed < 4 };
+    const s = search([never], 5);
+    expect(fill(s)).toBe('budget');
+    expect(s.board.cells).toEqual([FREE, FREE, FREE, FREE]);
+  });
+
   it('fills every place when the rules allow it', () => {
     const s = search([], 100);
-    expect(fill(s)).toBe(true);
+    expect(fill(s)).toBe('found');
     expect([...s.board.cells].sort()).toEqual([0, 1, 2, 3]);
   });
 
-  it('backtracks out of a dead end and leaves the board as it was', () => {
+  it('proves a dead end impossible and leaves the board as it was', () => {
     const never: Rule = { allows: () => true, open: (b) => b.placed < 3 };
     const s = search([never], 100);
-    expect(fill(s)).toBe(false);
+    expect(fill(s)).toBe('impossible');
     expect(s.board.cells).toEqual([FREE, FREE, FREE, FREE]);
     expect(s.board.placed).toBe(0);
   });
 
-  it('gives up when its budget of placements runs out, board unchanged', () => {
+  it('reports an exhausted budget (not impossible) and leaves the board unchanged', () => {
     const s = search([], 2);
-    expect(fill(s)).toBe(false);
+    expect(fill(s)).toBe('budget');
     expect(s.budget.left).toBe(0);
     expect(s.board.cells).toEqual([FREE, FREE, FREE, FREE]);
   });
@@ -58,7 +66,7 @@ describe('fill (lot-ordered backtracking)', () => {
       open: () => true,
     };
     const s = search([lastOnly], 100);
-    expect(fill(s)).toBe(true);
+    expect(fill(s)).toBe('found');
     expect(s.board.cells[3]).toBe(0);
   });
 });

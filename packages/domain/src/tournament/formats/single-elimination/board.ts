@@ -42,6 +42,8 @@ export interface Board {
   placed: number;
   /** Bumped by every `place` / `unplace`, so derived values can be cached per state. */
   version: number;
+  /** Keyless picks still to come grouped by quarters (loose.ts), for board `version`. */
+  looseCache: { version: number; groups: [LooseGroup[], LooseGroup[]] } | undefined;
   /** keyZones[k][d − 1][z]: entries of key k in zone z of level d (levels 1..keyDepth). */
   keyZones: number[][][];
   keyDepth: number;
@@ -65,6 +67,12 @@ const levels = (count: number, fill: (zones: number) => number): number[][] =>
   Array.from({ length: count }, (_, i) =>
     Array.from({ length: 2 ** (i + 1) }, () => fill(2 ** (i + 1))),
   );
+
+/** Keyless picks still to come that can end in the same quarters. */
+export interface LooseGroup {
+  amount: number;
+  quarters: readonly number[];
+}
 
 export interface LoosePick {
   index: number;
@@ -99,6 +107,7 @@ export function createBoard(size: number, census: Census, byes: number): Board {
     keyFirst: census.keyFirst,
     placed: 0,
     version: 0,
+    looseCache: undefined,
     keyZones: keyTotals.map(() => levels(keyDepth, () => 0)),
     keyDepth,
     byes,

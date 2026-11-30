@@ -5,7 +5,7 @@
  * now than picks come before it, some is certainly still free then, so it can only end in a
  * quarter holding one; otherwise anywhere.
  */
-import { isFree, partnerOf, zoneOf, type Board, type LoosePick } from './board.js';
+import { isFree, partnerOf, zoneOf, type Board, type LooseGroup, type LoosePick } from './board.js';
 
 const ANY = [0, 1, 2, 3];
 
@@ -18,19 +18,12 @@ export function tierQuarters(board: Board, pick: LoosePick): readonly number[] {
   return [...new Set(tier.map((p) => zoneOf(p, board.size, 2)))].sort();
 }
 
-export interface LooseGroup {
-  amount: number;
-  quarters: readonly number[];
-}
-
-const cache = new WeakMap<Board, { version: number; groups: [LooseGroup[], LooseGroup[]] }>();
-
 /** Keyless entries still to come with (`holders`) or without a bye, grouped by quarters. */
 export function looseGroups(board: Board, holders: boolean): LooseGroup[] {
-  let hit = cache.get(board);
+  let hit = board.looseCache;
   if (hit?.version !== board.version) {
     hit = { version: board.version, groups: [groupsOf(board, false), groupsOf(board, true)] };
-    cache.set(board, hit);
+    board.looseCache = hit;
   }
   return hit.groups[holders ? 1 : 0];
 }

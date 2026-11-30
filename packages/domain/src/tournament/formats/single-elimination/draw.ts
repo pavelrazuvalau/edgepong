@@ -29,17 +29,19 @@
  * whenever a draw keeping them exists. Dead ends are cut early by counting bounds per rule and
  * by a flow look-ahead over halves and quarters (`lookahead.ts`); they are remembered, so no
  * sub-draw is searched twice. All of 4–5 are tried first; if no draw keeps them all (only
- * possible with keys), the active set is rebuilt greedily in priority order — each rule is added
- * when a draw keeping it together with the rules added before exists — and the last draw found
- * is used. Rules 1–3 come first: a keyed entry stays on its tier even where leaving it would
- * let its key split evenly (then separation is what gives way).
+ * possible with keys), the active set is rebuilt greedily in priority order — halves first, then
+ * quarters, then the bye levels — each rule added when a draw keeping it together with the rules
+ * added before is found; the last draw found is used. Rules 1–3 come first: a keyed entry stays
+ * on its tier even where leaving it would let its key split evenly (then separation gives way).
  *
- * Guard: one search may try at most max(256, 16 · n) placements; a search that runs out counts
- * as "no such draw" and the rules are relaxed as above. Realistic plans (group winners,
- * runners-up, …, any byes) never come near it — a 128-draw from 16 groups × 4 plus 36 keyless
- * entries takes at most ~4 placements per entry — but arbitrary keys can make proving that no
- * draw exists exponential, so the bound keeps the draw's time finite (~0.2 s worst seen for
- * random keys in a 64-draw).
+ * Guard: one search may try at most max(256, 16 · n) placements. A search that runs out proves
+ * nothing, so the same rule set is searched again with fresh lots (the next numbers of the same
+ * `RandomSource`), up to 4 searches; a rule is left out only when an exhaustive search proves
+ * that no draw keeps it (with the rules kept before it) or all 4 searches run out. The effort is
+ * thus bounded by 4 · (rule levels + 1) searches. Realistic plans (group winners, runners-up, …,
+ * any byes) never come near the bound — a 128-draw from 16 groups × 4 plus 36 keyless entries
+ * takes at most ~4 placements per entry — but with arbitrary keys an existing draw could still
+ * be missed when all 4 searches run out; then that rule alone is relaxed, the others are kept.
  *
  * Precondition: `entries` are validated by the caller (distinct ids and seeds) —
  * `singleElimination.initialize` does that; `drawBracket` does not check again.
@@ -60,12 +62,14 @@ import {
 import { byeSpreadRule } from './bye-spread.js';
 import type { ActiveRules } from './active.js';
 import { lookaheadRule } from './lookahead.js';
-import { fill, type Rule } from './search.js';
+import { fill, type Outcome, type Rule } from './search.js';
 import { separationRule } from './separation.js';
 
 /** Placements one search may try (see search.ts): a guard against exponential dead ends. */
 const BUDGET_PER_ENTRY = 16;
 const MIN_BUDGET = 256;
+/** Searches (restarts with fresh lots) per rule set before an unproven rule set is given up. */
+const RUNS = 4;
 
 /** Next power of two ≥ `entries`, at least 2 (Reg 3.6.1.1). */
 export function bracketSize(entries: number): number {
@@ -175,27 +179,36 @@ export function drawBracket(
   const byes = size - entries.length;
   const [picks, census] = picksOf(entries, byes);
   const ids = [...entries].sort((x, y) => x.seed - y.seed).map((e) => e.entryId);
-  const attempt = (levels: readonly Level[]): Board | undefined => {
+  const search = (levels: readonly Level[], budget: number): [Outcome, Board] => {
     const board = createBoard(size, census, byes);
     const rules = rulesOf(levels);
-    const budget = { left: Math.max(MIN_BUDGET, BUDGET_PER_ENTRY * entries.length) };
-    return fill({ board, picks, rules, candidates, random, budget }) ? board : undefined;
+    return [fill({ board, picks, rules, candidates, random, budget: { left: budget } }), board];
+  };
+  const budget = Math.max(MIN_BUDGET, BUDGET_PER_ENTRY * entries.length);
+  /** A draw keeping `levels`, `impossible` when proven that none exists, else `budget`. */
+  const attempt = (levels: readonly Level[]): Board | Exclude<Outcome, 'found'> => {
+    for (let run = 0; run < RUNS; run += 1) {
+      const [outcome, board] = search(levels, budget);
+      if (outcome === 'found') return board;
+      if (outcome === 'impossible') return outcome;
+    }
+    return 'budget';
   };
   const all = levelsFor(size);
   const relaxed = (): Board => {
     const kept: Level[] = [];
-    let found = attempt(kept);
+    let best: Board | undefined;
     for (const rule of all) {
-      const next = attempt([...kept, rule]);
-      if (next !== undefined) {
+      const found = attempt([...kept, rule]);
+      if (typeof found !== 'string') {
         kept.push(rule);
-        found = next;
+        best = found;
       }
     }
-    // Rules 1–3 alone always leave a free place for every pick, so this cannot happen.
-    if (found === undefined) throw new Error('drawBracket: no draw under the fixed rules');
-    return found;
+    // Rules 1–3 alone always leave every pick a free place: no dead end, no budget needed.
+    return best ?? search([], Infinity)[1];
   };
-  const board = attempt(all) ?? relaxed();
+  const first = attempt(all);
+  const board = typeof first === 'string' ? relaxed() : first;
   return board.cells.map((c) => (c >= 0 ? (ids[c] as EntryId) : null));
 }

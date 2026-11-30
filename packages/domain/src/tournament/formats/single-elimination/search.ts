@@ -4,8 +4,9 @@
  * rule `allows` are drawn by lot one at a time — `random.nextInt(remaining)` — and the first
  * whose placement keeps every rule `open` and leads to a complete draw is kept. So each pick is
  * a uniform lot among the places from which the draw can still be completed, and the search
- * finds a draw keeping all rules whenever one exists — within its budget of placements, after
- * which it gives up as if none existed. Dead ends are remembered (by the free,
+ * finds a draw keeping all rules whenever one exists. It reports `impossible` only after an
+ * exhaustive search; when its budget of placements runs out first it reports `budget` and
+ * proves nothing. Dead ends are remembered (by the free,
  * taken and bye places and the zone counts of the keys still being placed), so no sub-draw is
  * searched twice.
  */
@@ -44,26 +45,34 @@ function stateKey(board: Board): string {
   return `${cells}|${keys}`;
 }
 
-/** Fills `board` with every pick from `from` on; false (board unchanged) when impossible. */
-export function fill(search: Search, from = 0, dead = new Set<string>()): boolean {
+/**
+ * How a search ended: a complete draw is on the board (`found`), every way on was tried and
+ * none completes (`impossible`), or the budget ran out first (`budget` — nothing is proven).
+ */
+export type Outcome = 'found' | 'impossible' | 'budget';
+
+/** Fills `board` with every pick from `from` on; unless `found`, the board is left unchanged. */
+export function fill(search: Search, from = 0, dead = new Set<string>()): Outcome {
   const { board, picks, rules, random } = search;
   const pick = picks[from];
-  if (pick === undefined) return true;
+  if (pick === undefined) return 'found';
   const key = stateKey(board);
-  if (dead.has(key)) return false;
+  if (dead.has(key)) return 'impossible';
   const options = search
     .candidates(board, pick)
     .filter((p) => rules.every((r) => r.allows(board, pick, p)));
   while (options.length > 0) {
-    if (search.budget.left <= 0) return false;
+    if (search.budget.left <= 0) return 'budget';
     search.budget.left -= 1;
     const i = random.nextInt(options.length);
     const p = options[i] as number;
     place(board, pick, p);
-    if (rules.every((r) => r.open(board)) && fill(search, from + 1, dead)) return true;
+    const outcome = rules.every((r) => r.open(board)) ? fill(search, from + 1, dead) : 'impossible';
+    if (outcome === 'found') return outcome;
     unplace(board, pick, p);
+    if (outcome === 'budget') return outcome;
     options.splice(i, 1);
   }
   dead.add(key);
-  return false;
+  return 'impossible';
 }

@@ -284,19 +284,36 @@ describe('drawBracket: exact separation (TR-6, Reg 3.6.3.3–4)', () => {
     separatedOver(g, q, 30);
   });
 
-  it('keeps every rule the oracle can keep: random keys with byes, brackets up to 16', () => {
-    const lot = seededRandom('oracle-fuzz');
-    for (let t = 0; t < 300; t += 1) {
-      const n = 3 + lot.nextInt(14);
-      const keyCount = 1 + lot.nextInt(Math.max(1, Math.floor(n / 2)));
-      const keys = Array.from({ length: n }, () =>
-        lot.nextInt(4) === 0 ? undefined : `k${lot.nextInt(keyCount)}`,
-      );
-      const list = entries(n, keys);
-      const draw = drawBracket(list, seededRandom(`of${t}`));
-      for (const rule of achievable(list)) {
-        expect(rule.holds(draw, list), `case ${t} [${keys.join(',')}]: ${rule.name}`).toBe(true);
+  it(
+    'keeps every rule the oracle can keep: random keys with byes, brackets up to 16',
+    { timeout: 60_000 },
+    () => {
+      const lot = seededRandom('oracle-fuzz');
+      for (let t = 0; t < 300; t += 1) {
+        const n = 3 + lot.nextInt(14);
+        const keyCount = 1 + lot.nextInt(Math.max(1, Math.floor(n / 2)));
+        const keys = Array.from({ length: n }, () =>
+          lot.nextInt(4) === 0 ? undefined : `k${lot.nextInt(keyCount)}`,
+        );
+        const list = entries(n, keys);
+        const draw = drawBracket(list, seededRandom(`of${t}`));
+        for (const rule of achievable(list)) {
+          expect(rule.holds(draw, list), `case ${t} [${keys.join(',')}]: ${rule.name}`).toBe(true);
+        }
       }
+    },
+  );
+});
+
+describe('drawBracket: a search out of budget proves nothing', () => {
+  it.each([
+    ['f576', 'k2,k0,k0,k1,k3,k4,k0,k1,k1,k3,k3,k2,k0,k3,k1,k1,k1,k2'],
+    ['f860', 'k4,k5,k6,k6,k8,k5,k7,k8,k2,k8,k2,k2,k2,k8,k3,k2,k3,k0,k5,k5,k2'],
+  ])('lot %s, keys %s: halves kept (a draw keeping them exists)', (lot, keys) => {
+    const list = entries(keys.split(',').length, keys.split(','));
+    const draw = drawBracket(list, seededRandom(lot));
+    for (const [key, ps] of keyPlaces(draw, list)) {
+      expect(halvesSeparated(ps, draw.length), `${key}: ${ps.join()}`).toBe(true);
     }
   });
 });
