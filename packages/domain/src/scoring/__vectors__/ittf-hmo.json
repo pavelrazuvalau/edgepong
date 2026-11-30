@@ -1,7 +1,7 @@
 [
   {
     "name": "HMO 13.1.1: a time-out cannot be requested before the first rally of the game (0:0)",
-    "source": "HMO 13.1.1: \"…which can be made only between rallies after the start of the game.\"",
+    "source": "HMO 13.1.1: \"\u2026which can be made only between rallies after the start of the game.\"",
     "preset": "ittf-11",
     "gamesToWin": 2,
     "events": [
@@ -24,7 +24,7 @@
   },
   {
     "name": "HMO 13.1.1: a time-out between rallies after the first rally is accepted (one per player)",
-    "source": "HMO 13.1.1: \"each player or pair … is entitled to one time-out period … which can be made only between rallies after the start of the game.\"",
+    "source": "HMO 13.1.1: \"each player or pair \u2026 is entitled to one time-out period \u2026 which can be made only between rallies after the start of the game.\"",
     "preset": "ittf-11",
     "gamesToWin": 2,
     "events": [
@@ -53,7 +53,7 @@
   },
   {
     "name": "HMO 13.1.1: the second time-out of the same player is not entitled",
-    "source": "HMO 13.1.1: \"each player or pair … is entitled to one time-out period of up to 1 minute during an individual match.\"",
+    "source": "HMO 13.1.1: \"each player or pair \u2026 is entitled to one time-out period of up to 1 minute during an individual match.\"",
     "preset": "ittf-11",
     "gamesToWin": 2,
     "events": [
@@ -83,7 +83,7 @@
   },
   {
     "name": "HMO 13.1.4 / Reg 3.4.4.2.6: a simultaneous request by both uses both time-outs",
-    "source": "HMO 13.1.4: \"If both players/pairs ask for a time-out at the same time … Neither player/pair is entitled to another time-out in that individual match.\"",
+    "source": "HMO 13.1.4: \"If both players/pairs ask for a time-out at the same time \u2026 Neither player/pair is entitled to another time-out in that individual match.\"",
     "preset": "ittf-11",
     "gamesToWin": 2,
     "events": [
@@ -111,7 +111,7 @@
   },
   {
     "name": "HMO 13.1.4 / Reg 3.4.4.2.6: after a simultaneous request A may not take another",
-    "source": "Reg 3.4.4.2.6: \"…neither player or pair shall be entitled to another time-out during that individual match.\"",
+    "source": "Reg 3.4.4.2.6: \"\u2026neither player or pair shall be entitled to another time-out during that individual match.\"",
     "preset": "ittf-11",
     "gamesToWin": 2,
     "events": [
@@ -141,7 +141,7 @@
   },
   {
     "name": "HMO 13.1.4 / Reg 3.4.4.2.6: after a simultaneous request B may not take another",
-    "source": "Reg 3.4.4.2.6: \"…neither player or pair shall be entitled to another time-out during that individual match.\"",
+    "source": "Reg 3.4.4.2.6: \"\u2026neither player or pair shall be entitled to another time-out during that individual match.\"",
     "preset": "ittf-11",
     "gamesToWin": 2,
     "events": [
@@ -171,7 +171,7 @@
   },
   {
     "name": "HMO 15.1.1 / Law 2.15.2: expedite is introduced with 17 points scored (9:8)",
-    "source": "HMO 15.1.1: \"Unless 18 points in total have been scored, it is introduced automatically…\"; Law 2.15.2: \"…not … if at least 18 points have been scored.\"",
+    "source": "HMO 15.1.1: \"Unless 18 points in total have been scored, it is introduced automatically\u2026\"; Law 2.15.2: \"\u2026not \u2026 if at least 18 points have been scored.\"",
     "preset": "ittf-11",
     "gamesToWin": 2,
     "events": [
@@ -186,7 +186,8 @@
         "points": "AAAAAAAAABBBBBBBB"
       },
       {
-        "type": "expedite.started"
+        "type": "expedite.started",
+        "ballInPlay": false
       }
     ],
     "expect": {
@@ -196,7 +197,7 @@
   },
   {
     "name": "HMO 15.2.1 / Law 2.15.2: expedite is not introduced once 18 points are scored (10:8)",
-    "source": "HMO 15.2.1: \"…unless at least 18 points have been scored, the timekeeper should call Time\"; Law 2.15.2.",
+    "source": "HMO 15.2.1: \"\u2026unless at least 18 points have been scored, the timekeeper should call Time\"; Law 2.15.2.",
     "preset": "ittf-11",
     "gamesToWin": 2,
     "events": [
@@ -211,7 +212,8 @@
         "points": "AAAAAAAAAABBBBBBBB"
       },
       {
-        "type": "expedite.started"
+        "type": "expedite.started",
+        "ballInPlay": false
       }
     ],
     "expectError": {
@@ -236,7 +238,8 @@
         "points": "A"
       },
       {
-        "type": "expedite.started"
+        "type": "expedite.started",
+        "ballInPlay": false
       }
     ],
     "expect": {
@@ -266,7 +269,8 @@
         "type": "let.called"
       },
       {
-        "type": "expedite.started"
+        "type": "expedite.started",
+        "ballInPlay": true
       }
     ],
     "expect": {
@@ -293,7 +297,8 @@
         "points": "A"
       },
       {
-        "type": "expedite.started"
+        "type": "expedite.started",
+        "ballInPlay": false
       },
       {
         "points": "A"
@@ -307,7 +312,7 @@
   },
   {
     "name": "HMO 15.1.3: each later game starts with the first server of the match order, even if he served last",
-    "source": "HMO 15.1.3: \"At the start of each game the first server … is determined by the order established at the start of the match, even though the same players may have been serving and receiving at the conclusion of the preceding game.\" Expedite from 0:0; game 1 (11:1, 12 points) ends with B serving point 12; game 2 starts with B all the same (Law 2.13.6).",
+    "source": "HMO 15.1.3: \"At the start of each game the first server \u2026 is determined by the order established at the start of the match, even though the same players may have been serving and receiving at the conclusion of the preceding game.\" Expedite from 0:0; game 1 (11:1, 12 points) ends with B serving point 12; game 2 starts with B all the same (Law 2.13.6).",
     "preset": "ittf-11",
     "gamesToWin": 2,
     "events": [
@@ -319,7 +324,8 @@
         }
       },
       {
-        "type": "expedite.started"
+        "type": "expedite.started",
+        "ballInPlay": false
       },
       {
         "points": "BAAAAAAAAAAA"
@@ -347,7 +353,8 @@
         }
       },
       {
-        "type": "expedite.started"
+        "type": "expedite.started",
+        "ballInPlay": false
       },
       {
         "points": "BAAAAAAAAAAA"
@@ -375,7 +382,7 @@
   },
   {
     "name": "HMO 17.3.1 / Reg 3.5.2.3: a formal warning alone costs no point",
-    "source": "HMO 17.3.1: \"If a player who has been formally warned commits a further offence … 1 penalty point\" (the warning itself carries none).",
+    "source": "HMO 17.3.1: \"If a player who has been formally warned commits a further offence \u2026 1 penalty point\" (the warning itself carries none).",
     "preset": "ittf-11",
     "gamesToWin": 2,
     "events": [
@@ -405,7 +412,7 @@
   },
   {
     "name": "HMO 17.3.1 / Reg 3.5.2.3: after the warning a further offence gives the opponent 1 point",
-    "source": "HMO 17.3.1: \"…the umpire should award 1 penalty point to his or her opponent…\"",
+    "source": "HMO 17.3.1: \"\u2026the umpire should award 1 penalty point to his or her opponent\u2026\"",
     "preset": "ittf-11",
     "gamesToWin": 2,
     "events": [
@@ -439,7 +446,7 @@
   },
   {
     "name": "HMO 17.3.1 / Reg 3.5.2.3: for a third offence the opponent gets 2 more points",
-    "source": "HMO 17.3.1: \"…and for a third offence, he or she should award 2 points\".",
+    "source": "HMO 17.3.1: \"\u2026and for a third offence, he or she should award 2 points\".",
     "preset": "ittf-11",
     "gamesToWin": 2,
     "events": [
@@ -517,7 +524,7 @@
   },
   {
     "name": "HMO 17.3.2: a penalty point awarded after a game has ended opens the next game at 0-1; server by the match sequence",
-    "source": "HMO 17.3.2: \"…the next game … starts at the score of 0-1 or 0-2 in favour of the offender's opponent … the server is the one who should have been serving at that score according to the sequence established at the beginning of the match.\" Game 2 is served first by B (Law 2.13.6); at 0-1 B still serves.",
+    "source": "HMO 17.3.2: \"\u2026the next game \u2026 starts at the score of 0-1 or 0-2 in favour of the offender's opponent \u2026 the server is the one who should have been serving at that score according to the sequence established at the beginning of the match.\" Game 2 is served first by B (Law 2.13.6); at 0-1 B still serves.",
     "preset": "ittf-11",
     "gamesToWin": 2,
     "events": [
@@ -551,7 +558,7 @@
   },
   {
     "name": "HMO 17.3.2: 2 penalty points after a game has ended open the next game at 0-2; the server is the one due at that score",
-    "source": "HMO 17.3.2: \"…starts at the score of 0-1 or 0-2 … the server is the one who should have been serving at that score according to the sequence established at the beginning of the match.\" In game 2 (B first) the service changes after 2 points: A serves at 0-2.",
+    "source": "HMO 17.3.2: \"\u2026starts at the score of 0-1 or 0-2 \u2026 the server is the one who should have been serving at that score according to the sequence established at the beginning of the match.\" In game 2 (B first) the service changes after 2 points: A serves at 0-2.",
     "preset": "ittf-11",
     "gamesToWin": 2,
     "events": [
@@ -734,7 +741,7 @@
   },
   {
     "name": "Law 2.13.7: in the last possible game the ends change when first one player scores 5 (4 points: no change)",
-    "source": "Law 2.13.7: \"…in the last possible game of a match the players or pairs shall change ends when first one player or pair scores 5 points.\" Game 3 of a best of 3; A started at the left in games 1 and 3.",
+    "source": "Law 2.13.7: \"\u2026in the last possible game of a match the players or pairs shall change ends when first one player or pair scores 5 points.\" Game 3 of a best of 3; A started at the left in games 1 and 3.",
     "preset": "ittf-11",
     "gamesToWin": 2,
     "events": [
@@ -763,7 +770,7 @@
   },
   {
     "name": "Law 2.13.7: in the last possible game the ends change when first one player scores 5 (5th point)",
-    "source": "Law 2.13.7: \"…change ends when first one player or pair scores 5 points.\"",
+    "source": "Law 2.13.7: \"\u2026change ends when first one player or pair scores 5 points.\"",
     "preset": "ittf-11",
     "gamesToWin": 2,
     "events": [
@@ -791,7 +798,7 @@
   },
   {
     "name": "Law 2.13.7: the change at 5 is triggered by the first to reach 5, also at 4:5",
-    "source": "Law 2.13.7: \"…when first one player or pair scores 5 points.\"",
+    "source": "Law 2.13.7: \"\u2026when first one player or pair scores 5 points.\"",
     "preset": "ittf-11",
     "gamesToWin": 2,
     "events": [
@@ -882,7 +889,7 @@
   },
   {
     "name": "Law 2.13.7: last possible game of a best of 5 is game 5 (5th point changes ends)",
-    "source": "Law 2.13.7: \"…change ends when first one player or pair scores 5 points.\"",
+    "source": "Law 2.13.7: \"\u2026change ends when first one player or pair scores 5 points.\"",
     "preset": "ittf-11",
     "gamesToWin": 3,
     "events": [
@@ -916,7 +923,7 @@
   },
   {
     "name": "Law 2.14.1 / 2.14.3, HMO 14.2.1: wrong server found at 2:1: play resumes with the server due at that score, the points stand",
-    "source": "Law 2.14.1: \"…shall resume with those players serving and receiving who should be server and receiver respectively at the score that has been reached, according to the sequence established at the beginning of the match\"; Law 2.14.3: \"all points scored before the discovery of an error shall be reckoned.\" Recorded A first, but B should have served first: at 3 points (2:1) A serves.",
+    "source": "Law 2.14.1: \"\u2026shall resume with those players serving and receiving who should be server and receiver respectively at the score that has been reached, according to the sequence established at the beginning of the match\"; Law 2.14.3: \"all points scored before the discovery of an error shall be reckoned.\" Recorded A first, but B should have served first: at 3 points (2:1) A serves.",
     "preset": "ittf-11",
     "gamesToWin": 2,
     "events": [
@@ -943,7 +950,7 @@
   },
   {
     "name": "Law 2.14.1: after the correction the corrected sequence continues (B first: A serves points 3-4, B points 5-6)",
-    "source": "Law 2.14.1: \"…according to the sequence established at the beginning of the match.\"",
+    "source": "Law 2.14.1: \"\u2026according to the sequence established at the beginning of the match.\"",
     "preset": "ittf-11",
     "gamesToWin": 2,
     "events": [
@@ -1001,5 +1008,107 @@
       "server": "A",
       "receiver": "B"
     }
+  },
+  {
+    "name": "HMO 13.1.1 / Law 2.5: a time-out after a let rally at 0:0 is accepted",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "type": "let.called"
+      },
+      {
+        "type": "timeout.taken",
+        "side": "A"
+      }
+    ],
+    "expect": {
+      "current": [0, 0],
+      "timeoutsUsed": {
+        "A": true,
+        "B": false
+      }
+    },
+    "source": "Law 2.5: a rally is the period during which the ball is in play, a let rally included; HMO 13.1.1: \"\u2026only between rallies after the start of the game.\""
+  },
+  {
+    "name": "HMO 13.1.1 / 17.3.2: a game opened at 0:1 by a carried-over penalty point has had no rally: a time-out is not allowed",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "BBBBBBBBB"
+      },
+      {
+        "type": "card.issued",
+        "side": "A",
+        "card": "yellow"
+      },
+      {
+        "type": "card.issued",
+        "side": "A",
+        "card": "yellow-red"
+      },
+      {
+        "type": "card.issued",
+        "side": "A",
+        "card": "yellow-red"
+      },
+      {
+        "type": "timeout.taken",
+        "side": "A"
+      }
+    ],
+    "expectError": {
+      "code": "TIMEOUT_NOT_ALLOWED",
+      "atIndex": 13
+    },
+    "source": "HMO 13.1.1: \"\u2026only between rallies after the start of the game.\" A penalty point (HMO 17.3.2) is not a rally."
+  },
+  {
+    "name": "HMO 15.2.1 / Law 2.15.3: ball not in play after a completed let: the receiver of the preceding scored rally serves",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "A"
+      },
+      {
+        "type": "let.called",
+        "reason": "net-serve"
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": false
+      }
+    ],
+    "expect": {
+      "expedite": true,
+      "current": [1, 0],
+      "server": "B",
+      "receiver": "A"
+    },
+    "source": "HMO 15.2.1: \"if it is not in play, the next server is the player who received in the preceding rally.\" The let rally and the scored rally were both served by A, so B received."
   }
 ]

@@ -32,7 +32,7 @@ export type ScoreEvent =
       readonly card: 'yellow' | 'yellow-red' | 'red';
       readonly note?: string;
     }
-  | { readonly type: 'expedite.started' }
+  | { readonly type: 'expedite.started'; readonly ballInPlay: boolean }
   | { readonly type: 'server.corrected'; readonly server: Side }
   | { readonly type: 'sides.swapped' }
   | { readonly type: 'event.undone' }

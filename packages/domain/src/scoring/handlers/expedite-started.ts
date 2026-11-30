@@ -14,12 +14,13 @@ import { requireInPlay } from './guards.js';
 type ExpediteStarted = Extract<ScoreEvent, { type: 'expedite.started' }>;
 
 /**
- * Who serves the next point: the interrupted rally's server after a let, the game's first server
- * at 0:0, else the receiver of the rally actually played last (HMO 15.2.1): a later
- * `server.corrected` does not rewrite who served it.
+ * Who serves the next point (Law 2.15.3, HMO 15.2.1): with the ball in play when the time limit was
+ * reached, the server of the interrupted rally; otherwise the receiver of the rally actually played
+ * last (the game's first server by match order at a game start). A later `server.corrected` does
+ * not rewrite who served that rally.
  */
-function nextServer(s: FoldState, rules: MatchRules, firstServer: Side): Side {
-  if (s.lastWasLet || s.lastRallyServer === null) {
+function nextServer(s: FoldState, rules: MatchRules, firstServer: Side, ballInPlay: boolean): Side {
+  if (ballInPlay || s.lastRallyServer === null) {
     return deriveServerAt(s, rules, firstServer, s.current[0] + s.current[1]);
   }
   return other(s.lastRallyServer);
@@ -37,14 +38,14 @@ const deriveServerAt = (s: FoldState, rules: MatchRules, firstServer: Side, poin
   });
 
 /** Starts the expedite system for the rest of the match (Law 2.15). */
-export const expediteStarted: Handler<ExpediteStarted> = (s, _e: ExpediteStarted, rules) => {
+export const expediteStarted: Handler<ExpediteStarted> = (s, e: ExpediteStarted, rules) => {
   const inPlay = requireInPlay(s);
   if (!inPlay.ok) return inPlay;
   const points = s.current[0] + s.current[1];
   if (s.expedite || points >= thresholds(rules).expediteMaxTotal || s.firstServer === null) {
     return err(domainError('EXPEDITE_NOT_ALLOWED'));
   }
-  const actual = nextServer(s, rules, s.firstServer);
+  const actual = nextServer(s, rules, s.firstServer, e.ballInPlay);
   // The anchor lives in raw sequence space: `deriveServer` applies the flip afterwards.
   const server = s.sequenceFlipped ? other(actual) : actual;
   return ok(

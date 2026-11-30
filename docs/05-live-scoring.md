@@ -23,10 +23,10 @@ index in the log). The same function runs on the scorer (instant feedback, offli
 |---|---|---|
 | `match.started` | `firstServer: 'A' \| 'B'`, `sides: { left: Side }` | `left` = the side at the left end |
 | `point.won` | `side: 'A' \| 'B'`, `reason?: PointReason` | end of game/match is computed, not sent; `reason` defaults to `rally` |
-| `let.called` | `reason?: 'net-serve' \| 'disturbance' \| 'other'` | rally replayed: no score or serve change; matters only for the expedite server (§1.1) |
-| `timeout.taken` | `side: 'A' \| 'B' \| 'both'` | 1 per player per match (ITTF); a second one is rejected (`TIMEOUT_ALREADY_TAKEN`); `both` needs both unused; only between rallies after the start of a game, so not at 0:0 (right after `match.started` or between games): `TIMEOUT_NOT_ALLOWED` |
+| `let.called` | `reason?: 'net-serve' \| 'disturbance' \| 'other'` | rally replayed: no score or serve change; a let rally is a rally (Law 2.5), so it counts for the time-out gate |
+| `timeout.taken` | `side: 'A' \| 'B' \| 'both'` | 1 per player per match (ITTF); a second one is rejected (`TIMEOUT_ALREADY_TAKEN`); `both` needs both unused; only between rallies after the start of a game: at least one rally (`point.won` or `let.called`) must have been played in the current game, so not right after `match.started`, between games, or in a game opened at 0:1 by a carried-over penalty point: `TIMEOUT_NOT_ALLOWED` |
 | `card.issued` | `side`, `card: 'yellow' \| 'yellow-red' \| 'red'`, `note?` | see §1.1 for penalty points |
-| `expedite.started` | — | expedite system from now to the end of the match (§1.1) |
+| `expedite.started` | `ballInPlay: boolean` | expedite system from now to the end of the match; `ballInPlay` = the ball was in play when the time limit was reached (§1.1) |
 | `server.corrected` | `server: 'A' \| 'B'` | fixes a wrong serving order; score stays as played (ITTF) |
 | `sides.swapped` | — | manual change of ends (if not playing by the rule) |
 | `event.undone` | — | undoes the last undoable event (point, let, timeout, card, …), including across a game boundary, the final point of a match and `match.abandoned` |
@@ -55,12 +55,14 @@ guarantee of correctness.
   suspension: the state keeps `suspendedBy` and every event except `match.abandoned` and `event.undone` is
   rejected with `MATCH_SUSPENDED`; the referee either ends the match with
   `match.abandoned {reason: 'disqualified', winner}` or resumes play by undoing the red card.
-- **Timeouts.** One per player per match, only between rallies after the start of a game (not at 0:0); the scorer shows a 1-minute countdown; no score change.
+- **Timeouts.** One per player per match, only between rallies after the start of a game (HMO 13.1.1): a rally, i.e. a scored point or a let, must have been played in the current game (penalty points are not rallies); the scorer shows a 1-minute countdown; no score change.
 - **Expedite.** Started by the scorer (the scorer suggests it when a game is unfinished after 10
   minutes); not introduced once 18 points in total have been scored in the game (Law 2.15.2; 38 for
-  21-point games), else `EXPEDITE_NOT_ALLOWED`; starting it twice is rejected too. The next server is
-  the one of the interrupted rally if a let was called since the last point, else the receiver of the
-  rally actually played last (the first server at 0:0); a later `server.corrected` does not rewrite who
+  21-point games), else `EXPEDITE_NOT_ALLOWED`; starting it twice is rejected too. The next server
+  (Law 2.15.3, HMO 15.2.1) is the server of the interrupted rally when `ballInPlay` is true (the scorer
+  also logs `let.called` for that rally), else the receiver of the rally actually played last (the
+  game's first server by match order at a game start); a `let.called` before the event is not
+  interpreted, only `ballInPlay` decides. A later `server.corrected` does not rewrite who
   served that rally. From then on the serve alternates every point, and every later game starts with the
   server due by the match sequence (HMO 15.1.3). The scorer shows a return counter; 13 successful
   returns by the receiver give the receiver the point (`reason: 'expedite-13-returns'`, accepted only

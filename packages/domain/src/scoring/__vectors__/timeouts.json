@@ -313,5 +313,73 @@
         "B": false
       }
     }
+  },
+  {
+    "name": "a time-out after a let rally at 0:0 is accepted (a let rally is a rally, Law 2.5)",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "type": "let.called"
+      },
+      {
+        "type": "timeout.taken",
+        "side": "A"
+      }
+    ],
+    "expect": {
+      "current": [0, 0],
+      "timeoutsUsed": {
+        "A": true,
+        "B": false
+      }
+    }
+  },
+  {
+    "name": "a time-out in a game opened at 0:1 by a carried-over penalty point is rejected (no rally yet)",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "BBBBBBBBB"
+      },
+      {
+        "type": "card.issued",
+        "side": "A",
+        "card": "yellow"
+      },
+      {
+        "type": "card.issued",
+        "side": "A",
+        "card": "yellow-red"
+      },
+      {
+        "type": "card.issued",
+        "side": "A",
+        "card": "yellow-red"
+      },
+      {
+        "type": "timeout.taken",
+        "side": "A"
+      }
+    ],
+    "expectError": {
+      "code": "TIMEOUT_NOT_ALLOWED",
+      "atIndex": 13
+    }
   }
 ]

@@ -15,7 +15,8 @@
         "points": "AAAAAAAAABBBBBBBB"
       },
       {
-        "type": "expedite.started"
+        "type": "expedite.started",
+        "ballInPlay": false
       }
     ],
     "expect": {
@@ -39,7 +40,8 @@
         "points": "AAAAAAAAAABBBBBBBB"
       },
       {
-        "type": "expedite.started"
+        "type": "expedite.started",
+        "ballInPlay": false
       }
     ],
     "expectError": {
@@ -60,10 +62,12 @@
         }
       },
       {
-        "type": "expedite.started"
+        "type": "expedite.started",
+        "ballInPlay": false
       },
       {
-        "type": "expedite.started"
+        "type": "expedite.started",
+        "ballInPlay": false
       }
     ],
     "expectError": {
@@ -77,7 +81,8 @@
     "gamesToWin": 2,
     "events": [
       {
-        "type": "expedite.started"
+        "type": "expedite.started",
+        "ballInPlay": false
       }
     ],
     "expectError": {
@@ -98,7 +103,8 @@
         }
       },
       {
-        "type": "expedite.started"
+        "type": "expedite.started",
+        "ballInPlay": false
       },
       {
         "points": "A"
@@ -126,7 +132,8 @@
         "points": "AAAABBB"
       },
       {
-        "type": "expedite.started"
+        "type": "expedite.started",
+        "ballInPlay": false
       }
     ],
     "expect": {
@@ -152,7 +159,8 @@
         "points": "AAAABBB"
       },
       {
-        "type": "expedite.started"
+        "type": "expedite.started",
+        "ballInPlay": false
       },
       {
         "points": "A"
@@ -179,7 +187,8 @@
         "points": "AAAABBB"
       },
       {
-        "type": "expedite.started"
+        "type": "expedite.started",
+        "ballInPlay": false
       },
       {
         "points": "AB"
@@ -191,7 +200,7 @@
     }
   },
   {
-    "name": "expedite after a let: the interrupted rally server serves",
+    "name": "expedite with the ball in play (the interrupted rally was a let): its server serves",
     "preset": "ittf-11",
     "gamesToWin": 2,
     "events": [
@@ -209,7 +218,8 @@
         "type": "let.called"
       },
       {
-        "type": "expedite.started"
+        "type": "expedite.started",
+        "ballInPlay": true
       }
     ],
     "expect": {
@@ -233,7 +243,8 @@
         "type": "let.called"
       },
       {
-        "type": "expedite.started"
+        "type": "expedite.started",
+        "ballInPlay": true
       }
     ],
     "expect": {
@@ -241,7 +252,7 @@
     }
   },
   {
-    "name": "a point clears the let flag before expedite",
+    "name": "expedite with the ball not in play after a let and a later point: the receiver of that point's rally serves",
     "preset": "ittf-11",
     "gamesToWin": 2,
     "events": [
@@ -262,7 +273,8 @@
         "points": "B"
       },
       {
-        "type": "expedite.started"
+        "type": "expedite.started",
+        "ballInPlay": false
       }
     ],
     "expect": {
@@ -286,7 +298,8 @@
         "points": "AAAABBB"
       },
       {
-        "type": "expedite.started"
+        "type": "expedite.started",
+        "ballInPlay": false
       },
       {
         "points": "AAAAAAA"
@@ -315,7 +328,8 @@
         "points": "AAAABBB"
       },
       {
-        "type": "expedite.started"
+        "type": "expedite.started",
+        "ballInPlay": false
       },
       {
         "points": "AAAAAAAA"
@@ -340,7 +354,8 @@
         }
       },
       {
-        "type": "expedite.started"
+        "type": "expedite.started",
+        "ballInPlay": false
       },
       {
         "points": "AAAAAAAAAAA"
@@ -374,7 +389,8 @@
         "points": "A"
       },
       {
-        "type": "expedite.started"
+        "type": "expedite.started",
+        "ballInPlay": false
       }
     ],
     "expect": {
@@ -406,7 +422,8 @@
         "points": "A"
       },
       {
-        "type": "expedite.started"
+        "type": "expedite.started",
+        "ballInPlay": false
       },
       {
         "points": "A"
@@ -436,7 +453,8 @@
         "server": "B"
       },
       {
-        "type": "expedite.started"
+        "type": "expedite.started",
+        "ballInPlay": false
       }
     ],
     "expect": {
@@ -457,7 +475,8 @@
         }
       },
       {
-        "type": "expedite.started"
+        "type": "expedite.started",
+        "ballInPlay": false
       },
       {
         "type": "point.won",
@@ -483,7 +502,8 @@
         }
       },
       {
-        "type": "expedite.started"
+        "type": "expedite.started",
+        "ballInPlay": false
       },
       {
         "type": "point.won",
@@ -598,7 +618,8 @@
         "server": "B"
       },
       {
-        "type": "expedite.started"
+        "type": "expedite.started",
+        "ballInPlay": false
       },
       {
         "points": "AAAAAAAAAAA"
@@ -628,7 +649,8 @@
         "server": "B"
       },
       {
-        "type": "expedite.started"
+        "type": "expedite.started",
+        "ballInPlay": false
       },
       {
         "points": "AAAAAAAAAAAA"
@@ -639,6 +661,90 @@
       "current": [1, 0],
       "server": "B",
       "receiver": "A"
+    }
+  },
+  {
+    "name": "expedite with the ball not in play after a completed let: the receiver of the last scored rally serves (Law 2.15.3)",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "A"
+      },
+      {
+        "type": "let.called",
+        "reason": "net-serve"
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": false
+      }
+    ],
+    "expect": {
+      "expedite": true,
+      "current": [1, 0],
+      "server": "B",
+      "receiver": "A"
+    }
+  },
+  {
+    "name": "expedite with the ball in play and no let logged: the server of the rally in progress serves",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAABBB"
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": true
+      }
+    ],
+    "expect": {
+      "expedite": true,
+      "current": [4, 3],
+      "server": "B",
+      "receiver": "A"
+    }
+  },
+  {
+    "name": "expedite with the ball not in play at the start of a game: the first server by match order serves",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAAAA"
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": false
+      }
+    ],
+    "expect": {
+      "expedite": true,
+      "current": [0, 0],
+      "server": "B"
     }
   }
 ]

@@ -13,5 +13,8 @@ export const pointWon: Handler<PointWon> = (s, e, rules) => {
   if (e.reason === 'expedite-13-returns' && !(s.expedite && e.side === s.receiver)) {
     return err(domainError('POINT_REASON_INVALID'));
   }
-  return ok(awardPoint(s, e.side, rules));
+  const next = awardPoint(s, e.side, rules);
+  // A closed game resets the counter inside `awardPoint`; otherwise this point was one more rally.
+  const sameGame = next.games.length === s.games.length;
+  return ok(sameGame ? { ...next, ralliesInGame: s.ralliesInGame + 1 } : next);
 };

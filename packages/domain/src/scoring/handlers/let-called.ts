@@ -5,9 +5,9 @@ import { requireInPlay } from './guards.js';
 
 type LetCalled = Extract<ScoreEvent, { type: 'let.called' }>;
 
-/** Changes nothing but remembers the interrupted rally for the expedite server rule (HMO 15.2.1). */
+/** A let rally is a rally (Law 2.5): it changes nothing but counts for the time-out gate (HMO 13.1.1). */
 export const letCalled: Handler<LetCalled> = (s) => {
   const inPlay = requireInPlay(s);
   if (!inPlay.ok) return inPlay;
-  return ok({ ...s, lastWasLet: true });
+  return ok({ ...s, ralliesInGame: s.ralliesInGame + 1 });
 };

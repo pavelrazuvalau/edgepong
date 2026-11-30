@@ -27,8 +27,11 @@ export interface FoldState extends MatchState {
    * point counts as a point served by the player due at that score.
    */
   readonly lastRallyServer: Side | null;
-  /** A let was called since the last point. */
-  readonly lastWasLet: boolean;
+  /**
+   * Rallies played in the current game: scored points (`point.won`) and let rallies. Penalty points
+   * are not rallies (Law 2.5). Reset when a game starts; gates time-outs (HMO 13.1.1).
+   */
+  readonly ralliesInGame: number;
   /** Ends were already changed in the deciding game (Law 2.13.7). */
   readonly decidingSwapDone: boolean;
   /** A `result.corrected` has been applied. */
@@ -62,7 +65,7 @@ export function initialFoldState(rules: MatchRules): FoldState {
     manualEndsFlips: 0,
     expediteAnchor: null,
     lastRallyServer: null,
-    lastWasLet: false,
+    ralliesInGame: 0,
     decidingSwapDone: false,
     corrected: false,
   };

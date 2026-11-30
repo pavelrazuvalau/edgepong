@@ -305,7 +305,7 @@
       { "points": "AA" },
       { "type": "card.issued", "side": "B", "card": "yellow" },
       { "type": "card.issued", "side": "B", "card": "yellow-red" },
-      { "type": "expedite.started" }
+      { "type": "expedite.started", "ballInPlay": false }
     ],
     "expect": { "current": [3, 0], "expedite": true, "server": "B", "receiver": "A" }
   },
