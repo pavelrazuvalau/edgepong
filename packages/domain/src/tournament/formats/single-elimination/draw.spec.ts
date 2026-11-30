@@ -219,9 +219,41 @@ describe('drawBracket: separation (TR-6, Reg 3.6.3.3)', () => {
       expect(halvesBalanced(draw, list), `seed h${i}`).toBe(true);
     }
   });
+  it.each([18, 19])(
+    '%i groups × 2 in a 64-draw (many byes): every group split between halves over 100 seeds',
+    (groups) => {
+      const list = groupEntries(groups, 2);
+      for (let i = 0; i < 100; i += 1) {
+        expect(halvesBalanced(drawBracket(list, seededRandom(`g${i}`)), list), `seed g${i}`).toBe(
+          true,
+        );
+      }
+    },
+  );
+
+  it.each(Array.from({ length: 31 }, (_, i) => i + 2))(
+    '%i groups × 2: every group split between halves over 100 seeds',
+    (groups) => {
+      const list = groupEntries(groups, 2);
+      for (let i = 0; i < 100; i += 1) {
+        const draw = drawBracket(list, seededRandom(`w${groups}-${i}`));
+        expect(halvesBalanced(draw, list), `seed w${groups}-${i}`).toBe(true);
+      }
+    },
+  );
 });
 
 describe('drawBracket: bye spread (Reg 3.6.1.2)', () => {
+  it('keyless draws spread byes evenly: 20 entries in a 32-draw → 3 byes per quarter', () => {
+    for (let i = 0; i < 100; i += 1) {
+      const draw = drawBracket(entries(20), seededRandom(`n${i}`));
+      const perQuarter = [0, 1, 2, 3].map(
+        (q) => draw.filter((c, j) => c === null && zone(j + 1, 32, 4) === q).length,
+      );
+      expect(perQuarter, `seed n${i}`).toEqual([3, 3, 3, 3]);
+    }
+  });
+
   it('a separated bye holder goes to the quarter with the fewest byes', () => {
     const keys = ['k', 'm', 'k', 'n', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
     for (let i = 0; i < 200; i += 1) {

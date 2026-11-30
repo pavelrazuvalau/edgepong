@@ -17,10 +17,17 @@
  * 5. Byes go against ranks 1..b in rank order (Reg 3.6.1.2): while byes remain, an entry is only
  *    placed where its round-1 partner place is free, and that partner becomes the bye. Among its
  *    candidate places, a bye holder keeps those in the quarters with the fewest byes so far
- *    (byes as evenly as possible; matters once separation moves an entry off its tier).
- * 6. Look-ahead (`keepsHalves`): before every pick, places that would leave a half too few free
+ *    (byes as evenly as possible). This also steers keyless draws: when a tier has more places
+ *    than bye holders (e.g. 20 entries in a 32-draw, seeds 9–12 on the eighth places), the byes
+ *    end up evenly per quarter instead of wherever the lot puts them.
+ * 6. Look-ahead (`keepsHalf`): before every pick, places that would leave a half too few free
  *    places for the later entries that must go there to keep every key balanced between the
  *    halves are dropped — so the half rule holds whenever these counts allow it.
+ *    Accepted residual: the look-ahead is a counting bound, not an exact search. With byes and
+ *    arbitrary keys of 3+ entries, a key can still end up unbalanced although a balanced draw
+ *    exists (about 1% of random-key draws with byes, some of them without any balanced draw
+ *    once seeds 1–2 and their byes are fixed). Group pipelines (winners, then
+ *    runners-up, keyed by group) are covered by tests for 2–32 groups.
  * 7. If no tier place qualifies (taken, or dropped by the look-ahead), the entry is drawn among
  *    all qualifying free places; if the look-ahead leaves nothing, it is ignored for that pick.
  *    The quarter rule stays best-effort.
@@ -34,7 +41,8 @@ import type { SeededEntry } from '../../format.js';
 import type { EntryId } from '../../ids.js';
 import {
   fewestByes,
-  keepsHalves,
+  keepsHalf,
+  zoneOf,
   separatedPlaces,
   type DrawState,
   type Placing,
@@ -72,7 +80,9 @@ function candidates(draw: DrawState, pick: Pick): readonly number[] {
   if (pick.rank === 2) return [size];
   const isFree = (p: number): boolean => cells[p - 1] === undefined;
   const fits = (p: number): boolean => isFree(p) && (!pick.needsBye || isFree(partnerOf(p)));
-  const ahead = (ps: readonly number[]): number[] => ps.filter((p) => keepsHalves(draw, p, pick));
+  const keeps = [keepsHalf(draw, 0, pick), keepsHalf(draw, 1, pick)];
+  const ahead = (ps: readonly number[]): number[] =>
+    ps.filter((p) => keeps[zoneOf(p, size, 2)] === true);
   const all = Array.from({ length: size }, (_, i) => i + 1).filter(fits);
   const earlier = pick.key === undefined ? undefined : placed.get(pick.key);
   const tier = tierPlaces(pick.rank, size).filter(fits);
