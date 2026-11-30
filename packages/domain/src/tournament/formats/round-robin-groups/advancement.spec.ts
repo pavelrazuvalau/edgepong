@@ -1,9 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import type { MatchOutcome } from '../../../scoring/index.js';
+import type { GamesToWin, MatchOutcome, MatchRules } from '../../../scoring/index.js';
 import { seededRandom } from '../../../shared/random.js';
 import type { SeededEntry, Slot } from '../../format.js';
 import type { EntryId, StageId } from '../../ids.js';
 import { roundRobinGroups, type RoundRobinState } from './format.js';
+
+const ittf = (gamesToWin: GamesToWin): MatchRules => ({
+  gamesToWin,
+  pointsPerGame: 11,
+  winBy: 2,
+  servesPerTurn: 2,
+  deuceServesPerTurn: 1,
+  swapEndsInDecider: true,
+});
 
 const stage = 'grp' as StageId;
 const entries = (n: number): SeededEntry[] =>
@@ -16,8 +25,7 @@ function init(n: number, groupCount: number): RoundRobinState {
   const cfg = roundRobinGroups.validateConfig({
     groupCount,
     qualifiersPerGroup: 1,
-    gamesToWin: 1,
-    pointsPerGame: 11,
+    rules: ittf(1),
   });
   if (!cfg.ok) throw new Error(`config: ${cfg.error.code}`);
   const res = roundRobinGroups.initialize(stage, entries(n), cfg.value, seededRandom('adv'));

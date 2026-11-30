@@ -3,7 +3,7 @@
  *
  * `__vectors__/group-standings.json` is an array of
  * `{ name, gamesToWin, pointsPerGame?, entries, seed, results, expect: { standings } }`
- * (`pointsPerGame` defaults to 11): one round-robin group
+ * (`pointsPerGame` defaults to 11; the stage's `rules` are the ITTF preset for those, `rulesOf`): one round-robin group
  * (`groupCount: 1`) of `entries` seeded in list order, initialized with `seededRandom(seed)`.
  * Each result names its pair `{ a, b, outcome }` with the outcome seen from `a` (side A = `a`);
  * the runner finds that pair's fixture and mirrors the outcome when the fixture lists `b` first.
@@ -11,8 +11,8 @@
  * is projected twice and both runs must be identical (determinism, incl. lots).
  *
  * `__vectors__/knockout.json` is an array of
- * `{ name, thirdPlace, pointsPerGame?, entries: [{ id, key? }], seed, results, expect }` (`pointsPerGame`
- * defaults to 11): one single-elimination
+ * `{ name, thirdPlace, gamesToWin, pointsPerGame?, entries: [{ id, key? }], seed, results, expect }`
+ * (`pointsPerGame` defaults to 11; `rules` as for group standings): one single-elimination
  * stage of `entries` seeded in list order (`key` = `separationKey`), drawn with
  * `seededRandom(seed)`. Each result `{ winner, outcome }` gives the outcome seen from the winner
  * (side A = winner) and is applied to the pending fixture holding `winner`, mirrored when the
@@ -37,7 +37,14 @@
  * are checked at the end.
  */
 import { describe, expect, it } from 'vitest';
-import type { GameScore, GamesToWin, MatchOutcome, PointsPerGame } from '../scoring/index.js';
+import {
+  scoringPresets,
+  type GameScore,
+  type GamesToWin,
+  type MatchOutcome,
+  type MatchRules,
+  type PointsPerGame,
+} from '../scoring/index.js';
 import { seededRandom } from '../shared/random.js';
 import { other } from '../shared/side.js';
 import type { Fixture, FixtureResult, Standing } from './format.js';
@@ -71,6 +78,13 @@ const files: Readonly<Record<string, readonly Vector[]>> = {
   'group-standings': groupStandings as unknown as readonly Vector[],
 };
 
+/** The stage rules of a vector: the ITTF preset (11 or 21 points) for `gamesToWin`. */
+function rulesOf(gamesToWin: GamesToWin, pointsPerGame: PointsPerGame = 11): MatchRules {
+  const preset = scoringPresets.get(pointsPerGame === 11 ? 'ittf-11' : 'legacy-21');
+  if (!preset.ok) throw new Error('scoring preset missing');
+  return preset.value.rules(gamesToWin);
+}
+
 function mirror(outcome: MatchOutcome): MatchOutcome {
   if (outcome.kind === 'walkover') return { ...outcome, winner: other(outcome.winner) };
   const games = outcome.games.map(([a, b]): GameScore => [b, a]);
@@ -81,8 +95,7 @@ function project(v: Vector): readonly Standing[] {
   const config = roundRobinGroups.validateConfig({
     groupCount: 1,
     qualifiersPerGroup: 1,
-    gamesToWin: v.gamesToWin,
-    pointsPerGame: v.pointsPerGame ?? 11,
+    rules: rulesOf(v.gamesToWin, v.pointsPerGame),
   });
   if (!config.ok) throw new Error(`config: ${config.error.code}`);
   const entries = v.entries.map((id, i) => ({ entryId: id as EntryId, seed: i + 1 }));
@@ -122,6 +135,7 @@ for (const [file, vectors] of Object.entries(files)) {
 interface KnockoutVector {
   readonly name: string;
   readonly thirdPlace: boolean;
+  readonly gamesToWin: GamesToWin;
   readonly pointsPerGame?: PointsPerGame;
   readonly entries: readonly { readonly id: string; readonly key?: string }[];
   readonly seed: string;
@@ -143,7 +157,7 @@ function projectKnockout(v: KnockoutVector): KnockoutState {
   const init = singleElimination.initialize(
     'ko' as StageId,
     entries,
-    { thirdPlace: v.thirdPlace, pointsPerGame: v.pointsPerGame ?? 11 },
+    { thirdPlace: v.thirdPlace, rules: rulesOf(v.gamesToWin, v.pointsPerGame) },
     seededRandom(v.seed),
   );
   if (!init.ok) throw new Error(`init: ${init.error.code}`);

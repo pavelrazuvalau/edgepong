@@ -392,5 +392,53 @@
         "fixtureId": "ko-r4-m1"
       }
     }
+  },
+  {
+    "name": "a group correction with a best-of-1 score in the best-of-5 groups is RESULT_INVALID",
+    "results": 23,
+    "started": [],
+    "correction": {
+      "a": "p12",
+      "b": "p07",
+      "outcome": {
+        "kind": "played",
+        "winner": "A",
+        "games": [[11, 9]]
+      }
+    },
+    "expectError": {
+      "code": "RESULT_INVALID",
+      "details": {
+        "fixtureId": "grp-g1-r2-m1",
+        "game": 1,
+        "problem": "not-decided"
+      }
+    }
+  },
+  {
+    "name": "a knockout correction whose winner contradicts its games (0:3 for A) is RESULT_INVALID",
+    "results": 23,
+    "started": [],
+    "correction": {
+      "fixture": "ko-r1-m3",
+      "winner": "p03",
+      "outcome": {
+        "kind": "played",
+        "winner": "A",
+        "games": [
+          [3, 11],
+          [3, 11],
+          [3, 11]
+        ]
+      }
+    },
+    "expectError": {
+      "code": "RESULT_INVALID",
+      "details": {
+        "fixtureId": "ko-r1-m3",
+        "game": 2,
+        "problem": "winner-mismatch"
+      }
+    }
   }
 ]

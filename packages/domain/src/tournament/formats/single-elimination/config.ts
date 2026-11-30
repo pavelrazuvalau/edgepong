@@ -1,13 +1,17 @@
-import type { PointsPerGame } from '../../../scoring/index.js';
+import type { MatchRules } from '../../../scoring/index.js';
 import { domainError } from '../../../shared/domain-error.js';
 import { err, ok, type Result } from '../../../shared/result.js';
 import type { TournamentError } from '../../format.js';
+import { validateStageRules } from '../../stage-rules.js';
 
 export interface KnockoutConfig {
   /** Play a third-place match between the semi-final losers (TR-7). */
   thirdPlace: boolean;
-  /** Judges whether the last game of a retirement was complete (standings games). */
-  pointsPerGame: PointsPerGame;
+  /**
+   * Rules of every knockout match: results are validated against them; `pointsPerGame` tells a
+   * complete last game of a retirement from an unfinished one (standings games).
+   */
+  rules: MatchRules;
 }
 
 const bad = (field: string): Result<never, TournamentError> =>
@@ -15,8 +19,9 @@ const bad = (field: string): Result<never, TournamentError> =>
 
 export function validateKnockoutConfig(input: unknown): Result<KnockoutConfig, TournamentError> {
   if (typeof input !== 'object' || input === null) return bad('config');
-  const { thirdPlace, pointsPerGame } = input as Record<string, unknown>;
+  const { thirdPlace, rules } = input as Record<string, unknown>;
   if (typeof thirdPlace !== 'boolean') return bad('thirdPlace');
-  if (pointsPerGame !== 11 && pointsPerGame !== 21) return bad('pointsPerGame');
-  return ok({ thirdPlace, pointsPerGame });
+  const valid = validateStageRules(rules);
+  if (!valid.ok) return valid;
+  return ok({ thirdPlace, rules: valid.value });
 }

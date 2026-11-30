@@ -9,8 +9,14 @@
           "config": {
             "groupCount": 3,
             "qualifiersPerGroup": 2,
-            "gamesToWin": 3,
-            "pointsPerGame": 11
+            "rules": {
+              "gamesToWin": 3,
+              "pointsPerGame": 11,
+              "winBy": 2,
+              "servesPerTurn": 2,
+              "deuceServesPerTurn": 1,
+              "swapEndsInDecider": true
+            }
           },
           "advance": {
             "kind": "top-per-group",
@@ -22,7 +28,14 @@
           "formatId": "single-elimination",
           "config": {
             "thirdPlace": false,
-            "pointsPerGame": 11
+            "rules": {
+              "gamesToWin": 3,
+              "pointsPerGame": 11,
+              "winBy": 2,
+              "servesPerTurn": 2,
+              "deuceServesPerTurn": 1,
+              "swapEndsInDecider": true
+            }
           }
         }
       ]

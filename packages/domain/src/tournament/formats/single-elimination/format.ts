@@ -14,6 +14,7 @@ import { validateKnockoutConfig, type KnockoutConfig } from './config.js';
 import { drawBracket } from './draw.js';
 import { loserOf, winnerOf } from './sides.js';
 import { knockoutStandings } from './standings.js';
+import { outcomeError } from '../../stage-rules.js';
 
 export interface KnockoutState {
   stageId: StageId;
@@ -122,6 +123,8 @@ function applyResult(
   if (target.status !== 'ready') {
     return err(domainError('FIXTURE_NOT_READY', { fixtureId, status: target.status }));
   }
+  const invalid = outcomeError(state.config.rules, fixtureId, result.outcome);
+  if (invalid !== null) return err(invalid);
   const base = { ...state, outcomes: { ...state.outcomes, [fixtureId]: result.outcome } };
   return ok({ ...base, fixtures: buildFixtures(base) });
 }
@@ -134,6 +137,10 @@ export const singleElimination: TournamentFormat<KnockoutConfig, KnockoutState> 
   pendingFixtures: (state) => state.fixtures.filter((f) => f.status === 'ready'),
   applyResult,
   standings: (state) =>
-    knockoutStandings(state.fixtures, thirdPlaceId(state.stageId), state.config.pointsPerGame),
+    knockoutStandings(
+      state.fixtures,
+      thirdPlaceId(state.stageId),
+      state.config.rules.pointsPerGame,
+    ),
   isComplete: (state) => state.fixtures.every((f) => f.status === 'done' || f.status === 'bye'),
 };

@@ -1,9 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import type { MatchOutcome } from '../../../scoring/index.js';
+import type { GamesToWin, MatchOutcome, MatchRules } from '../../../scoring/index.js';
 import { seededRandom } from '../../../shared/random.js';
 import type { Fixture, SeededEntry } from '../../format.js';
 import type { EntryId, FixtureId, StageId } from '../../ids.js';
 import { singleElimination, type KnockoutState } from './format.js';
+
+const ittf = (gamesToWin: GamesToWin): MatchRules => ({
+  gamesToWin,
+  pointsPerGame: 11,
+  winBy: 2,
+  servesPerTurn: 2,
+  deuceServesPerTurn: 1,
+  swapEndsInDecider: true,
+});
 
 const stage = 'ko' as StageId;
 const entries = (n: number): SeededEntry[] =>
@@ -23,7 +32,7 @@ function init(n: number, thirdPlace = false, seed = 's'): KnockoutState {
   const res = singleElimination.initialize(
     stage,
     entries(n),
-    { thirdPlace, pointsPerGame: 11 },
+    { thirdPlace, rules: ittf(2) },
     seededRandom(seed),
   );
   if (!res.ok) throw new Error(`init: ${res.error.code}`);
@@ -45,9 +54,9 @@ const byId = (state: KnockoutState, id: string): Fixture => {
 describe('singleElimination: config and entries', () => {
   it('has id single-elimination and validates its config', () => {
     expect(singleElimination.id).toBe('single-elimination');
-    expect(singleElimination.validateConfig({ thirdPlace: true, pointsPerGame: 11 })).toEqual({
+    expect(singleElimination.validateConfig({ thirdPlace: true, rules: ittf(2) })).toEqual({
       ok: true,
-      value: { thirdPlace: true, pointsPerGame: 11 },
+      value: { thirdPlace: true, rules: ittf(2) },
     });
   });
 
@@ -56,7 +65,7 @@ describe('singleElimination: config and entries', () => {
       singleElimination.initialize(
         stage,
         entries(n),
-        { thirdPlace: false, pointsPerGame: 11 },
+        { thirdPlace: false, rules: ittf(2) },
         seededRandom('s'),
       ),
     ).toEqual({ ok: false, error: { code: 'ENTRIES_INVALID', details: { entries: n } } });
@@ -68,7 +77,7 @@ describe('singleElimination: config and entries', () => {
       singleElimination.initialize(
         stage,
         list,
-        { thirdPlace: false, pointsPerGame: 11 },
+        { thirdPlace: false, rules: ittf(2) },
         seededRandom('s'),
       ),
     ).toEqual({ ok: false, error: { code: 'ENTRIES_INVALID', details: { reason: 'duplicate' } } });
@@ -80,7 +89,7 @@ describe('singleElimination: config and entries', () => {
       singleElimination.initialize(
         stage,
         list,
-        { thirdPlace: false, pointsPerGame: 11 },
+        { thirdPlace: false, rules: ittf(2) },
         seededRandom('s'),
       ),
     ).toEqual({
@@ -90,10 +99,49 @@ describe('singleElimination: config and entries', () => {
   });
 
   it('copies the config', () => {
-    const config = { thirdPlace: true, pointsPerGame: 11 } as const;
+    const config = { thirdPlace: true, rules: ittf(2) } as const;
     const res = singleElimination.initialize(stage, entries(4), config, seededRandom('s'));
     expect(res.ok && res.value.config).toEqual(config);
     expect(res.ok && res.value.config).not.toBe(config);
+  });
+});
+
+describe('singleElimination: results are validated against the stage rules', () => {
+  it.each([
+    [
+      'a winner contradicting its games',
+      {
+        kind: 'played',
+        winner: 'B',
+        games: [
+          [11, 5],
+          [11, 7],
+        ],
+      },
+      { game: 1, problem: 'winner-mismatch' },
+    ],
+    [
+      'a best-of-1 result in a best-of-3 stage',
+      { kind: 'played', winner: 'A', games: [[11, 0]] },
+      { game: 1, problem: 'not-decided' },
+    ],
+    [
+      'an impossible score',
+      { kind: 'played', winner: 'A', games: [[99, -4]] },
+      { game: 0, problem: 'score' },
+    ],
+  ] as const)('rejects %s with RESULT_INVALID', (_name, outcome: MatchOutcome, problem) => {
+    const res = singleElimination.applyResult(init(8), { fixtureId: fid('r1-m1'), outcome });
+    expect(res).toEqual({
+      ok: false,
+      error: { code: 'RESULT_INVALID', details: { fixtureId: 'ko-r1-m1', ...problem } },
+    });
+  });
+
+  it('reports FIXTURE_NOT_READY before judging the outcome', () => {
+    const outcome: MatchOutcome = { kind: 'played', winner: 'A', games: [[11, 0]] };
+    const res = singleElimination.applyResult(init(8), { fixtureId: fid('r2-m1'), outcome });
+    expect(res).toMatchObject({ ok: false, error: { code: 'FIXTURE_NOT_READY' } });
   });
 });
 

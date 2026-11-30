@@ -2,6 +2,7 @@
   {
     "name": "5 entries: byes against seeds 1-3, favourites win, joint 3rd without a third-place match",
     "thirdPlace": false,
+    "gamesToWin": 2,
     "entries": [
       {
         "id": "e1"
@@ -109,6 +110,7 @@
   {
     "name": "6 entries, 3 groups x 2 (J4-like): runners-up in the other half, same-group third place",
     "thirdPlace": true,
+    "gamesToWin": 2,
     "entries": [
       {
         "id": "w1",
@@ -235,6 +237,7 @@
   {
     "name": "8 entries: walkover advances, third place decides 3/4, upset final",
     "thirdPlace": true,
+    "gamesToWin": 3,
     "entries": [
       {
         "id": "e1"
@@ -388,6 +391,7 @@
   {
     "name": "12 entries, 6 groups x 2 in a 16-draw: byes against the four best winners, separation",
     "thirdPlace": false,
+    "gamesToWin": 2,
     "entries": [
       {
         "id": "w1",

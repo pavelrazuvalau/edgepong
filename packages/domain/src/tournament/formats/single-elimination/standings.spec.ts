@@ -1,9 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import type { GameScore, MatchOutcome } from '../../../scoring/index.js';
+import type { GameScore, GamesToWin, MatchOutcome, MatchRules } from '../../../scoring/index.js';
 import { seededRandom } from '../../../shared/random.js';
 import type { Fixture, SeededEntry, Standing } from '../../format.js';
 import type { EntryId, StageId } from '../../ids.js';
 import { singleElimination, type KnockoutState } from './format.js';
+
+const ittf = (gamesToWin: GamesToWin): MatchRules => ({
+  gamesToWin,
+  pointsPerGame: 11,
+  winBy: 2,
+  servesPerTurn: 2,
+  deuceServesPerTurn: 1,
+  swapEndsInDecider: true,
+});
 
 const stage = 'ko' as StageId;
 const entries = (n: number): SeededEntry[] =>
@@ -15,8 +24,8 @@ const games: GameScore[] = [
   [11, 7],
 ];
 
-function init(n: number, thirdPlace: boolean, pointsPerGame: 11 | 21 = 11): KnockoutState {
-  const config = { thirdPlace, pointsPerGame };
+function init(n: number, thirdPlace: boolean, rules: MatchRules = ittf(2)): KnockoutState {
+  const config = { thirdPlace, rules };
   const res = singleElimination.initialize(stage, entries(n), config, seededRandom('st'));
   if (!res.ok) throw new Error(`init: ${res.error.code}`);
   return res.value;
@@ -131,26 +140,59 @@ describe('singleElimination.standings', () => {
     ]);
   });
 
+  const bo7 = ittf(4);
+  const legacyBo7: MatchRules = { ...bo7, pointsPerGame: 21, servesPerTurn: 5 };
   it.each([
-    [11, [11, 9], 3, 1],
-    [11, [8, 6], 2, 1],
-    [21, [11, 9], 2, 1],
+    [
+      '11-point',
+      [
+        [11, 5],
+        [9, 11],
+        [11, 7],
+        [11, 9],
+      ],
+      bo7,
+      3,
+      1,
+      42,
+    ],
+    [
+      '11-point',
+      [
+        [11, 5],
+        [9, 11],
+        [11, 7],
+        [8, 6],
+      ],
+      bo7,
+      2,
+      1,
+      39,
+    ],
+    [
+      '21-point',
+      [
+        [21, 5],
+        [19, 21],
+        [21, 7],
+        [11, 9],
+      ],
+      legacyBo7,
+      2,
+      1,
+      72,
+    ],
   ] as const)(
-    'retired at %i points: last game %j counts as won only when complete',
-    (pointsPerGame, last, gamesWon, gamesLost) => {
-      const state = init(2, false, pointsPerGame);
-      const outcome: MatchOutcome = {
-        kind: 'retired',
-        winner: 'A',
-        games: [[11, 5], [9, 11], [11, 7], last],
-      };
+    'retired in %s games %j: the last game counts as won only when complete',
+    (_name, games, rules, gamesWon, gamesLost, pointsWon) => {
+      const state = init(2, false, rules);
+      const outcome: MatchOutcome = { kind: 'retired', winner: 'A', games };
       const fixtureId = singleElimination.pendingFixtures(state)[0]?.id;
       if (fixtureId === undefined) throw new Error('no final');
       const res = singleElimination.applyResult(state, { fixtureId, outcome });
       if (!res.ok) throw new Error(res.error.code);
       const s = singleElimination.standings(res.value);
-      expect(s[0]).toMatchObject({ entryId: 'e1', gamesWon, gamesLost });
-      expect(s[0]?.pointsWon).toBe(31 + last[0]);
+      expect(s[0]).toMatchObject({ entryId: 'e1', gamesWon, gamesLost, pointsWon });
       expect(s[1]).toMatchObject({ entryId: 'e2', gamesWon: gamesLost, gamesLost: gamesWon });
     },
   );

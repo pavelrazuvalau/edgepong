@@ -1,19 +1,29 @@
 import { describe, expect, it } from 'vitest';
+import type { GamesToWin, MatchRules } from '../../scoring/index.js';
 import type { StageId } from '../ids.js';
 import { roundRobinGroups } from '../formats/round-robin-groups/format.js';
 import { singleElimination } from '../formats/single-elimination/format.js';
 import { validatePlan, type Advancement, type StagePlan } from './plan.js';
 
+const ittf = (gamesToWin: GamesToWin): MatchRules => ({
+  gamesToWin,
+  pointsPerGame: 11,
+  winBy: 2,
+  servesPerTurn: 2,
+  deuceServesPerTurn: 1,
+  swapEndsInDecider: true,
+});
+
 const groups = (stageId: string, extra: Partial<StagePlan> = {}): StagePlan => ({
   stageId: stageId as StageId,
   formatId: 'round-robin-groups',
-  config: { groupCount: 2, qualifiersPerGroup: 1, gamesToWin: 2, pointsPerGame: 11 },
+  config: { groupCount: 2, qualifiersPerGroup: 1, rules: ittf(2) },
   ...extra,
 });
 const knockout = (stageId: string, extra: Partial<StagePlan> = {}): StagePlan => ({
   stageId: stageId as StageId,
   formatId: 'single-elimination',
-  config: { thirdPlace: false, pointsPerGame: 11 },
+  config: { thirdPlace: false, rules: ittf(2) },
   ...extra,
 });
 const top = (count: number): Advancement => ({ kind: 'top-per-group', count });
@@ -34,13 +44,13 @@ describe('validatePlan', () => {
         {
           stageId: 'grp',
           format: roundRobinGroups,
-          config: { groupCount: 2, qualifiersPerGroup: 1, gamesToWin: 2, pointsPerGame: 11 },
+          config: { groupCount: 2, qualifiersPerGroup: 1, rules: ittf(2) },
           advance: { kind: 'top-per-group', count: 1 },
         },
         {
           stageId: 'ko',
           format: singleElimination,
-          config: { thirdPlace: false, pointsPerGame: 11 },
+          config: { thirdPlace: false, rules: ittf(2) },
         },
       ],
     });

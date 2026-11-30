@@ -1,9 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import type { MatchOutcome } from '../../scoring/index.js';
+import type { GamesToWin, MatchOutcome, MatchRules } from '../../scoring/index.js';
 import type { FixtureResult, SeededEntry } from '../format.js';
 import type { EntryId, FixtureId, StageId } from '../ids.js';
 import type { TournamentPlan } from './plan.js';
 import { projectLeniently, projectTournament, type TournamentProjection } from './project.js';
+
+const ittf = (gamesToWin: GamesToWin): MatchRules => ({
+  gamesToWin,
+  pointsPerGame: 11,
+  winBy: 2,
+  servesPerTurn: 2,
+  deuceServesPerTurn: 1,
+  swapEndsInDecider: true,
+});
 
 const winA: MatchOutcome = { kind: 'played', winner: 'A', games: [[11, 5]] };
 const winB: MatchOutcome = { kind: 'played', winner: 'B', games: [[5, 11]] };
@@ -22,13 +31,13 @@ const plan: TournamentPlan = {
     {
       stageId: 'grp' as StageId,
       formatId: 'round-robin-groups',
-      config: { groupCount: 2, qualifiersPerGroup: 2, gamesToWin: 1, pointsPerGame: 11 },
+      config: { groupCount: 2, qualifiersPerGroup: 2, rules: ittf(1) },
       advance: { kind: 'top-per-group', count: 2 },
     },
     {
       stageId: 'ko' as StageId,
       formatId: 'single-elimination',
-      config: { thirdPlace: false, pointsPerGame: 11 },
+      config: { thirdPlace: false, rules: ittf(1) },
     },
   ],
 };

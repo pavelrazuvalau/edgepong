@@ -284,8 +284,12 @@ fixtures become `ready` when the groups feeding both of their sides are complete
 redraws the bracket. Final standings are the last stage's, then the non-advancing entries of earlier
 stages; groups keep their stage order. A group tie that only a lot can break is drawn per tie: the seed is
 derived from the group's `lotSeed` and the tied entry ids, so one tie's outcome does not depend on another.
-The round-robin and single-elimination configs both carry `pointsPerGame`, used to tell a complete last game
-from an unfinished one in retirement outcomes.
+Every stage config carries the stage's `rules: MatchRules` (checked with scoring's `validateRules`; a bad
+field is `CONFIG_INVALID { field: 'rules.<field>' }`), so the plan answers "which rules does this match use"
+for the scorer (TR-8) and for after-the-fact results (MT-2). `applyResult` checks every outcome with
+scoring's `validateOutcome(rules, outcome)` and rejects an invalid one with `RESULT_INVALID { fixtureId,
+game, problem }` (a winner contradicting its games, a best-of-1 score in a best-of-5 stage, negative points);
+`rules.gamesToWin` and `rules.pointsPerGame` also give the tie-break credits of walkovers and retirements.
 
 A result correction in an earlier stage is checked with `simulateCorrection(input)`: it takes one object
 (plan, entries, seed, results, the corrected `FixtureResult` and the set of `started` fixtures) and returns

@@ -1,9 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { seededRandom, shuffle } from '../../../shared/random.js';
-import type { MatchOutcome } from '../../../scoring/index.js';
+import type { GamesToWin, MatchOutcome, MatchRules } from '../../../scoring/index.js';
 import type { SeededEntry } from '../../format.js';
 import type { EntryId, FixtureId, StageId } from '../../ids.js';
 import { roundRobinGroups, type RoundRobinState } from './format.js';
+
+const ittf = (gamesToWin: GamesToWin): MatchRules => ({
+  gamesToWin,
+  pointsPerGame: 11,
+  winBy: 2,
+  servesPerTurn: 2,
+  deuceServesPerTurn: 1,
+  swapEndsInDecider: true,
+});
+const legacy = (gamesToWin: GamesToWin): MatchRules => ({
+  ...ittf(gamesToWin),
+  pointsPerGame: 21,
+  servesPerTurn: 5,
+});
 
 const stage = 'st1' as StageId;
 const entries = (n: number): SeededEntry[] =>
@@ -18,7 +32,7 @@ function init(n: number, config: unknown, seed = 's'): RoundRobinState {
   return res.value;
 }
 
-const base = { qualifiersPerGroup: 2, gamesToWin: 2, pointsPerGame: 11 };
+const base = { qualifiersPerGroup: 2, rules: ittf(2) };
 
 describe('roundRobinGroups.validateConfig', () => {
   it('has id round-robin-groups', () => {
@@ -32,11 +46,17 @@ describe('roundRobinGroups.validateConfig', () => {
     });
   });
 
-  it('accepts 21-point games', () => {
-    expect(roundRobinGroups.validateConfig({ ...base, pointsPerGame: 21, groupCount: 1 })).toEqual({
-      ok: true,
-      value: { ...base, pointsPerGame: 21, groupCount: 1 },
-    });
+  it('accepts 21-point rules and keeps a fresh copy of the validated rules', () => {
+    const config = { ...base, rules: { ...legacy(3), extra: 1 }, groupCount: 1 };
+    const res = roundRobinGroups.validateConfig(config);
+    expect(res).toEqual({ ok: true, value: { ...base, rules: legacy(3), groupCount: 1 } });
+    expect(res.ok && res.value.rules).not.toBe(config.rules);
+  });
+
+  it('ignores the old loose gamesToWin / pointsPerGame fields', () => {
+    expect(
+      roundRobinGroups.validateConfig({ ...base, gamesToWin: 4, pointsPerGame: 21, groupCount: 1 }),
+    ).toEqual({ ok: true, value: { ...base, groupCount: 1 } });
   });
 
   it('accepts groupSize', () => {
@@ -55,29 +75,36 @@ describe('roundRobinGroups.validateConfig', () => {
     ['fractional count', { ...base, groupCount: 1.5 }, 'groupCount'],
     [
       'qualifiers 0',
-      { qualifiersPerGroup: 0, gamesToWin: 2, pointsPerGame: 11, groupCount: 2 },
+      { qualifiersPerGroup: 0, rules: ittf(2), groupCount: 2 },
       'qualifiersPerGroup',
     ],
     [
       'qualifiers fractional',
-      { qualifiersPerGroup: 1.5, gamesToWin: 2, pointsPerGame: 11, groupCount: 2 },
+      { qualifiersPerGroup: 1.5, rules: ittf(2), groupCount: 2 },
       'qualifiersPerGroup',
     ],
+    ['missing rules', { qualifiersPerGroup: 1, groupCount: 2 }, 'rules'],
+    ['rules not an object', { qualifiersPerGroup: 1, groupCount: 2, rules: 3 }, 'rules'],
+    ['rules an array', { qualifiersPerGroup: 1, groupCount: 2, rules: [] }, 'rules'],
     [
       'bad gamesToWin',
-      { qualifiersPerGroup: 1, gamesToWin: 5, pointsPerGame: 11, groupCount: 2 },
-      'gamesToWin',
+      { ...base, groupCount: 2, rules: ittf(5 as GamesToWin) },
+      'rules.gamesToWin',
     ],
     [
-      'missing gamesToWin',
-      { qualifiersPerGroup: 1, groupCount: 2, pointsPerGame: 11 },
-      'gamesToWin',
+      'bad pointsPerGame',
+      { ...base, groupCount: 2, rules: { ...ittf(2), pointsPerGame: 15 } },
+      'rules.pointsPerGame',
     ],
-    ['bad pointsPerGame', { ...base, groupCount: 2, pointsPerGame: 15 }, 'pointsPerGame'],
     [
-      'missing pointsPerGame',
-      { qualifiersPerGroup: 1, gamesToWin: 2, groupCount: 2 },
-      'pointsPerGame',
+      'serves not matching the points',
+      { ...base, groupCount: 2, rules: { ...ittf(2), servesPerTurn: 5 } },
+      'rules.servesPerTurn',
+    ],
+    [
+      'old loose fields only',
+      { qualifiersPerGroup: 1, gamesToWin: 2, pointsPerGame: 11, groupCount: 2 },
+      'rules',
     ],
     ['not an object', 42, 'config'],
     ['null', null, 'config'],
@@ -97,7 +124,7 @@ describe('roundRobinGroups.initialize', () => {
   };
 
   it('rejects qualifiersPerGroup not below the smallest group with CONFIG_INVALID', () => {
-    const res = run(8, { qualifiersPerGroup: 4, gamesToWin: 2, pointsPerGame: 11, groupCount: 2 });
+    const res = run(8, { qualifiersPerGroup: 4, rules: ittf(2), groupCount: 2 });
     expect(res).toEqual({
       ok: false,
       error: { code: 'CONFIG_INVALID', details: { field: 'qualifiersPerGroup', smallestGroup: 4 } },
@@ -106,11 +133,9 @@ describe('roundRobinGroups.initialize', () => {
 
   it('measures the smallest group, not the largest', () => {
     // 9 entries / 2 groups: sizes 5 and 4; q = 4 is not below 4.
-    const res = run(9, { qualifiersPerGroup: 4, gamesToWin: 2, pointsPerGame: 11, groupCount: 2 });
+    const res = run(9, { qualifiersPerGroup: 4, rules: ittf(2), groupCount: 2 });
     expect(res.ok).toBe(false);
-    expect(
-      run(9, { qualifiersPerGroup: 3, gamesToWin: 2, pointsPerGame: 11, groupCount: 2 }).ok,
-    ).toBe(true);
+    expect(run(9, { qualifiersPerGroup: 3, rules: ittf(2), groupCount: 2 }).ok).toBe(true);
   });
 
   it('rejects fewer than 2 entries per group with ENTRIES_INVALID', () => {
@@ -120,7 +145,7 @@ describe('roundRobinGroups.initialize', () => {
 
   it('rejects too few entries per group via the groupSize path with ENTRIES_INVALID', () => {
     // 5 entries, groupSize 2 -> ceil(5 / 2) = 3 groups, which need at least 6 entries.
-    const res = run(5, { qualifiersPerGroup: 1, gamesToWin: 2, pointsPerGame: 11, groupSize: 2 });
+    const res = run(5, { qualifiersPerGroup: 1, rules: ittf(2), groupSize: 2 });
     expect(res).toEqual({
       ok: false,
       error: { code: 'ENTRIES_INVALID', details: { entries: 5, groupCount: 3 } },
@@ -139,8 +164,7 @@ describe('roundRobinGroups.initialize', () => {
   it('derives groupCount = ceil(n / groupSize)', () => {
     const state = init(13, {
       qualifiersPerGroup: 1,
-      gamesToWin: 2,
-      pointsPerGame: 11,
+      rules: ittf(2),
       groupSize: 4,
     });
     expect(state.groups).toHaveLength(4);
@@ -164,8 +188,7 @@ describe('roundRobinGroups.initialize', () => {
   it('creates ready fixtures with ids <stage>-g<g>-r<r>-m<m> and group ids', () => {
     const state = init(4, {
       qualifiersPerGroup: 1,
-      gamesToWin: 2,
-      pointsPerGame: 11,
+      rules: ittf(2),
       groupCount: 1,
     });
     const fixtures = roundRobinGroups.fixtures(state);
@@ -197,8 +220,7 @@ describe('roundRobinGroups.initialize', () => {
   it('skips bye pairings for odd groups', () => {
     const state = init(6, {
       qualifiersPerGroup: 1,
-      gamesToWin: 2,
-      pointsPerGame: 11,
+      rules: ittf(2),
       groupCount: 2,
     });
     expect(roundRobinGroups.fixtures(state)).toHaveLength(6);
@@ -216,7 +238,7 @@ describe('roundRobinGroups.initialize', () => {
 });
 
 describe('roundRobinGroups.applyResult', () => {
-  const cfg = { qualifiersPerGroup: 1, gamesToWin: 2, pointsPerGame: 11, groupCount: 1 };
+  const cfg = { qualifiersPerGroup: 1, rules: ittf(2), groupCount: 1 };
   const fid = (s: string): FixtureId => s as FixtureId;
 
   it('stores the outcome and marks the fixture done without mutating the input', () => {
@@ -276,6 +298,72 @@ describe('roundRobinGroups.applyResult', () => {
     });
   });
 
+  it.each([
+    [
+      'a winner contradicting its games (0:3 for A)',
+      {
+        kind: 'played',
+        winner: 'A',
+        games: [
+          [3, 11],
+          [3, 11],
+          [3, 11],
+        ],
+      },
+      { game: 2, problem: 'winner-mismatch' },
+    ],
+    [
+      'a best-of-1 result in a best-of-5 stage',
+      { kind: 'played', winner: 'A', games: [[11, 0]] },
+      { game: 1, problem: 'not-decided' },
+    ],
+    [
+      'a negative score',
+      { kind: 'played', winner: 'A', games: [[99, -4]] },
+      { game: 0, problem: 'score' },
+    ],
+    [
+      'a retirement after the match was decided',
+      {
+        kind: 'retired',
+        winner: 'A',
+        games: [
+          [11, 0],
+          [11, 0],
+          [11, 0],
+        ],
+      },
+      { game: 2, problem: 'after-decided' },
+    ],
+  ] as const)(
+    'rejects %s with RESULT_INVALID and stores nothing',
+    (_name, outcome: MatchOutcome, problem) => {
+      const state = init(3, { ...cfg, rules: ittf(3) });
+      const res = roundRobinGroups.applyResult(state, { fixtureId: fid('st1-g1-r1-m1'), outcome });
+      expect(res).toEqual({
+        ok: false,
+        error: { code: 'RESULT_INVALID', details: { fixtureId: 'st1-g1-r1-m1', ...problem } },
+      });
+    },
+  );
+
+  it('accepts a result valid under the stage rules', () => {
+    const outcome: MatchOutcome = {
+      kind: 'played',
+      winner: 'B',
+      games: [
+        [5, 11],
+        [11, 9],
+        [9, 11],
+      ],
+    };
+    const res = roundRobinGroups.applyResult(init(3, cfg), {
+      fixtureId: fid('st1-g1-r1-m1'),
+      outcome,
+    });
+    expect(res.ok).toBe(true);
+  });
+
   it('is complete only when every fixture is done', () => {
     let state = init(3, cfg);
     expect(roundRobinGroups.isComplete(state)).toBe(false);
@@ -324,8 +412,7 @@ describe('roundRobinGroups.standings', () => {
   it('before any result: every group ranked by lot, rank 1..n, groupId set, zero stats', () => {
     const state = init(4, {
       qualifiersPerGroup: 1,
-      gamesToWin: 2,
-      pointsPerGame: 11,
+      rules: ittf(2),
       groupCount: 2,
     });
     const s = roundRobinGroups.standings(state);
@@ -345,7 +432,7 @@ describe('roundRobinGroups.standings', () => {
   });
 
   it('ranks each group from its own results', () => {
-    let state = init(6, { qualifiersPerGroup: 1, gamesToWin: 2, pointsPerGame: 11, groupCount: 2 });
+    let state = init(6, { qualifiersPerGroup: 1, rules: ittf(2), groupCount: 2 });
     // g1 = e1, e4, e5; g2 = e2, e3, e6
     state = apply(state, 'e5', 'e1', 'a');
     state = apply(state, 'e3', 'e6', 'b');
@@ -369,7 +456,7 @@ describe('roundRobinGroups.standings', () => {
   });
 
   it("draws each group's lots from its lotSeed and the sorted tied ids", () => {
-    let state = init(3, { qualifiersPerGroup: 1, gamesToWin: 2, pointsPerGame: 11, groupCount: 1 });
+    let state = init(3, { qualifiersPerGroup: 1, rules: ittf(2), groupCount: 1 });
     state = apply(state, 'e1', 'e2', 'a');
     state = apply(state, 'e2', 'e3', 'a');
     state = apply(state, 'e3', 'e1', 'a');
@@ -385,8 +472,7 @@ describe('roundRobinGroups.standings', () => {
   it('credits a walkover with the configured gamesToWin', () => {
     const state = init(3, {
       qualifiersPerGroup: 1,
-      gamesToWin: 3,
-      pointsPerGame: 11,
+      rules: ittf(3),
       groupCount: 1,
     });
     const res = roundRobinGroups.applyResult(state, {

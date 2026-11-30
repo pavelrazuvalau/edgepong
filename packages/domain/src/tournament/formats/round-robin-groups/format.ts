@@ -16,6 +16,7 @@ import { validateRoundRobinConfig, type RoundRobinConfig } from './config.js';
 import { snakeGroups } from './snake.js';
 import { rankGroup, type GroupMatch } from './standings.js';
 import { tallyOutcome } from './tally.js';
+import { outcomeError } from '../../stage-rules.js';
 
 export interface RoundRobinGroup {
   id: string;
@@ -89,6 +90,8 @@ function applyResult(
   if (fixture.outcome !== undefined) {
     return err(domainError('DUPLICATE_RESULT', { fixtureId: result.fixtureId }));
   }
+  const invalid = outcomeError(state.config.rules, fixture.id, result.outcome);
+  if (invalid !== null) return err(invalid);
   const fixtures = state.fixtures.map((f): Fixture =>
     f.id === fixture.id ? { ...f, status: 'done', outcome: result.outcome } : f,
   );
@@ -98,7 +101,7 @@ function applyResult(
 function groupMatches(state: RoundRobinState, groupId: string): GroupMatch[] {
   return state.fixtures.flatMap((f) =>
     f.groupId === groupId && f.outcome !== undefined && f.a !== null && f.b !== null
-      ? [{ a: f.a, b: f.b, t: tallyOutcome(f.outcome, state.config) }]
+      ? [{ a: f.a, b: f.b, t: tallyOutcome(f.outcome, state.config.rules) }]
       : [],
   );
 }

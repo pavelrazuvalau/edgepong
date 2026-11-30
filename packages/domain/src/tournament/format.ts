@@ -54,6 +54,7 @@ export type TournamentErrorCode =
   | 'UNKNOWN_FIXTURE'
   | 'FIXTURE_NOT_READY'
   | 'DUPLICATE_RESULT'
+  | 'RESULT_INVALID'
   | 'ENTRIES_INVALID'
   | 'PLAN_INVALID'
   | 'UNKNOWN_STRATEGY';
@@ -80,6 +81,7 @@ export interface TournamentFormat<Config, State> {
   fixtures(state: State): readonly Fixture[];
   /** Both sides known, no result yet. */
   pendingFixtures(state: State): readonly Fixture[];
+  /** Rejects an outcome that is invalid under the stage's `rules` with `RESULT_INVALID`. */
   applyResult(state: State, result: FixtureResult): Result<State, TournamentError>;
   standings(state: State): readonly Standing[];
   isComplete(state: State): boolean;

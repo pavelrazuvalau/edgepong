@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { MatchOutcome } from '../../scoring/index.js';
+import type { GamesToWin, MatchOutcome, MatchRules } from '../../scoring/index.js';
 import { deriveRandom } from '../../shared/random.js';
 import type { Fixture, FixtureResult, SeededEntry } from '../format.js';
 import type { EntryId, FixtureId, StageId } from '../ids.js';
@@ -7,6 +7,15 @@ import { roundRobinGroups } from '../formats/round-robin-groups/format.js';
 import type { RoundRobinConfig } from '../formats/round-robin-groups/config.js';
 import type { StagePlan, TournamentPlan } from './plan.js';
 import { projectTournament, type TournamentProjection } from './project.js';
+
+const ittf = (gamesToWin: GamesToWin): MatchRules => ({
+  gamesToWin,
+  pointsPerGame: 11,
+  winBy: 2,
+  servesPerTurn: 2,
+  deuceServesPerTurn: 1,
+  swapEndsInDecider: true,
+});
 
 const winA: MatchOutcome = { kind: 'played', winner: 'A', games: [[11, 5]] };
 const entries = (n: number): SeededEntry[] =>
@@ -19,13 +28,13 @@ const result = (fixtureId: string, outcome: MatchOutcome = winA): FixtureResult 
 const groups = (stageId: string, config: Partial<RoundRobinConfig>, count?: number): StagePlan => ({
   stageId: stageId as StageId,
   formatId: 'round-robin-groups',
-  config: { qualifiersPerGroup: 1, gamesToWin: 1, pointsPerGame: 11, ...config },
+  config: { qualifiersPerGroup: 1, rules: ittf(1), ...config },
   ...(count === undefined ? {} : { advance: { kind: 'top-per-group', count } }),
 });
 const knockout = (stageId: string): StagePlan => ({
   stageId: stageId as StageId,
   formatId: 'single-elimination',
-  config: { thirdPlace: false, pointsPerGame: 11 },
+  config: { thirdPlace: false, rules: ittf(1) },
 });
 
 /** 8 entries, 2 groups of 4 (g1 e1 e4 e5 e8, g2 e2 e3 e6 e7), top 2 → 4-draw without byes. */
@@ -100,6 +109,17 @@ describe('projectTournament: validation and routing', () => {
     expect(projectTournament(plan8, entries(8), 's', [r, r])).toEqual({
       ok: false,
       error: { code: 'DUPLICATE_RESULT', details: { fixtureId: 'grp-g1-r1-m1' } },
+    });
+  });
+
+  it("passes a format's RESULT_INVALID through", () => {
+    const bad: MatchOutcome = { kind: 'played', winner: 'A', games: [[5, 11]] };
+    expect(projectTournament(plan8, entries(8), 's', [result('grp-g1-r1-m1', bad)])).toEqual({
+      ok: false,
+      error: {
+        code: 'RESULT_INVALID',
+        details: { fixtureId: 'grp-g1-r1-m1', game: 0, problem: 'winner-mismatch' },
+      },
     });
   });
 
@@ -242,8 +262,7 @@ describe('projectTournament: standings and completion', () => {
     const cfg = roundRobinGroups.validateConfig({
       groupCount: 2,
       qualifiersPerGroup: 2,
-      gamesToWin: 1,
-      pointsPerGame: 11,
+      rules: ittf(1),
     });
     if (!cfg.ok) throw new Error('config');
     const init = roundRobinGroups.initialize(
