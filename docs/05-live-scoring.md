@@ -21,7 +21,7 @@ The same function runs on the scorer (instant feedback, offline) and on the serv
 | `match.started` | `firstServer: 'A' \| 'B'`, `sides: { left: Side }` | `left` = the side at the left end |
 | `point.won` | `side: 'A' \| 'B'`, `reason?: PointReason` | end of game/match is computed, not sent; `reason` defaults to `rally` |
 | `let.called` | `reason?: 'net-serve' \| 'disturbance' \| 'other'` | rally replayed: no score or serve change; matters only for the expedite server (§1.1) |
-| `timeout.taken` | `side: 'A' \| 'B' \| 'both'` | 1 per player per match (ITTF); a second one is rejected (`TIMEOUT_ALREADY_TAKEN`); `both` needs both unused |
+| `timeout.taken` | `side: 'A' \| 'B' \| 'both'` | 1 per player per match (ITTF); a second one is rejected (`TIMEOUT_ALREADY_TAKEN`); `both` needs both unused; only between rallies after the start of a game, so not at 0:0 (right after `match.started` or between games): `TIMEOUT_NOT_ALLOWED` |
 | `card.issued` | `side`, `card: 'yellow' \| 'yellow-red' \| 'red'`, `note?` | see §1.1 for penalty points |
 | `expedite.started` | — | expedite system from now to the end of the match (§1.1) |
 | `server.corrected` | `server: 'A' \| 'B'` | fixes a wrong serving order; score stays as played (ITTF) |
@@ -52,7 +52,7 @@ guarantee of correctness.
   suspension: the state keeps `suspendedBy` and every event except `match.abandoned` and `event.undone` is
   rejected with `MATCH_SUSPENDED`; the referee either ends the match with
   `match.abandoned {reason: 'disqualified', winner}` or resumes play by undoing the red card.
-- **Timeouts.** One per player per match; the scorer shows a 1-minute countdown; no score change.
+- **Timeouts.** One per player per match, only between rallies after the start of a game (not at 0:0); the scorer shows a 1-minute countdown; no score change.
 - **Expedite.** Started by the scorer (the scorer suggests it when a game is unfinished after 10
   minutes); not introduced once 18 points in total have been scored in the game (Law 2.15.2; 38 for
   21-point games), else `EXPEDITE_NOT_ALLOWED`; starting it twice is rejected too. The next server is
