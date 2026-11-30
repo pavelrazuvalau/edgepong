@@ -30,6 +30,7 @@ import cards from './__vectors__/cards.json' with { type: 'json' };
 import abandon from './__vectors__/abandon.json' with { type: 'json' };
 import correction from './__vectors__/correction.json' with { type: 'json' };
 import rejectionsBasic from './__vectors__/rejections-basic.json' with { type: 'json' };
+import ittfHmo from './__vectors__/ittf-hmo.json' with { type: 'json' };
 
 /** Every key of the public `MatchState`; a FoldState-only key leaking out fails the comparison. */
 const MATCH_STATE_KEYS: readonly (keyof MatchState)[] = [
@@ -56,6 +57,8 @@ type VectorEvent = ScoreEvent | { readonly points: string };
 
 interface Vector {
   readonly name: string;
+  /** Quoted official text the expectation is derived from (ignored by the runner). */
+  readonly source?: string;
   readonly preset: string;
   readonly gamesToWin: GamesToWin;
   readonly events: readonly VectorEvent[];
@@ -78,6 +81,7 @@ const files: Readonly<Record<string, readonly Vector[]>> = {
   cards: cards as unknown as readonly Vector[],
   abandon: abandon as unknown as readonly Vector[],
   correction: correction as unknown as readonly Vector[],
+  'ittf-hmo': ittfHmo as unknown as readonly Vector[],
 };
 
 const isSide = (c: string): c is Side => c === 'A' || c === 'B';

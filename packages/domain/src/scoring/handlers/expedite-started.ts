@@ -15,7 +15,7 @@ type ExpediteStarted = Extract<ScoreEvent, { type: 'expedite.started' }>;
 
 /**
  * Who serves the next point: the interrupted rally's server after a let, the game's first server
- * at 0:0, else the receiver of the rally actually played last (HMO 15.1.2): a later
+ * at 0:0, else the receiver of the rally actually played last (HMO 15.2.1): a later
  * `server.corrected` does not rewrite who served it.
  */
 function nextServer(s: FoldState, rules: MatchRules, firstServer: Side): Side {

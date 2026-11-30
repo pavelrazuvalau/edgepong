@@ -70,7 +70,7 @@ export function awardPoint(s: FoldState, side: Side, rules: MatchRules): FoldSta
     return withScoreFlags({ ...s, current, lastWasLet: false, lastRallyServer: s.server }, rules);
   const games = [...s.games, current];
   const gamesWon = { ...s.gamesWon, [side]: s.gamesWon[side] + 1 };
-  // Expedite alternates from the first point of every later game (HMO 15.1.3).
+  // Expedite alternates from the first point of every later game (HMO 15.1.3, 18th ed. 2026).
   const expediteAnchor =
     s.expediteAnchor !== null && s.firstServer !== null
       ? { fromPoint: 0, server: gameFirstServer(s.firstServer, games.length) }

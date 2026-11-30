@@ -20,7 +20,7 @@ export const gameFirstServer = (firstServer: Side, gameIndex: number): Side =>
   gameIndex % 2 === 0 ? firstServer : other(firstServer);
 
 /**
- * The server derived from the score and the match's serving sequence (Law 2.13, HMO 17.3.3):
+ * The server derived from the score and the match's serving sequence (Law 2.13, HMO 17.3.2):
  * changes every `servesPerTurn` points, every point from deuce or under expedite.
  */
 export function deriveServer(input: ServeInput): Side {
