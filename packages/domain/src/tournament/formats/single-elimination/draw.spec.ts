@@ -172,9 +172,64 @@ describe('drawBracket: separation (TR-6, Reg 3.6.3.3)', () => {
     }
   });
 
-  it('falls back to any free place when no separated place is left', () => {
+  it('a repeat key leaves its tier: 2nd in the other half, 3rd in a quarter the key does not hold', () => {
+    for (const seed of SEEDS) {
+      // e3 and e4 both belong to tier {4,5}; sharing e1's key, separation places them.
+      const draw = drawBracket(entries(8, ['k', 'm', 'k', 'k']), seededRandom(seed));
+      const [p1, p3, p4] = ['e1', 'e3', 'e4'].map((e) => pos(draw, e)) as [number, number, number];
+      expect(zone(p3, 8, 2)).toBe(1);
+      expect([zone(p1, 8, 4), zone(p3, 8, 4)]).not.toContain(zone(p4, 8, 4));
+    }
+  });
+
+  it('fills every place when a key cannot be avoided', () => {
     // Four entries of one key in a 4-draw: the 3rd and 4th cannot avoid the key.
     const draw = drawBracket(entries(4, ['k', 'k', 'k', 'k']), seededRandom('f'));
     expect([...draw].sort()).toEqual(['e1', 'e2', 'e3', 'e4']);
+  });
+
+  /** Every key split as evenly as possible between the halves (Reg 3.6.3.3). */
+  const halvesBalanced = (draw: readonly (EntryId | null)[], list: readonly SeededEntry[]) => {
+    const size = draw.length;
+    const count = new Map<string, [number, number]>();
+    for (const e of list) {
+      if (e.separationKey === undefined) continue;
+      const [x, y] = count.get(e.separationKey) ?? [0, 0];
+      const top = zone(pos(draw, e.entryId), size, 2) === 0;
+      count.set(e.separationKey, top ? [x + 1, y] : [x, y + 1]);
+    }
+    return [...count.values()].every(([x, y]) => Math.abs(x - y) <= 1);
+  };
+
+  it('looks ahead so a later 2nd entry of a key still finds the other half (reproducer b1)', () => {
+    const list = entries(8, ['K', 'X', 'K', 'K', 'Y', 'L', 'Z', 'L']);
+    const draw = drawBracket(list, seededRandom('b1'));
+    expect(zone(pos(draw, 'e6'), 8, 2)).not.toBe(zone(pos(draw, 'e8'), 8, 2));
+    expect(halvesBalanced(draw, list)).toBe(true);
+  });
+
+  it.each([
+    ['K,X,K,K,Y,L,Z,L in 8', ['K', 'X', 'K', 'K', 'Y', 'L', 'Z', 'L']],
+    ['A,B,A,B,C,D,C,E,…,D in 16', 'A,B,A,B,C,D,C,E,F,G,H,I,J,K,L,D'.split(',')],
+    ['K,M,K,N,… with byes in 16', 'K,M,K,N,K,M,a,b,c,d,e,f'.split(',')],
+  ])('keeps every key balanced between halves over 250 seeds: %s', (_, keys) => {
+    const list = entries(keys.length, keys);
+    for (let i = 0; i < 250; i += 1) {
+      const draw = drawBracket(list, seededRandom(`h${i}`));
+      expect(halvesBalanced(draw, list), `seed h${i}`).toBe(true);
+    }
+  });
+});
+
+describe('drawBracket: bye spread (Reg 3.6.1.2)', () => {
+  it('a separated bye holder goes to the quarter with the fewest byes', () => {
+    const keys = ['k', 'm', 'k', 'n', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+    for (let i = 0; i < 200; i += 1) {
+      const draw = drawBracket(entries(12, keys), seededRandom(`a${i}`));
+      const perQuarter = [0, 1, 2, 3].map(
+        (q) => draw.filter((c, j) => c === null && zone(j + 1, 16, 4) === q).length,
+      );
+      expect(perQuarter, `seed a${i}`).toEqual([1, 1, 1, 1]);
+    }
   });
 });

@@ -210,7 +210,9 @@
           "won": 2,
           "lost": 1,
           "pointsWon": 11,
-          "pointsLost": 2
+          "pointsLost": 2,
+          "gamesWon": 1,
+          "gamesLost": 0
         },
         {
           "entryId": "w3",

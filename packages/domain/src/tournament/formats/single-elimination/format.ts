@@ -133,6 +133,7 @@ export const singleElimination: TournamentFormat<KnockoutConfig, KnockoutState> 
   fixtures: (state) => state.fixtures,
   pendingFixtures: (state) => state.fixtures.filter((f) => f.status === 'ready'),
   applyResult,
-  standings: (state) => knockoutStandings(state.fixtures, thirdPlaceId(state.stageId)),
+  standings: (state) =>
+    knockoutStandings(state.fixtures, thirdPlaceId(state.stageId), state.config.pointsPerGame),
   isComplete: (state) => state.fixtures.every((f) => f.status === 'done' || f.status === 'bye'),
 };

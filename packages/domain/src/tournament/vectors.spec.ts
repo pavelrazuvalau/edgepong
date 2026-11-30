@@ -11,7 +11,8 @@
  * is projected twice and both runs must be identical (determinism, incl. lots).
  *
  * `__vectors__/knockout.json` is an array of
- * `{ name, thirdPlace, entries: [{ id, key? }], seed, results, expect }`: one single-elimination
+ * `{ name, thirdPlace, pointsPerGame?, entries: [{ id, key? }], seed, results, expect }` (`pointsPerGame`
+ * defaults to 11): one single-elimination
  * stage of `entries` seeded in list order (`key` = `separationKey`), drawn with
  * `seededRandom(seed)`. Each result `{ winner, outcome }` gives the outcome seen from the winner
  * (side A = winner) and is applied to the pending fixture holding `winner`, mirrored when the
@@ -102,6 +103,7 @@ for (const [file, vectors] of Object.entries(files)) {
 interface KnockoutVector {
   readonly name: string;
   readonly thirdPlace: boolean;
+  readonly pointsPerGame?: PointsPerGame;
   readonly entries: readonly { readonly id: string; readonly key?: string }[];
   readonly seed: string;
   readonly results: readonly { readonly winner: string; readonly outcome: MatchOutcome }[];
@@ -122,7 +124,7 @@ function projectKnockout(v: KnockoutVector): KnockoutState {
   const init = singleElimination.initialize(
     'ko' as StageId,
     entries,
-    { thirdPlace: v.thirdPlace },
+    { thirdPlace: v.thirdPlace, pointsPerGame: v.pointsPerGame ?? 11 },
     seededRandom(v.seed),
   );
   if (!init.ok) throw new Error(`init: ${init.error.code}`);
@@ -140,8 +142,11 @@ function projectKnockout(v: KnockoutVector): KnockoutState {
   return state;
 }
 
-const half = (state: KnockoutState, id: string): number =>
-  state.draw.indexOf(id as EntryId) < state.draw.length / 2 ? 0 : 1;
+function half(state: KnockoutState, id: string): number {
+  const index = state.draw.indexOf(id as EntryId);
+  expect(index, `entry ${id} in the draw`).toBeGreaterThanOrEqual(0);
+  return index < state.draw.length / 2 ? 0 : 1;
+}
 
 describe('knockout', () => {
   for (const v of knockout as unknown as readonly KnockoutVector[]) {

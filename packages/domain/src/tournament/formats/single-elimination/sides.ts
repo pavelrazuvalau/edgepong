@@ -1,3 +1,8 @@
+/**
+ * Winner / loser of a knockout fixture, used by progression (format.ts) and standings
+ * (standings.ts). Kept apart from both: in format.ts it would force standings.ts to import
+ * format.ts, which already imports standings.ts (a cycle).
+ */
 import type { Fixture } from '../../format.js';
 import type { EntryId } from '../../ids.js';
 

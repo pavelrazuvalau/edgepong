@@ -20,7 +20,12 @@ const walkoverB: MatchOutcome = { kind: 'walkover', winner: 'B' };
 const fid = (s: string): FixtureId => `ko-${s}` as FixtureId;
 
 function init(n: number, thirdPlace = false, seed = 's'): KnockoutState {
-  const res = singleElimination.initialize(stage, entries(n), { thirdPlace }, seededRandom(seed));
+  const res = singleElimination.initialize(
+    stage,
+    entries(n),
+    { thirdPlace, pointsPerGame: 11 },
+    seededRandom(seed),
+  );
   if (!res.ok) throw new Error(`init: ${res.error.code}`);
   return res.value;
 }
@@ -40,29 +45,44 @@ const byId = (state: KnockoutState, id: string): Fixture => {
 describe('singleElimination: config and entries', () => {
   it('has id single-elimination and validates its config', () => {
     expect(singleElimination.id).toBe('single-elimination');
-    expect(singleElimination.validateConfig({ thirdPlace: true })).toEqual({
+    expect(singleElimination.validateConfig({ thirdPlace: true, pointsPerGame: 11 })).toEqual({
       ok: true,
-      value: { thirdPlace: true },
+      value: { thirdPlace: true, pointsPerGame: 11 },
     });
   });
 
   it.each([0, 1])('rejects %i entries with ENTRIES_INVALID', (n) => {
     expect(
-      singleElimination.initialize(stage, entries(n), { thirdPlace: false }, seededRandom('s')),
+      singleElimination.initialize(
+        stage,
+        entries(n),
+        { thirdPlace: false, pointsPerGame: 11 },
+        seededRandom('s'),
+      ),
     ).toEqual({ ok: false, error: { code: 'ENTRIES_INVALID', details: { entries: n } } });
   });
 
   it('rejects duplicate entry ids', () => {
     const list = [...entries(2), { entryId: 'e1' as EntryId, seed: 3 }];
     expect(
-      singleElimination.initialize(stage, list, { thirdPlace: false }, seededRandom('s')),
+      singleElimination.initialize(
+        stage,
+        list,
+        { thirdPlace: false, pointsPerGame: 11 },
+        seededRandom('s'),
+      ),
     ).toEqual({ ok: false, error: { code: 'ENTRIES_INVALID', details: { reason: 'duplicate' } } });
   });
 
   it('rejects duplicate seeds', () => {
     const list = [...entries(2), { entryId: 'e3' as EntryId, seed: 2 }];
     expect(
-      singleElimination.initialize(stage, list, { thirdPlace: false }, seededRandom('s')),
+      singleElimination.initialize(
+        stage,
+        list,
+        { thirdPlace: false, pointsPerGame: 11 },
+        seededRandom('s'),
+      ),
     ).toEqual({
       ok: false,
       error: { code: 'ENTRIES_INVALID', details: { reason: 'duplicateSeed', seed: 2 } },
@@ -70,7 +90,7 @@ describe('singleElimination: config and entries', () => {
   });
 
   it('copies the config', () => {
-    const config = { thirdPlace: true };
+    const config = { thirdPlace: true, pointsPerGame: 11 } as const;
     const res = singleElimination.initialize(stage, entries(4), config, seededRandom('s'));
     expect(res.ok && res.value.config).toEqual(config);
     expect(res.ok && res.value.config).not.toBe(config);
