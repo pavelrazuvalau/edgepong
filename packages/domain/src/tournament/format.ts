@@ -86,6 +86,12 @@ export interface TournamentFormat<Config, State> {
   standings(state: State): readonly Standing[];
   isComplete(state: State): boolean;
   readonly advancement?: {
+    /**
+     * Optional plan check: whether the stage, as configured, was scheduled for `count`
+     * qualifiers per group (round-robin: `qualifiersPerGroup`, which fixes the Reg 3.7.5.5
+     * last-round pairing). `false` makes the plan `PLAN_INVALID { reason: 'advance-count' }`.
+     */
+    accepts?(config: Config, count: number): boolean;
     slots(state: State, count: number): readonly Slot[];
     resolve(state: State, slot: Slot): EntryId | null;
   };

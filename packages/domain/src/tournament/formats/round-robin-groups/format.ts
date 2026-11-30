@@ -158,5 +158,9 @@ export const roundRobinGroups: TournamentFormat<RoundRobinConfig, RoundRobinStat
   applyResult,
   standings,
   isComplete: (state) => state.fixtures.every((f) => f.status === 'done'),
-  advancement: { slots, resolve },
+  advancement: {
+    accepts: (config, count) => count === config.qualifiersPerGroup,
+    slots,
+    resolve,
+  },
 };

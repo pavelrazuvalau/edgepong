@@ -51,17 +51,24 @@ const invalid = (
 const isAdvancement = (a: Advancement): boolean =>
   a.kind === 'top-per-group' && Number.isInteger(a.count) && a.count >= 1;
 
-/** `advance` must be on every stage but the last, valid, and supported by the stage's format. */
+/**
+ * `advance` must be on every stage but the last, valid, supported by the stage's format and, when
+ * the format has `advancement.accepts`, a count the configured stage was scheduled for.
+ */
 function checkAdvance(
   stage: StagePlan,
   format: AnyTournamentFormat,
+  config: unknown,
   isLast: boolean,
 ): Result<null, TournamentError> {
   const { stageId, advance } = stage;
   if (advance === undefined) return isLast ? ok(null) : invalid(stageId, 'advance-missing');
-  if (format.advancement === undefined) return invalid(stageId, 'advance-not-supported');
+  const { advancement } = format;
+  if (advancement === undefined) return invalid(stageId, 'advance-not-supported');
   if (isLast) return invalid(stageId, 'advance-on-last');
-  return isAdvancement(advance) ? ok(null) : invalid(stageId, 'advance-invalid');
+  if (!isAdvancement(advance)) return invalid(stageId, 'advance-invalid');
+  const accepted = advancement.accepts?.(config, advance.count) ?? true;
+  return accepted ? ok(null) : invalid(stageId, 'advance-count');
 }
 
 function validateStage(stage: StagePlan, isLast: boolean): Result<ValidStage, TournamentError> {
@@ -73,7 +80,7 @@ function validateStage(stage: StagePlan, isLast: boolean): Result<ValidStage, To
     const field = config.error.details?.['field'];
     return invalid(stageId, 'config', typeof field === 'string' ? { field } : {});
   }
-  const checked = checkAdvance(stage, format.value, isLast);
+  const checked = checkAdvance(stage, format.value, config.value, isLast);
   if (!checked.ok) return checked;
   const valid = { stageId, format: format.value, config: config.value };
   return ok(advance === undefined ? valid : { ...valid, advance: { ...advance } });
@@ -81,7 +88,8 @@ function validateStage(stage: StagePlan, isLast: boolean): Result<ValidStage, To
 
 /**
  * Plan validation (spec §4.5): known formats, configs each format accepts, distinct stage ids,
- * `advance` exactly on the stages before the last and only where the format has `advancement`.
+ * `advance` exactly on the stages before the last and only where the format has `advancement`,
+ * with a count the format `accepts` (else `reason: 'advance-count'`).
  * Errors: `PLAN_INVALID` with `{ stageId, reason }` (`reason: 'empty'` alone for no stages;
  * a refused config adds the format's `field`).
  */

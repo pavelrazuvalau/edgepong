@@ -266,10 +266,11 @@ export interface TournamentFormat<Config, State> {
              random: RandomSource): Result<State, TournamentError>;
   fixtures(state: State): readonly Fixture[];          // all known fixtures, with status
   pendingFixtures(state: State): readonly Fixture[];   // both sides known, no result yet
-  applyResult(state: State, result: FixtureResult): Result<State, TournamentError>;
+  applyResult(state: State, result: FixtureResult): Result<State, TournamentError>; // RESULT_INVALID
   standings(state: State): readonly Standing[];
   isComplete(state: State): boolean;
   readonly advancement?: {                             // optional: feeds a later stage
+    accepts?(config: Config, count: number): boolean;  // optional plan check of advance.count
     slots(state: State, count: number): readonly Slot[];
     resolve(state: State, slot: Slot): EntryId | null;
   };
@@ -279,7 +280,10 @@ export interface TournamentFormat<Config, State> {
 Stages form a pipeline (e.g. groups → knockout). The draw of a later stage is fixed when the stage is
 created: it is initialized with placeholder entries before its participants exist. `advancement.slots(state,
 count)` yields one `Slot` (id `slot:<stage>:<group>:<position>`, seed, `separationKey` = source group) per
-"group A, 1st place"; `resolve` maps a slot to the real `EntryId` once that group is complete. Knockout
+"group A, 1st place"; `resolve` maps a slot to the real `EntryId` once that group is complete. Plan
+validation asks `advancement.accepts(config, advance.count)` when the format has it: round-robin accepts
+only `count === qualifiersPerGroup`, because that value fixes the Reg 3.7.5.5 last-round pairing; any other
+count is `PLAN_INVALID { stageId, reason: 'advance-count' }`. Knockout
 fixtures become `ready` when the groups feeding both of their sides are complete, so a correction never
 redraws the bracket. Final standings are the last stage's, then the non-advancing entries of earlier
 stages; groups keep their stage order. A group tie that only a lot can break is drawn per tie: the seed is

@@ -123,16 +123,26 @@ describe('projectTournament: validation and routing', () => {
     });
   });
 
-  it('rejects advance.count larger than a source group with PLAN_INVALID advance-count', () => {
-    // 7 entries in 2 groups: g1 = e1 e4 e5 (3), g2 = e2 e3 e6 e7 (4).
-    const plan = (count: number): TournamentPlan => ({
-      stages: [groups('grp', { groupCount: 2 }, count), knockout('ko')],
+  it('rejects advance.count other than qualifiersPerGroup with PLAN_INVALID advance-count', () => {
+    const plan = (qualifiersPerGroup: number, count: number): TournamentPlan => ({
+      stages: [groups('grp', { groupCount: 2, qualifiersPerGroup }, count), knockout('ko')],
     });
-    expect(projectTournament(plan(4), entries(7), 's', [])).toEqual({
+    expect(projectTournament(plan(1, 2), entries(8), 's', [])).toEqual({
       ok: false,
       error: { code: 'PLAN_INVALID', details: { stageId: 'grp', reason: 'advance-count' } },
     });
-    expect(projectTournament(plan(3), entries(7), 's', []).ok).toBe(true);
+    expect(projectTournament(plan(2, 2), entries(8), 's', []).ok).toBe(true);
+  });
+
+  it('rejects qualifiers not below the smallest group with CONFIG_INVALID from initialize', () => {
+    // 7 entries in 2 groups: g1 = e1 e4 e5 (3), g2 = e2 e3 e6 e7 (4).
+    const plan: TournamentPlan = {
+      stages: [groups('grp', { groupCount: 2, qualifiersPerGroup: 3 }, 3), knockout('ko')],
+    };
+    expect(projectTournament(plan, entries(7), 's', [])).toEqual({
+      ok: false,
+      error: { code: 'CONFIG_INVALID', details: { field: 'qualifiersPerGroup', smallestGroup: 3 } },
+    });
   });
 
   it('routes by the longest matching stage id prefix', () => {
@@ -288,7 +298,7 @@ describe('projectTournament: three stages', () => {
   const plan: TournamentPlan = {
     stages: [
       groups('grp', { groupCount: 2, qualifiersPerGroup: 2 }, 2),
-      groups('fin', { groupCount: 1 }, 2),
+      groups('fin', { groupCount: 1, qualifiersPerGroup: 2 }, 2),
       knockout('ko'),
     ],
   };

@@ -50,23 +50,9 @@ const asEntry = (slot: Slot): SeededEntry => ({
 });
 
 /**
- * True when some group of the initialized stage has fewer entries than `advance.count`: the
- * group sizes are known only once the entries are, so this part of the plan check runs here.
- * Groups are counted from the stage's standings, which list every entry before any result.
- */
-function shortGroup(stage: ValidStage, state: unknown): boolean {
-  const count = stage.advance?.count ?? 0;
-  const sizes = new Map<string, number>();
-  for (const s of stage.format.standings(state)) {
-    sizes.set(s.groupId ?? '', (sizes.get(s.groupId ?? '') ?? 0) + 1);
-  }
-  return [...sizes.values()].some((size) => size < count);
-}
-
-/**
  * Every stage up front: stage 1 from `entries`, stage k + 1 from stage k's slots; each stage
- * draws from `deriveRandom(seed, '<stageId>/draw')`. The format's initialize errors pass through;
- * `advance.count` above a group's size is `PLAN_INVALID { stageId, reason: 'advance-count' }`.
+ * draws from `deriveRandom(seed, '<stageId>/draw')`. The format's initialize errors pass through
+ * (round-robin: `qualifiersPerGroup`, and so `advance.count`, must be below the smallest group).
  */
 export function initializeRuns(
   stages: readonly ValidStage[],
@@ -85,9 +71,6 @@ export function initializeRuns(
       stage.advance === undefined
         ? []
         : (stage.format.advancement?.slots(init.value, stage.advance.count) ?? []);
-    if (stage.advance !== undefined && shortGroup(stage, init.value)) {
-      return err(domainError('PLAN_INVALID', { stageId: stage.stageId, reason: 'advance-count' }));
-    }
     current = next.map(asEntry);
     slots = new Map(next.map((s) => [s.id, s]));
   }

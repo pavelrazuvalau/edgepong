@@ -470,5 +470,235 @@
         }
       ]
     }
+  },
+  {
+    "name": "J4 plan with qualifiersPerGroup 1 but advance.count 2: the group schedule (Reg 3.7.5.5 last round 1st-2nd) contradicts two qualifiers, PLAN_INVALID advance-count",
+    "plan": {
+      "stages": [
+        {
+          "stageId": "grp",
+          "formatId": "round-robin-groups",
+          "config": {
+            "groupCount": 3,
+            "qualifiersPerGroup": 1,
+            "rules": {
+              "gamesToWin": 3,
+              "pointsPerGame": 11,
+              "winBy": 2,
+              "servesPerTurn": 2,
+              "deuceServesPerTurn": 1,
+              "swapEndsInDecider": true
+            }
+          },
+          "advance": {
+            "kind": "top-per-group",
+            "count": 2
+          }
+        },
+        {
+          "stageId": "ko",
+          "formatId": "single-elimination",
+          "config": {
+            "thirdPlace": false,
+            "rules": {
+              "gamesToWin": 3,
+              "pointsPerGame": 11,
+              "winBy": 2,
+              "servesPerTurn": 2,
+              "deuceServesPerTurn": 1,
+              "swapEndsInDecider": true
+            }
+          }
+        }
+      ]
+    },
+    "entries": [
+      {
+        "id": "p01",
+        "rating": 1990
+      },
+      {
+        "id": "p02",
+        "rating": 1980
+      },
+      {
+        "id": "p03",
+        "rating": 1970
+      },
+      {
+        "id": "p04",
+        "rating": 1960
+      },
+      {
+        "id": "p05",
+        "rating": 1950
+      },
+      {
+        "id": "p06",
+        "rating": 1940
+      },
+      {
+        "id": "p07",
+        "rating": 1930
+      },
+      {
+        "id": "p08",
+        "rating": 1920
+      },
+      {
+        "id": "p09",
+        "rating": 1910
+      },
+      {
+        "id": "p10",
+        "rating": 1900
+      },
+      {
+        "id": "p11",
+        "rating": 1890
+      },
+      {
+        "id": "p12",
+        "rating": 1880
+      }
+    ],
+    "seed": "j4",
+    "results": [],
+    "expect": {
+      "error": {
+        "code": "PLAN_INVALID",
+        "details": {
+          "stageId": "grp",
+          "reason": "advance-count"
+        }
+      }
+    }
+  },
+  {
+    "name": "J4 with a best-of-1 score in the best-of-5 groups: the second group result is rejected with RESULT_INVALID",
+    "plan": {
+      "stages": [
+        {
+          "stageId": "grp",
+          "formatId": "round-robin-groups",
+          "config": {
+            "groupCount": 3,
+            "qualifiersPerGroup": 2,
+            "rules": {
+              "gamesToWin": 3,
+              "pointsPerGame": 11,
+              "winBy": 2,
+              "servesPerTurn": 2,
+              "deuceServesPerTurn": 1,
+              "swapEndsInDecider": true
+            }
+          },
+          "advance": {
+            "kind": "top-per-group",
+            "count": 2
+          }
+        },
+        {
+          "stageId": "ko",
+          "formatId": "single-elimination",
+          "config": {
+            "thirdPlace": false,
+            "rules": {
+              "gamesToWin": 3,
+              "pointsPerGame": 11,
+              "winBy": 2,
+              "servesPerTurn": 2,
+              "deuceServesPerTurn": 1,
+              "swapEndsInDecider": true
+            }
+          }
+        }
+      ]
+    },
+    "entries": [
+      {
+        "id": "p01",
+        "rating": 1990
+      },
+      {
+        "id": "p02",
+        "rating": 1980
+      },
+      {
+        "id": "p03",
+        "rating": 1970
+      },
+      {
+        "id": "p04",
+        "rating": 1960
+      },
+      {
+        "id": "p05",
+        "rating": 1950
+      },
+      {
+        "id": "p06",
+        "rating": 1940
+      },
+      {
+        "id": "p07",
+        "rating": 1930
+      },
+      {
+        "id": "p08",
+        "rating": 1920
+      },
+      {
+        "id": "p09",
+        "rating": 1910
+      },
+      {
+        "id": "p10",
+        "rating": 1900
+      },
+      {
+        "id": "p11",
+        "rating": 1890
+      },
+      {
+        "id": "p12",
+        "rating": 1880
+      }
+    ],
+    "seed": "j4",
+    "results": [
+      {
+        "a": "p01",
+        "b": "p06",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p01",
+        "b": "p07",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [[11, 0]]
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "code": "RESULT_INVALID",
+        "details": {
+          "fixtureId": "grp-g1-r1-m2",
+          "game": 1,
+          "problem": "not-decided"
+        }
+      }
+    }
   }
 ]

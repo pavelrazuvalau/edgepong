@@ -48,6 +48,15 @@ const slot = (group: string, position: number, seed = 1): Slot => ({
   seed,
 });
 
+describe('roundRobinGroups.advancement.accepts', () => {
+  it('accepts exactly qualifiersPerGroup as the advance count', () => {
+    const config = { groupCount: 2, qualifiersPerGroup: 2, rules: ittf(1) };
+    expect(advancement.accepts?.(config, 2)).toBe(true);
+    expect(advancement.accepts?.(config, 1)).toBe(false);
+    expect(advancement.accepts?.(config, 3)).toBe(false);
+  });
+});
+
 describe('roundRobinGroups.advancement.slots', () => {
   it('is position-major: all group winners in group order, then all runners-up', () => {
     expect(advancement.slots(init(12, 3), 2)).toEqual([

@@ -109,6 +109,13 @@ describe('validatePlan', () => {
     );
   });
 
+  it("rejects advance.count other than the round-robin's qualifiersPerGroup (Reg 3.7.5.5)", () => {
+    // qualifiersPerGroup 1 schedules positions 1–2 last; two qualifiers would need 2–3.
+    expect(validatePlan({ stages: [groups('grp', { advance: top(2) }), knockout('ko')] })).toEqual(
+      invalid('grp', 'advance-count'),
+    );
+  });
+
   it.each([
     ['zero', top(0)],
     ['fractional', top(1.5)],

@@ -34,7 +34,8 @@
  * complete — so the draw is the same before and after every group result. `expect.pending`
  * (optional) pins a stage's pending fixture ids after the first `after` results. `expect.complete` and
  * `expect.finalStandings` (`toMatchObject`, same length, rows ordered by rank then entry id)
- * are checked at the end.
+ * are checked at the end. A vector whose `expect` is `{ error }` instead must be rejected with
+ * exactly that error: by the projection without results, or by the result that fails.
  */
 import { describe, expect, it } from 'vitest';
 import {
@@ -208,34 +209,47 @@ type PipelineResult =
   | { readonly a: string; readonly b: string; readonly outcome: MatchOutcome }
   | { readonly winner: string; readonly outcome: MatchOutcome };
 
+interface PipelineError {
+  readonly error: { readonly code: string; readonly details?: Readonly<Record<string, unknown>> };
+}
+
 interface PipelineVector {
   readonly name: string;
   readonly plan: TournamentPlan;
   readonly entries: readonly { readonly id: string; readonly rating: number }[];
   readonly seed: string;
   readonly results: readonly PipelineResult[];
-  readonly expect: {
-    readonly groups: Readonly<Record<string, readonly string[]>>;
-    readonly draw: readonly (string | null)[];
-    readonly pending?: readonly {
-      readonly after: number;
-      readonly stageId: string;
-      readonly fixtures: readonly string[];
-    }[];
-    readonly complete: boolean;
-    readonly finalStandings: readonly Readonly<Record<string, unknown>>[];
-  };
+  readonly expect: PipelineExpect;
 }
 
-function projectPipeline(
-  v: PipelineVector,
+interface PipelineExpect {
+  readonly groups: Readonly<Record<string, readonly string[]>>;
+  readonly draw: readonly (string | null)[];
+  readonly pending?: readonly {
+    readonly after: number;
+    readonly stageId: string;
+    readonly fixtures: readonly string[];
+  }[];
+  readonly complete: boolean;
+  readonly finalStandings: readonly Readonly<Record<string, unknown>>[];
+}
+
+function tryPipeline(
+  v: Pick<PipelineVector, 'plan' | 'entries' | 'seed'>,
   results: readonly FixtureResult[],
-): TournamentProjection {
+) {
   const entries = seedByRating(
     v.entries.map((e) => ({ entryId: e.id as EntryId, rating: e.rating })),
     seededRandom(v.seed),
   );
-  const res = projectTournament(v.plan, entries, v.seed, results);
+  return projectTournament(v.plan, entries, v.seed, results);
+}
+
+function projectPipeline(
+  v: Pick<PipelineVector, 'plan' | 'entries' | 'seed'>,
+  results: readonly FixtureResult[],
+): TournamentProjection {
+  const res = tryPipeline(v, results);
   if (!res.ok) throw new Error(`project: ${res.error.code} ${JSON.stringify(res.error.details)}`);
   return res.value;
 }
@@ -286,9 +300,28 @@ function checkDraw(v: PipelineVector, p: TournamentProjection): void {
   });
 }
 
+/** Applies the results one by one until the projection fails; that error must be `expected`. */
+function checkRejected(v: Omit<PipelineVector, 'expect'>, expected: PipelineError['error']): void {
+  const applied: FixtureResult[] = [];
+  let res = tryPipeline(v, applied);
+  for (const r of v.results) {
+    if (!res.ok) break;
+    applied.push(toFixtureResult(res.value, r));
+    res = tryPipeline(v, applied);
+  }
+  expect(res).toEqual({ ok: false, error: expected });
+}
+
 describe('pipeline', () => {
-  for (const v of j4 as unknown as readonly PipelineVector[]) {
-    it(v.name, () => {
+  for (const raw of j4 as unknown as readonly (Omit<PipelineVector, 'expect'> & {
+    readonly expect: PipelineExpect | PipelineError;
+  })[]) {
+    it(raw.name, () => {
+      if ('error' in raw.expect) {
+        checkRejected(raw, raw.expect.error);
+        return;
+      }
+      const v: PipelineVector = { ...raw, expect: raw.expect };
       const start = projectPipeline(v, []);
       for (const [group, members] of Object.entries(v.expect.groups)) {
         const inGroup = fixturesOf(start, 'grp').filter((f) => f.groupId === group);
