@@ -30,9 +30,10 @@
  * order (checked as a set before any result, as the order at the end); `expect.draw` gives the
  * knockout's first-round positions as slot ids (`null` = bye). After every prefix of results each
  * first-round side must show the real entry of its slot exactly when the slot's group is
- * complete (else `null`), and a fixture must be `ready` exactly when both its groups are
- * complete — so the draw is the same before and after every group result. `expect.pending`
- * (optional) pins a stage's pending fixture ids after the first `after` results. `expect.complete` and
+ * complete (else `null`) and always carry the slot's `{ stageId, groupId, position }` as
+ * `aSlot` / `bSlot`; a fixture must be `ready` exactly when both its groups are complete — so
+ * the draw is the same before and after every group result. `expect.pending` (optional) pins a
+ * stage's pending fixture ids after the first `after` results. `expect.complete` and
  * `expect.finalStandings` (`toMatchObject`, same length, rows ordered by rank then entry id)
  * are checked at the end. A vector whose `expect` is `{ error }` instead must be rejected with
  * exactly that error: by the projection without results, or by the result that fails.
@@ -276,7 +277,17 @@ function slotOccupant(v: PipelineVector, slot: string): { group: string; entry: 
   return { group, entry };
 }
 
-/** First-round sides and status follow the fixed slot draw at every step. */
+/** The structured placeholder a fixture side shows for slot id `slot:<stage>:<group>:<position>`. */
+function placeholder(slot: string | null) {
+  if (slot === null) return undefined;
+  const [, stageId, groupId, position] = slot.split(':');
+  return { stageId, groupId, position: Number(position) };
+}
+
+/**
+ * First-round sides, placeholders (`aSlot` / `bSlot`, set from the start) and status follow the
+ * fixed slot draw at every step.
+ */
 function checkDraw(v: PipelineVector, p: TournamentProjection): void {
   const done = (group: string): boolean =>
     fixturesOf(p, 'grp')
@@ -293,6 +304,7 @@ function checkDraw(v: PipelineVector, p: TournamentProjection): void {
   firstRound.forEach((f, m) => {
     const [sa = null, sb = null] = v.expect.draw.slice(2 * m, 2 * m + 2);
     expect([f.a, f.b], f.id).toEqual([side(sa), side(sb)]);
+    expect([f.aSlot, f.bSlot], `${f.id} placeholders`).toEqual([placeholder(sa), placeholder(sb)]);
     const isBye = sa === null || sb === null;
     const open = isBye ? 'bye' : 'ready';
     const status = filled(sa) && filled(sb) ? open : 'waiting';

@@ -31,14 +31,30 @@ export function realEntry(runs: readonly StageRun[], k: number, id: EntryId): En
 /**
  * A fixture of stage k with real entries (`null` = unknown) and the projected status: `ready`
  * only when the format says so and both sides are filled; a `bye` only once its lone entry is
- * filled, else `waiting`.
+ * filled, else `waiting`. A side whose stage-local entry is a slot also gets the slot's `source`
+ * as `aSlot` / `bSlot` (filled or not).
  */
 export function projectFixture(runs: readonly StageRun[], k: number, f: Fixture): Fixture {
   const a = f.a === null ? null : realEntry(runs, k, f.a);
   const b = f.b === null ? null : realEntry(runs, k, f.b);
   const known = (f.a === null || a !== null) && (f.b === null || b !== null);
   const opens = f.status === 'ready' || f.status === 'bye';
-  return { ...f, a, b, status: opens && !known ? 'waiting' : f.status };
+  const status = opens && !known ? 'waiting' : f.status;
+  return { ...f, a, b, ...placeholders(runs[k], f), status };
+}
+
+/** `aSlot` / `bSlot` for the sides of `f` whose stage-local entry is a slot of `run`. */
+function placeholders(
+  run: StageRun | undefined,
+  f: Fixture,
+): Partial<Pick<Fixture, 'aSlot' | 'bSlot'>> {
+  const sourceOf = (id: EntryId | null) => (id === null ? undefined : run?.slots.get(id)?.source);
+  const aSlot = sourceOf(f.a);
+  const bSlot = sourceOf(f.b);
+  return {
+    ...(aSlot === undefined ? {} : { aSlot: { ...aSlot } }),
+    ...(bSlot === undefined ? {} : { bSlot: { ...bSlot } }),
+  };
 }
 
 /** Standings with real entries; rows whose slot is not filled yet are left out. */

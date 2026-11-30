@@ -20,6 +20,15 @@ export interface Fixture {
   groupId?: string;
   a: EntryId | null;
   b: EntryId | null;
+  /**
+   * Projection only (`projectTournament`): where side A's entry comes from when it is a slot of
+   * the stage before ("1st of group g2"), so a bracket can label a side that is not filled yet.
+   * Set from the draw on, also once the slot is filled, and on a later round for the slot entry
+   * that got there; absent for a real entry and for a side still waiting for an earlier match.
+   */
+  aSlot?: SlotSource;
+  /** As `aSlot`, for side B. */
+  bSlot?: SlotSource;
   status: FixtureStatus;
   outcome?: MatchOutcome;
 }
@@ -61,11 +70,23 @@ export type TournamentErrorCode =
 
 export type TournamentError = DomainError<TournamentErrorCode>;
 
+/**
+ * Where a slot's entry comes from: the entry at `position` (1 = first) of the source stage —
+ * within group `groupId` when that stage has groups (round-robin: always).
+ */
+export interface SlotSource {
+  stageId: StageId;
+  groupId?: string;
+  position: number;
+}
+
 /** Placeholder entry for a stage whose participants are not yet known. */
 export interface Slot {
+  /** Opaque, unique within the tournament; read `source` instead of parsing it. */
   id: EntryId;
   seed: number;
   separationKey?: string;
+  source: SlotSource;
 }
 
 export interface TournamentFormat<Config, State> {

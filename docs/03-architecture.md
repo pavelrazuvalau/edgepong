@@ -279,8 +279,11 @@ export interface TournamentFormat<Config, State> {
 
 Stages form a pipeline (e.g. groups → knockout). The draw of a later stage is fixed when the stage is
 created: it is initialized with placeholder entries before its participants exist. `advancement.slots(state,
-count)` yields one `Slot` (id `slot:<stage>:<group>:<position>`, seed, `separationKey` = source group) per
-"group A, 1st place"; `resolve` maps a slot to the real `EntryId` once that group is complete. Plan
+count)` yields one `Slot` (opaque id `slot:<stage>:<group>:<position>`, seed, `separationKey` = source
+group, structured `source: { stageId, groupId?, position }`) per "group A, 1st place"; `resolve` maps a slot
+to the real `EntryId` once that group is complete. A projected fixture side fed by a slot carries that
+`source` as `aSlot` / `bSlot` — from the draw on, also once filled — so a bracket or a "next matches" list
+can show "1st of group g2" for a side that is still `null` without parsing ids. Plan
 validation asks `advancement.accepts(config, advance.count)` when the format has it: round-robin accepts
 only `count === qualifiersPerGroup`, because that value fixes the Reg 3.7.5.5 last-round pairing; any other
 count is `PLAN_INVALID { stageId, reason: 'advance-count' }`. Knockout

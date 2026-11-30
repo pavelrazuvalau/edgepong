@@ -191,6 +191,47 @@ describe('projectTournament: slots', () => {
     expect(stage(p, 'grp').complete).toBe(true);
   });
 
+  it('labels slot-fed sides with their source group position, before and after they fill', () => {
+    const src = (groupId: string, position: number) => ({ stageId: 'grp', groupId, position });
+    const placeholders = (p: TournamentProjection, id: string) => {
+      const f = fixture(p, id);
+      return { a: f.a, aSlot: f.aSlot, b: f.b, bSlot: f.bSlot };
+    };
+    const before = project(plan8, 8, []);
+    expect(placeholders(before, 'ko-r1-m1')).toEqual({
+      a: null,
+      aSlot: src('g1', 1),
+      b: null,
+      bSlot: src('g2', 2),
+    });
+    expect(placeholders(before, 'ko-r1-m2')).toEqual({
+      a: null,
+      aSlot: src('g1', 2),
+      b: null,
+      bSlot: src('g2', 1),
+    });
+    expect(fixture(before, 'ko-r2-m1')).not.toHaveProperty('aSlot');
+    expect(fixture(before, 'ko-r2-m1')).not.toHaveProperty('bSlot');
+    expect(stage(before, 'grp').fixtures.some((f) => 'aSlot' in f || 'bSlot' in f)).toBe(false);
+    const g1 = groupResults(plan8, 8, 'grp', 'g1');
+    const g2 = groupResults(plan8, 8, 'grp', 'g2');
+    const after = project(plan8, 8, [...g1, ...g2, result('ko-r1-m1')]);
+    expect(placeholders(after, 'ko-r1-m1')).toEqual({
+      a: 'e1',
+      aSlot: src('g1', 1),
+      b: 'e3',
+      bSlot: src('g2', 2),
+    });
+    // The final's side A is the slot entry that won ko-r1-m1; side B is still unknown.
+    expect(placeholders(after, 'ko-r2-m1')).toEqual({
+      a: 'e1',
+      aSlot: src('g1', 1),
+      b: null,
+      bSlot: undefined,
+    });
+    expect(fixture(after, 'ko-r2-m1')).not.toHaveProperty('bSlot');
+  });
+
   it('rejects a knockout result before its groups are complete with FIXTURE_NOT_READY', () => {
     const g1 = groupResults(plan8, 8, 'grp', 'g1');
     expect(projectTournament(plan8, entries(8), 's', [...g1, result('ko-r1-m1')])).toEqual({

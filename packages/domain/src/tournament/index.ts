@@ -5,6 +5,7 @@ export type {
   FixtureStatus,
   SeededEntry,
   Slot,
+  SlotSource,
   Standing,
   TiebreakCriterion,
   TournamentError,

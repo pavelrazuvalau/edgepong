@@ -122,7 +122,8 @@ const slotId = (stageId: StageId, groupId: string, position: number): EntryId =>
 /**
  * Qualifier slots, position-major: every group's 1st in group order, then every 2nd, … up to
  * `count` (a position a smaller group lacks is skipped). Seed = order + 1 (group 1 holds seed 1
- * by snake seeding); `separationKey` = group, so the knockout keeps a group's slots apart.
+ * by snake seeding); `separationKey` = group, so the knockout keeps a group's slots apart;
+ * `source` = `{ stageId, groupId, position }`.
  */
 function slots(state: RoundRobinState, count: number): readonly Slot[] {
   const out: Slot[] = [];
@@ -130,23 +131,22 @@ function slots(state: RoundRobinState, count: number): readonly Slot[] {
     for (const group of state.groups) {
       if (position > group.entries.length) continue;
       const id = slotId(state.stageId, group.id, position);
-      out.push({ id, seed: out.length + 1, separationKey: group.id });
+      const source = { stageId: state.stageId, groupId: group.id, position };
+      out.push({ id, seed: out.length + 1, separationKey: group.id, source });
     }
   }
   return out;
 }
 
-/** The entry at the slot's group position once every match of that group has a result. */
+/** The entry at the slot's group position (`slot.source`) once every match of that group has a result. */
 function resolve(state: RoundRobinState, slot: Slot): EntryId | null {
-  const prefix = `slot:${state.stageId}:`;
-  if (!slot.id.startsWith(prefix)) return null;
-  const [groupId, position] = slot.id.slice(prefix.length).split(':');
+  const { stageId, groupId, position } = slot.source;
   const group = state.groups.find((g) => g.id === groupId);
-  if (group === undefined) return null;
+  if (stageId !== state.stageId || group === undefined) return null;
   const fixtures = state.fixtures.filter((f) => f.groupId === group.id);
   if (fixtures.some((f) => f.status !== 'done')) return null;
   const ranked = rankGroup(group.entries, groupMatches(state, group.id), group.lotSeed);
-  return ranked[Number(position) - 1]?.entryId ?? null;
+  return ranked[position - 1]?.entryId ?? null;
 }
 
 export const roundRobinGroups: TournamentFormat<RoundRobinConfig, RoundRobinState> = {
