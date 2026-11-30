@@ -19,3 +19,7 @@ export { seedRandom } from './seeding/random.js';
 export { roundRobinGroups } from './formats/round-robin-groups/format.js';
 export type { RoundRobinState } from './formats/round-robin-groups/format.js';
 export type { RoundRobinConfig } from './formats/round-robin-groups/config.js';
+export { singleElimination } from './formats/single-elimination/format.js';
+export type { KnockoutState } from './formats/single-elimination/format.js';
+export type { KnockoutConfig } from './formats/single-elimination/config.js';
+export { bracketSize, drawBracket } from './formats/single-elimination/draw.js';

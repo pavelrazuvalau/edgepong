@@ -1,0 +1,455 @@
+[
+  {
+    "name": "5 entries: byes against seeds 1-3, favourites win, joint 3rd without a third-place match",
+    "thirdPlace": false,
+    "entries": [
+      {
+        "id": "e1"
+      },
+      {
+        "id": "e2"
+      },
+      {
+        "id": "e3"
+      },
+      {
+        "id": "e4"
+      },
+      {
+        "id": "e5"
+      }
+    ],
+    "seed": "ko-5",
+    "results": [
+      {
+        "winner": "e4",
+        "outcome": {
+          "kind": "walkover",
+          "winner": "A"
+        }
+      },
+      {
+        "winner": "e1",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "winner": "e2",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "winner": "e1",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 9],
+            [7, 11],
+            [11, 3]
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "byes": ["e1", "e2", "e3"],
+      "complete": true,
+      "standings": [
+        {
+          "entryId": "e1",
+          "rank": 1,
+          "played": 2,
+          "won": 2,
+          "gamesWon": 4,
+          "gamesLost": 1
+        },
+        {
+          "entryId": "e2",
+          "rank": 2,
+          "played": 2,
+          "won": 1,
+          "lost": 1
+        },
+        {
+          "entryId": "e3",
+          "rank": 3,
+          "played": 1,
+          "lost": 1
+        },
+        {
+          "entryId": "e4",
+          "rank": 3,
+          "played": 2,
+          "won": 1,
+          "lost": 1
+        },
+        {
+          "entryId": "e5",
+          "rank": 5,
+          "played": 1,
+          "lost": 1,
+          "gamesWon": 0,
+          "pointsWon": 0
+        }
+      ]
+    }
+  },
+  {
+    "name": "6 entries, 3 groups x 2 (J4-like): runners-up in the other half, same-group third place",
+    "thirdPlace": true,
+    "entries": [
+      {
+        "id": "w1",
+        "key": "g1"
+      },
+      {
+        "id": "w2",
+        "key": "g2"
+      },
+      {
+        "id": "w3",
+        "key": "g3"
+      },
+      {
+        "id": "r1",
+        "key": "g1"
+      },
+      {
+        "id": "r2",
+        "key": "g2"
+      },
+      {
+        "id": "r3",
+        "key": "g3"
+      }
+    ],
+    "seed": "j4",
+    "results": [
+      {
+        "winner": "w3",
+        "outcome": {
+          "kind": "walkover",
+          "winner": "A"
+        }
+      },
+      {
+        "winner": "r3",
+        "outcome": {
+          "kind": "retired",
+          "winner": "A",
+          "games": [[11, 2]]
+        }
+      },
+      {
+        "winner": "w1",
+        "outcome": {
+          "kind": "walkover",
+          "winner": "A"
+        }
+      },
+      {
+        "winner": "w2",
+        "outcome": {
+          "kind": "walkover",
+          "winner": "A"
+        }
+      },
+      {
+        "winner": "w1",
+        "outcome": {
+          "kind": "walkover",
+          "winner": "A"
+        }
+      },
+      {
+        "winner": "r3",
+        "outcome": {
+          "kind": "walkover",
+          "winner": "A"
+        }
+      }
+    ],
+    "expect": {
+      "byes": ["w1", "w2"],
+      "separated": [
+        ["w1", "r1"],
+        ["w2", "r2"],
+        ["w3", "r3"]
+      ],
+      "complete": true,
+      "standings": [
+        {
+          "entryId": "w1",
+          "rank": 1,
+          "played": 2,
+          "won": 2
+        },
+        {
+          "entryId": "w2",
+          "rank": 2,
+          "played": 2,
+          "won": 1,
+          "lost": 1
+        },
+        {
+          "entryId": "r3",
+          "rank": 3,
+          "played": 3,
+          "won": 2,
+          "lost": 1,
+          "pointsWon": 11,
+          "pointsLost": 2
+        },
+        {
+          "entryId": "w3",
+          "rank": 4,
+          "played": 3,
+          "won": 1,
+          "lost": 2
+        },
+        {
+          "entryId": "r1",
+          "rank": 5
+        },
+        {
+          "entryId": "r2",
+          "rank": 5
+        }
+      ]
+    }
+  },
+  {
+    "name": "8 entries: walkover advances, third place decides 3/4, upset final",
+    "thirdPlace": true,
+    "entries": [
+      {
+        "id": "e1"
+      },
+      {
+        "id": "e2"
+      },
+      {
+        "id": "e3"
+      },
+      {
+        "id": "e4"
+      },
+      {
+        "id": "e5"
+      },
+      {
+        "id": "e6"
+      },
+      {
+        "id": "e7"
+      },
+      {
+        "id": "e8"
+      }
+    ],
+    "seed": "ko-8",
+    "results": [
+      {
+        "winner": "e1",
+        "outcome": {
+          "kind": "walkover",
+          "winner": "A"
+        }
+      },
+      {
+        "winner": "e2",
+        "outcome": {
+          "kind": "walkover",
+          "winner": "A"
+        }
+      },
+      {
+        "winner": "e3",
+        "outcome": {
+          "kind": "walkover",
+          "winner": "A"
+        }
+      },
+      {
+        "winner": "e4",
+        "outcome": {
+          "kind": "walkover",
+          "winner": "A"
+        }
+      },
+      {
+        "winner": "e1",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 7],
+            [11, 9]
+          ]
+        }
+      },
+      {
+        "winner": "e2",
+        "outcome": {
+          "kind": "walkover",
+          "winner": "A"
+        }
+      },
+      {
+        "winner": "e3",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 7],
+            [11, 9]
+          ]
+        }
+      },
+      {
+        "winner": "e2",
+        "outcome": {
+          "kind": "walkover",
+          "winner": "A"
+        }
+      }
+    ],
+    "expect": {
+      "byes": [],
+      "complete": true,
+      "standings": [
+        {
+          "entryId": "e2",
+          "rank": 1,
+          "played": 3,
+          "won": 3,
+          "gamesWon": 0
+        },
+        {
+          "entryId": "e1",
+          "rank": 2,
+          "played": 3,
+          "won": 2,
+          "lost": 1
+        },
+        {
+          "entryId": "e3",
+          "rank": 3,
+          "played": 3,
+          "won": 2,
+          "lost": 1
+        },
+        {
+          "entryId": "e4",
+          "rank": 4,
+          "played": 3,
+          "won": 1,
+          "lost": 2
+        },
+        {
+          "entryId": "e5",
+          "rank": 5,
+          "played": 1
+        },
+        {
+          "entryId": "e6",
+          "rank": 5,
+          "played": 1
+        },
+        {
+          "entryId": "e7",
+          "rank": 5,
+          "played": 1
+        },
+        {
+          "entryId": "e8",
+          "rank": 5,
+          "played": 1
+        }
+      ]
+    }
+  },
+  {
+    "name": "12 entries, 6 groups x 2 in a 16-draw: byes against the four best winners, separation",
+    "thirdPlace": false,
+    "entries": [
+      {
+        "id": "w1",
+        "key": "g1"
+      },
+      {
+        "id": "w2",
+        "key": "g2"
+      },
+      {
+        "id": "w3",
+        "key": "g3"
+      },
+      {
+        "id": "w4",
+        "key": "g4"
+      },
+      {
+        "id": "w5",
+        "key": "g5"
+      },
+      {
+        "id": "w6",
+        "key": "g6"
+      },
+      {
+        "id": "r1",
+        "key": "g1"
+      },
+      {
+        "id": "r2",
+        "key": "g2"
+      },
+      {
+        "id": "r3",
+        "key": "g3"
+      },
+      {
+        "id": "r4",
+        "key": "g4"
+      },
+      {
+        "id": "r5",
+        "key": "g5"
+      },
+      {
+        "id": "r6",
+        "key": "g6"
+      }
+    ],
+    "seed": "ko-12",
+    "results": [],
+    "expect": {
+      "byes": ["w1", "w2", "w3", "w4"],
+      "separated": [
+        ["w1", "r1"],
+        ["w2", "r2"],
+        ["w3", "r3"],
+        ["w4", "r4"],
+        ["w5", "r5"],
+        ["w6", "r6"]
+      ],
+      "complete": false,
+      "standings": []
+    }
+  }
+]
