@@ -1,7 +1,7 @@
 /**
  * Multi-stage tournament projection (spec §4.5 "Pipeline"). Pure: the same plan, entries, seed and
- * results always give the same projection. Built from three steps that `simulateCorrection`
- * (TR-11) reuses with its own error handling: `initializeRuns`, `applyToRuns`, `projectRuns`.
+ * results always give the same projection. `projectLeniently` is the lenient mode that
+ * `simulateCorrection` (TR-11) uses; both share `initializeRuns`, `applyToRuns`, `projectRuns`.
  */
 import { domainError } from '../../shared/domain-error.js';
 import { deriveRandom } from '../../shared/random.js';
@@ -14,7 +14,7 @@ import type {
   Standing,
   TournamentError,
 } from '../format.js';
-import type { EntryId, StageId } from '../ids.js';
+import type { EntryId, FixtureId, StageId } from '../ids.js';
 import {
   finalStandings,
   projectFixture,
@@ -107,6 +107,14 @@ function stageOf(runs: readonly StageRun[], fixtureId: string): number {
   return best;
 }
 
+/** A fixture as projected now (real entries, projected status), or `undefined` when unknown. */
+function projectedFixture(runs: readonly StageRun[], fixtureId: FixtureId): Fixture | undefined {
+  const k = stageOf(runs, fixtureId);
+  const run = runs[k];
+  const fixture = run?.stage.format.fixtures(run.state).find((f) => f.id === fixtureId);
+  return fixture === undefined ? undefined : projectFixture(runs, k, fixture);
+}
+
 /**
  * One result, routed by fixture id. `UNKNOWN_FIXTURE` when no stage matches; `FIXTURE_NOT_READY`
  * (`{ fixtureId, status: 'waiting' }`) when a side's slot is not filled yet; otherwise the
@@ -120,12 +128,10 @@ export function applyToRuns(
   const k = stageOf(runs, fixtureId);
   const run = runs[k];
   if (run === undefined) return err(domainError('UNKNOWN_FIXTURE', { fixtureId }));
-  const { format } = run.stage;
-  const fixture = format.fixtures(run.state).find((f) => f.id === fixtureId);
-  if (fixture !== undefined && projectFixture(runs, k, fixture).status === 'waiting') {
+  if (projectedFixture(runs, fixtureId)?.status === 'waiting') {
     return err(domainError('FIXTURE_NOT_READY', { fixtureId, status: 'waiting' }));
   }
-  const next = format.applyResult(run.state, result);
+  const next = run.stage.format.applyResult(run.state, result);
   if (!next.ok) return next;
   return ok(runs.map((r, i) => (i === k ? { ...r, state: next.value } : r)));
 }
@@ -152,6 +158,19 @@ export function projectRuns(runs: readonly StageRun[]): TournamentProjection {
   };
 }
 
+export interface ProjectionInput {
+  plan: TournamentPlan;
+  entries: readonly SeededEntry[];
+  seed: string;
+  results: readonly FixtureResult[];
+}
+
+/** Plan validation (`PLAN_INVALID`) and every stage initialized, no result applied yet. */
+function start(input: ProjectionInput): Result<StageRun[], TournamentError> {
+  const stages = validatePlan(input.plan);
+  return stages.ok ? initializeRuns(stages.value, input.entries, input.seed) : stages;
+}
+
 /**
  * Validates the plan (`PLAN_INVALID`), initializes every stage and applies `results` in order;
  * the first rejected result is the error (spec §4.5).
@@ -162,12 +181,46 @@ export function projectTournament(
   seed: string,
   results: readonly FixtureResult[],
 ): Result<TournamentProjection, TournamentError> {
-  const stages = validatePlan(plan);
-  if (!stages.ok) return stages;
-  let runs = initializeRuns(stages.value, entries, seed);
+  let runs = start({ plan, entries, seed, results });
   for (const result of results) {
     if (!runs.ok) break;
     runs = applyToRuns(runs.value, result);
   }
   return runs.ok ? ok(projectRuns(runs.value)) : runs;
+}
+
+export interface LenientProjection {
+  projection: TournamentProjection;
+  /** Fixture ids of the results left out, in the order of `results`. */
+  dropped: readonly FixtureId[];
+}
+
+/**
+ * Lenient mode for `simulateCorrection` (TR-11; not exported from the package). Like
+ * `projectTournament`, but a result is dropped instead of failing when its fixture is unknown,
+ * not `ready` (incl. already done), or its real sides (a, b — order matters) differ from the
+ * same fixture in `reference` (the projection before the correction). Every other error, from
+ * the plan, a format's initialize or its applyResult, passes through.
+ */
+export function projectLeniently(
+  input: ProjectionInput,
+  reference: TournamentProjection,
+): Result<LenientProjection, TournamentError> {
+  const before = new Map(reference.stages.flatMap((s) => s.fixtures).map((f) => [f.id, f]));
+  const init = start(input);
+  if (!init.ok) return init;
+  let runs = init.value;
+  const dropped: FixtureId[] = [];
+  for (const result of input.results) {
+    const now = projectedFixture(runs, result.fixtureId);
+    const was = before.get(result.fixtureId);
+    if (now?.status !== 'ready' || now.a !== was?.a || now.b !== was?.b) {
+      dropped.push(result.fixtureId);
+      continue;
+    }
+    const next = applyToRuns(runs, result);
+    if (!next.ok) return next;
+    runs = next.value;
+  }
+  return ok({ projection: projectRuns(runs), dropped });
 }

@@ -1,0 +1,177 @@
+/**
+ * Correction simulation (TR-11, spec §4.5).
+ *
+ * `__vectors__/corrections.json` is an array of
+ * `{ name, results, started, correction, expect: { voided, fixtures } | expectError }` over the
+ * J4 tournament (`__vectors__/j4.json`, first vector: plan, entries, seed and results).
+ * `results` is how many of J4's results (in order) are already recorded; `started` lists fixture
+ * ids whose match has started. `correction` is `{ a, b, outcome }` (the group fixture of that
+ * pair, outcome seen from `a`) or `{ fixture, winner, outcome }` (that fixture id, outcome seen
+ * from `winner`; a fixture unknown to the projection takes the outcome as given). `expect.voided`
+ * is the exact list; `expect.fixtures` pins sides and status of fixtures in the new projection.
+ * Every simulation runs twice (determinism), and its projection must equal the strict
+ * projection of the corrected results without the voided ones.
+ */
+import { describe, expect, it } from 'vitest';
+import type { GameScore, MatchOutcome } from '../scoring/index.js';
+import { seededRandom } from '../shared/random.js';
+import { other } from '../shared/side.js';
+import type { Fixture, FixtureResult, SeededEntry } from './format.js';
+import type { EntryId, FixtureId } from './ids.js';
+import { projectTournament, type TournamentProjection } from './pipeline/project.js';
+import type { TournamentPlan } from './pipeline/plan.js';
+import { seedByRating } from './seeding/by-rating.js';
+import { simulateCorrection } from './simulate-correction.js';
+import j4 from './__vectors__/j4.json' with { type: 'json' };
+import corrections from './__vectors__/corrections.json' with { type: 'json' };
+
+type J4Result =
+  | { readonly a: string; readonly b: string; readonly outcome: MatchOutcome }
+  | { readonly winner: string; readonly outcome: MatchOutcome };
+
+type Correction =
+  | { readonly a: string; readonly b: string; readonly outcome: MatchOutcome }
+  | { readonly fixture: string; readonly winner: string; readonly outcome: MatchOutcome };
+
+interface CorrectionVector {
+  readonly name: string;
+  readonly results: number;
+  readonly started: readonly string[];
+  readonly correction: Correction;
+  readonly expect?: {
+    readonly voided: readonly string[];
+    readonly fixtures: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+  };
+  readonly expectError?: { readonly code: string; readonly details: Record<string, unknown> };
+}
+
+const base = (
+  j4 as unknown as readonly {
+    plan: TournamentPlan;
+    entries: readonly { id: string; rating: number }[];
+    seed: string;
+    results: readonly J4Result[];
+  }[]
+)[0];
+if (base === undefined) throw new Error('j4.json is empty');
+const { plan, seed } = base;
+const entries: readonly SeededEntry[] = seedByRating(
+  base.entries.map((e) => ({ entryId: e.id as EntryId, rating: e.rating })),
+  seededRandom(seed),
+);
+
+function mirror(outcome: MatchOutcome): MatchOutcome {
+  if (outcome.kind === 'walkover') return { ...outcome, winner: other(outcome.winner) };
+  const games = outcome.games.map(([a, b]): GameScore => [b, a]);
+  return { ...outcome, winner: other(outcome.winner), games };
+}
+
+function project(results: readonly FixtureResult[]): TournamentProjection {
+  const res = projectTournament(plan, entries, seed, results);
+  if (!res.ok) throw new Error(`project: ${res.error.code} ${JSON.stringify(res.error.details)}`);
+  return res.value;
+}
+
+const allFixtures = (p: TournamentProjection): readonly Fixture[] =>
+  p.stages.flatMap((s) => s.fixtures);
+
+/** The `FixtureResult` for `r` against projection `p`, outcome turned to the fixture's sides. */
+function toResult(p: TournamentProjection, r: J4Result | Correction): FixtureResult {
+  const [first, holds] =
+    'fixture' in r
+      ? [r.winner, (f: Fixture) => f.id === r.fixture]
+      : 'winner' in r
+        ? [r.winner, (f: Fixture) => f.status === 'ready' && (f.a === r.winner || f.b === r.winner)]
+        : [r.a, (f: Fixture) => (f.a === r.a && f.b === r.b) || (f.a === r.b && f.b === r.a)];
+  const fixture = allFixtures(p).find(holds);
+  if (fixture === undefined && 'fixture' in r) {
+    return { fixtureId: r.fixture as FixtureId, outcome: r.outcome };
+  }
+  if (fixture === undefined) throw new Error(`no fixture for ${JSON.stringify(r)}`);
+  return { fixtureId: fixture.id, outcome: fixture.b === first ? mirror(r.outcome) : r.outcome };
+}
+
+/** J4's results in order, as fixture results. */
+const j4Results: readonly FixtureResult[] = base.results.reduce<FixtureResult[]>(
+  (done, r) => [...done, toResult(project(done), r)],
+  [],
+);
+
+describe('simulateCorrection: vectors', () => {
+  for (const v of corrections as unknown as readonly CorrectionVector[]) {
+    it(v.name, () => {
+      const results = j4Results.slice(0, v.results);
+      const correction = toResult(project(results), v.correction);
+      const started = new Set(v.started as readonly FixtureId[]);
+      const run = () => simulateCorrection(plan, entries, seed, results, correction, started);
+      const sim = run();
+      expect(run()).toEqual(sim);
+      if (v.expectError !== undefined) {
+        expect(sim).toEqual({ ok: false, error: v.expectError });
+        return;
+      }
+      if (!sim.ok) throw new Error(`simulate: ${sim.error.code}`);
+      expect(sim.value.voided).toEqual(v.expect?.voided);
+      const fixtures = allFixtures(sim.value.projection);
+      for (const [id, want] of Object.entries(v.expect?.fixtures ?? {})) {
+        expect(
+          fixtures.find((f) => f.id === id),
+          id,
+        ).toMatchObject(want);
+      }
+      const voided = new Set<string>(sim.value.voided);
+      const corrected = results.map((r) => (r.fixtureId === correction.fixtureId ? correction : r));
+      expect(sim.value.projection).toEqual(
+        project(corrected.filter((r) => !voided.has(r.fixtureId))),
+      );
+    });
+  }
+});
+
+describe('simulateCorrection', () => {
+  const groupsOnly = j4Results.slice(0, 18);
+
+  it('passes an error of the current projection through', () => {
+    const [first] = j4Results;
+    if (first === undefined) throw new Error('no results');
+    const broken = [first, first];
+    expect(simulateCorrection(plan, entries, seed, broken, first, new Set())).toEqual({
+      ok: false,
+      error: { code: 'DUPLICATE_RESULT', details: { fixtureId: first.fixtureId } },
+    });
+  });
+
+  it('applies the corrected outcome to its fixture', () => {
+    const [first] = groupsOnly;
+    if (first === undefined) throw new Error('no results');
+    const correction = { ...first, outcome: mirror(first.outcome) };
+    const sim = simulateCorrection(plan, entries, seed, groupsOnly, correction, new Set());
+    if (!sim.ok) throw new Error(sim.error.code);
+    const fixture = allFixtures(sim.value.projection).find((f) => f.id === first.fixtureId);
+    expect(fixture?.outcome).toEqual(correction.outcome);
+  });
+
+  it('never voids the corrected fixture, even when it is in started', () => {
+    const results = j4Results.slice(0, 19);
+    const qf = results[18];
+    if (qf === undefined) throw new Error('no quarter-final');
+    const correction = { ...qf, outcome: mirror(qf.outcome) };
+    const sim = simulateCorrection(
+      plan,
+      entries,
+      seed,
+      results,
+      correction,
+      new Set([qf.fixtureId]),
+    );
+    expect(sim.ok && sim.value.voided).toEqual([]);
+  });
+
+  it('ignores started ids that are not fixtures of the tournament', () => {
+    const [first] = groupsOnly;
+    if (first === undefined) throw new Error('no results');
+    const started = new Set(['ko-r9-m9' as FixtureId]);
+    const sim = simulateCorrection(plan, entries, seed, groupsOnly, first, started);
+    expect(sim.ok && sim.value.voided).toEqual([]);
+  });
+});
