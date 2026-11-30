@@ -12,7 +12,10 @@ export type {
   TournamentFormat,
 } from './format.js';
 export type { EntryId, FixtureId, StageId } from './ids.js';
-export { createFormatRegistry } from './registry.js';
+export { createFormatRegistry, tournamentFormats } from './registry.js';
+export { projectTournament } from './pipeline/project.js';
+export type { StageProjection, TournamentProjection } from './pipeline/project.js';
+export type { Advancement, PlanInvalidReason, StagePlan, TournamentPlan } from './pipeline/plan.js';
 export { seedByRating } from './seeding/by-rating.js';
 export { seedManual } from './seeding/manual.js';
 export { seedRandom } from './seeding/random.js';

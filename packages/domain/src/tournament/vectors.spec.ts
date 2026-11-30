@@ -20,17 +20,35 @@
  * `byes` (entries with a bye fixture, any order), `separated` (pairs in different halves),
  * `complete`, and `standings` (`toMatchObject`, same length, rows ordered by rank then entry id).
  * Every vector is projected twice and both runs must be identical.
+ *
+ * `__vectors__/j4.json` is an array of `{ name, plan, entries: [{ id, rating }], seed, results, expect }`:
+ * `projectTournament(plan, seedByRating(entries), seed, …)` with a groups stage `grp` feeding a
+ * knockout `ko`. A result is `{ a, b, outcome }` (a group match, outcome seen from `a`) or
+ * `{ winner, outcome }` (the pending knockout fixture holding `winner`, outcome seen from the
+ * winner); the runner turns each into a `FixtureResult` against the projection so far and
+ * re-projects after every result. `expect.groups` gives each group's members in final standing
+ * order (checked as a set before any result, as the order at the end); `expect.draw` gives the
+ * knockout's first-round positions as slot ids (`null` = bye). After every prefix of results each
+ * first-round side must show the real entry of its slot exactly when the slot's group is
+ * complete (else `null`), and a fixture must be `ready` exactly when both its groups are
+ * complete — so the draw is the same before and after every group result. `expect.complete` and
+ * `expect.finalStandings` (`toMatchObject`, same length, rows ordered by rank then entry id)
+ * are checked at the end.
  */
 import { describe, expect, it } from 'vitest';
 import type { GameScore, GamesToWin, MatchOutcome, PointsPerGame } from '../scoring/index.js';
 import { seededRandom } from '../shared/random.js';
 import { other } from '../shared/side.js';
-import type { Standing } from './format.js';
+import type { Fixture, FixtureResult, Standing } from './format.js';
 import type { EntryId, StageId } from './ids.js';
+import { projectTournament, type TournamentProjection } from './pipeline/project.js';
+import type { TournamentPlan } from './pipeline/plan.js';
+import { seedByRating } from './seeding/by-rating.js';
 import { roundRobinGroups } from './formats/round-robin-groups/format.js';
 import { singleElimination, type KnockoutState } from './formats/single-elimination/format.js';
 import groupStandings from './__vectors__/group-standings.json' with { type: 'json' };
 import knockout from './__vectors__/knockout.json' with { type: 'json' };
+import j4 from './__vectors__/j4.json' with { type: 'json' };
 
 interface VectorResult {
   readonly a: string;
@@ -167,6 +185,117 @@ describe('knockout', () => {
       );
       expect(standings).toHaveLength(v.expect.standings.length);
       expect(standings).toMatchObject(v.expect.standings);
+    });
+  }
+});
+
+type PipelineResult =
+  | { readonly a: string; readonly b: string; readonly outcome: MatchOutcome }
+  | { readonly winner: string; readonly outcome: MatchOutcome };
+
+interface PipelineVector {
+  readonly name: string;
+  readonly plan: TournamentPlan;
+  readonly entries: readonly { readonly id: string; readonly rating: number }[];
+  readonly seed: string;
+  readonly results: readonly PipelineResult[];
+  readonly expect: {
+    readonly groups: Readonly<Record<string, readonly string[]>>;
+    readonly draw: readonly (string | null)[];
+    readonly complete: boolean;
+    readonly finalStandings: readonly Readonly<Record<string, unknown>>[];
+  };
+}
+
+function projectPipeline(
+  v: PipelineVector,
+  results: readonly FixtureResult[],
+): TournamentProjection {
+  const entries = seedByRating(
+    v.entries.map((e) => ({ entryId: e.id as EntryId, rating: e.rating })),
+    seededRandom(v.seed),
+  );
+  const res = projectTournament(v.plan, entries, v.seed, results);
+  if (!res.ok) throw new Error(`project: ${res.error.code} ${JSON.stringify(res.error.details)}`);
+  return res.value;
+}
+
+const fixturesOf = (p: TournamentProjection, stageId: string): readonly Fixture[] =>
+  p.stages.find((s) => s.stageId === stageId)?.fixtures ?? [];
+
+function toFixtureResult(p: TournamentProjection, r: PipelineResult): FixtureResult {
+  const [first, holds] =
+    'winner' in r
+      ? [r.winner, (f: Fixture) => f.status === 'ready' && (f.a === r.winner || f.b === r.winner)]
+      : [r.a, (f: Fixture) => (f.a === r.a && f.b === r.b) || (f.a === r.b && f.b === r.a)];
+  const fixture = p.stages.flatMap((s) => s.fixtures).find(holds);
+  if (fixture === undefined) throw new Error(`no fixture for ${JSON.stringify(r)}`);
+  const outcome = fixture.a === first ? r.outcome : mirror(r.outcome);
+  return { fixtureId: fixture.id, outcome };
+}
+
+/** `slot:grp:<group>:<position>` → its group and the entry at that position of `expect.groups`. */
+function slotOccupant(v: PipelineVector, slot: string): { group: string; entry: string } {
+  const [, , group = '', position = ''] = slot.split(':');
+  const entry = v.expect.groups[group]?.[Number(position) - 1];
+  if (entry === undefined) throw new Error(`bad slot ${slot}`);
+  return { group, entry };
+}
+
+/** First-round sides and status follow the fixed slot draw at every step. */
+function checkDraw(v: PipelineVector, p: TournamentProjection): void {
+  const done = (group: string): boolean =>
+    fixturesOf(p, 'grp')
+      .filter((f) => f.groupId === group)
+      .every((f) => f.status === 'done');
+  const side = (slot: string | null): string | null => {
+    if (slot === null) return null;
+    const { group, entry } = slotOccupant(v, slot);
+    return done(group) ? entry : null;
+  };
+  const filled = (slot: string | null): boolean => slot === null || side(slot) !== null;
+  const firstRound = fixturesOf(p, 'ko').filter((f) => f.round === 1);
+  expect(firstRound).toHaveLength(v.expect.draw.length / 2);
+  firstRound.forEach((f, m) => {
+    const [sa = null, sb = null] = v.expect.draw.slice(2 * m, 2 * m + 2);
+    expect([f.a, f.b], f.id).toEqual([side(sa), side(sb)]);
+    const isBye = sa === null || sb === null;
+    const open = isBye ? 'bye' : 'ready';
+    const status = filled(sa) && filled(sb) ? open : 'waiting';
+    expect(f.status, f.id).toBe(f.outcome === undefined ? status : 'done');
+  });
+}
+
+describe('pipeline', () => {
+  for (const v of j4 as unknown as readonly PipelineVector[]) {
+    it(v.name, () => {
+      const start = projectPipeline(v, []);
+      for (const [group, members] of Object.entries(v.expect.groups)) {
+        const inGroup = fixturesOf(start, 'grp').filter((f) => f.groupId === group);
+        expect(new Set(inGroup.flatMap((f) => [f.a, f.b])), group).toEqual(new Set(members));
+      }
+      const applied: FixtureResult[] = [];
+      let p = start;
+      checkDraw(v, p);
+      for (const r of v.results) {
+        applied.push(toFixtureResult(p, r));
+        p = projectPipeline(v, applied);
+        checkDraw(v, p);
+      }
+      expect(projectPipeline(v, applied)).toEqual(p);
+      const grp = p.stages.find((s) => s.stageId === 'grp')?.standings ?? [];
+      for (const [group, members] of Object.entries(v.expect.groups)) {
+        expect(
+          grp.filter((s) => s.groupId === group).map((s) => s.entryId),
+          group,
+        ).toEqual(members);
+      }
+      expect(p.complete).toBe(v.expect.complete);
+      const final = [...p.finalStandings].sort(
+        (x, y) => x.rank - y.rank || x.entryId.localeCompare(y.entryId),
+      );
+      expect(final).toHaveLength(v.expect.finalStandings.length);
+      expect(final).toMatchObject(v.expect.finalStandings);
     });
   }
 });

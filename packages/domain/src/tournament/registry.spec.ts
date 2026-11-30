@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { err, ok } from '../shared/result.js';
 import { domainError } from '../shared/domain-error.js';
 import type { AnyTournamentFormat } from './format.js';
-import { createFormatRegistry } from './registry.js';
+import { roundRobinGroups } from './formats/round-robin-groups/format.js';
+import { singleElimination } from './formats/single-elimination/format.js';
+import { createFormatRegistry, tournamentFormats } from './registry.js';
 
 const stub: AnyTournamentFormat = {
   id: 'stub',
@@ -31,5 +33,19 @@ describe('createFormatRegistry', () => {
 
   it('throws on a duplicate id (programming error)', () => {
     expect(() => createFormatRegistry([stub, stub])).toThrow('Duplicate registry id: stub');
+  });
+});
+
+describe('tournamentFormats', () => {
+  it('holds the built-in formats by id', () => {
+    expect(tournamentFormats.ids()).toEqual(['round-robin-groups', 'single-elimination']);
+    expect(tournamentFormats.get('round-robin-groups')).toEqual({
+      ok: true,
+      value: roundRobinGroups,
+    });
+    expect(tournamentFormats.get('single-elimination')).toEqual({
+      ok: true,
+      value: singleElimination,
+    });
   });
 });
