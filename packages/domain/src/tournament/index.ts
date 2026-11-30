@@ -16,7 +16,7 @@ export { createFormatRegistry, tournamentFormats } from './registry.js';
 export { projectTournament } from './pipeline/project.js';
 export type { StageProjection, TournamentProjection } from './pipeline/project.js';
 export { simulateCorrection } from './simulate-correction.js';
-export type { CorrectionSimulation } from './simulate-correction.js';
+export type { CorrectionInput, CorrectionSimulation } from './simulate-correction.js';
 export type { Advancement, PlanInvalidReason, StagePlan, TournamentPlan } from './pipeline/plan.js';
 export { seedByRating } from './seeding/by-rating.js';
 export { seedManual } from './seeding/manual.js';

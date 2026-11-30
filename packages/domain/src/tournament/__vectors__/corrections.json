@@ -1,6 +1,6 @@
 [
   {
-    "name": "group: p12 beats p07 instead — g1 order p01 p06 p12 p07, both qualifiers unchanged",
+    "name": "group: p12 beats p07 instead \u2014 g1 order p01 p06 p12 p07, both qualifiers unchanged",
     "results": 23,
     "started": [],
     "correction": {
@@ -19,13 +19,21 @@
     "expect": {
       "voided": [],
       "fixtures": {
-        "ko-r1-m3": { "a": "p03", "b": "p06", "status": "done" },
-        "ko-r3-m1": { "a": "p01", "b": "p05", "status": "done" }
+        "ko-r1-m3": {
+          "a": "p03",
+          "b": "p06",
+          "status": "done"
+        },
+        "ko-r3-m1": {
+          "a": "p01",
+          "b": "p05",
+          "status": "done"
+        }
       }
     }
   },
   {
-    "name": "group: p04 beats p03 — g3 winner and runner-up swap; started quarter-final ko-r1-m2 (g3:2 v g2:2) voided, unstarted ko-r1-m3 (g3:1 v g1:2) re-paired",
+    "name": "group: p04 beats p03 \u2014 g3 winner and runner-up swap; started quarter-final ko-r1-m2 (g3:2 v g2:2) voided, unstarted ko-r1-m3 (g3:1 v g1:2) re-paired",
     "results": 18,
     "started": ["ko-r1-m2"],
     "correction": {
@@ -44,13 +52,21 @@
     "expect": {
       "voided": ["ko-r1-m2"],
       "fixtures": {
-        "ko-r1-m2": { "a": "p03", "b": "p02", "status": "ready" },
-        "ko-r1-m3": { "a": "p04", "b": "p06", "status": "ready" }
+        "ko-r1-m2": {
+          "a": "p03",
+          "b": "p02",
+          "status": "ready"
+        },
+        "ko-r1-m3": {
+          "a": "p04",
+          "b": "p06",
+          "status": "ready"
+        }
       }
     }
   },
   {
-    "name": "group: p07 beats p06 — only g1:2 changes (p06 -> p07); the bottom half and the final are voided, the top half keeps its results",
+    "name": "group: p07 beats p06 \u2014 only g1:2 changes (p06 -> p07); the bottom half and the final are voided, the top half keeps its results",
     "results": 23,
     "started": [],
     "correction": {
@@ -69,16 +85,36 @@
     "expect": {
       "voided": ["ko-r1-m3", "ko-r2-m2", "ko-r3-m1"],
       "fixtures": {
-        "ko-r1-m2": { "a": "p04", "b": "p02", "status": "done" },
-        "ko-r2-m1": { "a": "p01", "b": "p04", "status": "done" },
-        "ko-r1-m3": { "a": "p03", "b": "p07", "status": "ready" },
-        "ko-r2-m2": { "a": null, "b": "p05", "status": "waiting" },
-        "ko-r3-m1": { "a": "p01", "b": null, "status": "waiting" }
+        "ko-r1-m2": {
+          "a": "p04",
+          "b": "p02",
+          "status": "done"
+        },
+        "ko-r2-m1": {
+          "a": "p01",
+          "b": "p04",
+          "status": "done"
+        },
+        "ko-r1-m3": {
+          "a": "p03",
+          "b": "p07",
+          "status": "ready"
+        },
+        "ko-r2-m2": {
+          "a": null,
+          "b": "p05",
+          "status": "waiting"
+        },
+        "ko-r3-m1": {
+          "a": "p01",
+          "b": null,
+          "status": "waiting"
+        }
       }
     }
   },
   {
-    "name": "knockout: p02 wins quarter-final ko-r1-m2 instead of p04 — its semi-final and the final are voided",
+    "name": "knockout: p02 wins quarter-final ko-r1-m2 instead of p04 \u2014 its semi-final and the final are voided",
     "results": 23,
     "started": [],
     "correction": {
@@ -97,15 +133,31 @@
     "expect": {
       "voided": ["ko-r2-m1", "ko-r3-m1"],
       "fixtures": {
-        "ko-r1-m2": { "a": "p04", "b": "p02", "status": "done" },
-        "ko-r2-m1": { "a": "p01", "b": "p02", "status": "ready" },
-        "ko-r2-m2": { "a": "p03", "b": "p05", "status": "done" },
-        "ko-r3-m1": { "a": null, "b": "p05", "status": "waiting" }
+        "ko-r1-m2": {
+          "a": "p04",
+          "b": "p02",
+          "status": "done"
+        },
+        "ko-r2-m1": {
+          "a": "p01",
+          "b": "p02",
+          "status": "ready"
+        },
+        "ko-r2-m2": {
+          "a": "p03",
+          "b": "p05",
+          "status": "done"
+        },
+        "ko-r3-m1": {
+          "a": null,
+          "b": "p05",
+          "status": "waiting"
+        }
       }
     }
   },
   {
-    "name": "knockout: p06 wins quarter-final ko-r1-m3, final not played or started — only the semi-final is voided",
+    "name": "knockout: p06 wins quarter-final ko-r1-m3, final not played or started \u2014 only the semi-final is voided",
     "results": 22,
     "started": [],
     "correction": {
@@ -124,13 +176,21 @@
     "expect": {
       "voided": ["ko-r2-m2"],
       "fixtures": {
-        "ko-r2-m2": { "a": "p06", "b": "p05", "status": "ready" },
-        "ko-r3-m1": { "a": "p01", "b": null, "status": "waiting" }
+        "ko-r2-m2": {
+          "a": "p06",
+          "b": "p05",
+          "status": "ready"
+        },
+        "ko-r3-m1": {
+          "a": "p01",
+          "b": null,
+          "status": "waiting"
+        }
       }
     }
   },
   {
-    "name": "knockout: semi-final ko-r2-m1 rescored, p01 still wins — nothing voided",
+    "name": "knockout: semi-final ko-r2-m1 rescored, p01 still wins \u2014 nothing voided",
     "results": 23,
     "started": [],
     "correction": {
@@ -150,25 +210,138 @@
     "expect": {
       "voided": [],
       "fixtures": {
-        "ko-r2-m1": { "a": "p01", "b": "p04", "status": "done" },
-        "ko-r3-m1": { "a": "p01", "b": "p05", "status": "done" }
+        "ko-r2-m1": {
+          "a": "p01",
+          "b": "p04",
+          "status": "done"
+        },
+        "ko-r3-m1": {
+          "a": "p01",
+          "b": "p05",
+          "status": "done"
+        }
       }
     }
   },
   {
-    "name": "knockout: started semi-final ko-r2-m2 (p03 v p05) loses p03 when p06 wins ko-r1-m3 — voided although it has no result",
+    "name": "knockout: started semi-final ko-r2-m2 (p03 v p05) loses p03 when p06 wins ko-r1-m3 \u2014 voided although it has no result",
     "results": 20,
     "started": ["ko-r2-m2", "ko-r2-m1"],
     "correction": {
       "fixture": "ko-r1-m3",
       "winner": "p06",
-      "outcome": { "kind": "walkover", "winner": "A" }
+      "outcome": {
+        "kind": "walkover",
+        "winner": "A"
+      }
     },
     "expect": {
       "voided": ["ko-r2-m2"],
       "fixtures": {
-        "ko-r2-m1": { "a": "p01", "b": "p04", "status": "ready" },
-        "ko-r2-m2": { "a": "p06", "b": "p05", "status": "ready" }
+        "ko-r2-m1": {
+          "a": "p01",
+          "b": "p04",
+          "status": "ready"
+        },
+        "ko-r2-m2": {
+          "a": "p06",
+          "b": "p05",
+          "status": "ready"
+        }
+      }
+    }
+  },
+  {
+    "name": "no-op group rescore with a started bye (ko-r1-m1) and a started waiting semi-final (ko-r2-m1, p01 v ?) \u2014 unchanged sides, nothing voided",
+    "results": 18,
+    "started": ["ko-r1-m1", "ko-r2-m1"],
+    "correction": {
+      "a": "p01",
+      "b": "p06",
+      "outcome": {
+        "kind": "played",
+        "winner": "A",
+        "games": [
+          [11, 9],
+          [11, 9],
+          [11, 9]
+        ]
+      }
+    },
+    "expect": {
+      "voided": [],
+      "fixtures": {
+        "ko-r1-m1": {
+          "a": "p01",
+          "b": null,
+          "status": "bye"
+        },
+        "ko-r2-m1": {
+          "a": "p01",
+          "b": null,
+          "status": "waiting"
+        }
+      }
+    }
+  },
+  {
+    "name": "knockout: p06 wins ko-r1-m3 while the final (p01 v p05) has started \u2014 semi-final voided and the started final falls back to waiting",
+    "results": 22,
+    "started": ["ko-r3-m1"],
+    "correction": {
+      "fixture": "ko-r1-m3",
+      "winner": "p06",
+      "outcome": {
+        "kind": "played",
+        "winner": "A",
+        "games": [
+          [11, 5],
+          [11, 6],
+          [11, 7]
+        ]
+      }
+    },
+    "expect": {
+      "voided": ["ko-r2-m2", "ko-r3-m1"],
+      "fixtures": {
+        "ko-r3-m1": {
+          "a": "p01",
+          "b": null,
+          "status": "waiting"
+        }
+      }
+    }
+  },
+  {
+    "name": "group: p04 beats p03 after the whole J4 \u2014 the g3 swap re-pairs both quarter-finals, every non-bye knockout fixture is voided",
+    "results": 23,
+    "started": [],
+    "correction": {
+      "a": "p04",
+      "b": "p03",
+      "outcome": {
+        "kind": "played",
+        "winner": "A",
+        "games": [
+          [11, 5],
+          [11, 6],
+          [11, 7]
+        ]
+      }
+    },
+    "expect": {
+      "voided": ["ko-r1-m2", "ko-r1-m3", "ko-r2-m1", "ko-r2-m2", "ko-r3-m1"],
+      "fixtures": {
+        "ko-r1-m2": {
+          "a": "p03",
+          "b": "p02",
+          "status": "ready"
+        },
+        "ko-r1-m3": {
+          "a": "p04",
+          "b": "p06",
+          "status": "ready"
+        }
       }
     }
   },
@@ -189,7 +362,12 @@
         ]
       }
     },
-    "expectError": { "code": "UNKNOWN_FIXTURE", "details": { "fixtureId": "ko-r1-m2" } }
+    "expectError": {
+      "code": "UNKNOWN_FIXTURE",
+      "details": {
+        "fixtureId": "ko-r1-m2"
+      }
+    }
   },
   {
     "name": "a fixture that does not exist cannot be corrected",
@@ -208,6 +386,11 @@
         ]
       }
     },
-    "expectError": { "code": "UNKNOWN_FIXTURE", "details": { "fixtureId": "ko-r4-m1" } }
+    "expectError": {
+      "code": "UNKNOWN_FIXTURE",
+      "details": {
+        "fixtureId": "ko-r4-m1"
+      }
+    }
   }
 ]

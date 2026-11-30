@@ -166,7 +166,9 @@ export interface ProjectionInput {
 }
 
 /** Plan validation (`PLAN_INVALID`) and every stage initialized, no result applied yet. */
-function start(input: ProjectionInput): Result<StageRun[], TournamentError> {
+function start(
+  input: Pick<ProjectionInput, 'plan' | 'entries' | 'seed'>,
+): Result<StageRun[], TournamentError> {
   const stages = validatePlan(input.plan);
   return stages.ok ? initializeRuns(stages.value, input.entries, input.seed) : stages;
 }
@@ -181,13 +183,21 @@ export function projectTournament(
   seed: string,
   results: readonly FixtureResult[],
 ): Result<TournamentProjection, TournamentError> {
-  let runs = start({ plan, entries, seed, results });
+  let runs = start({ plan, entries, seed });
   for (const result of results) {
     if (!runs.ok) break;
     runs = applyToRuns(runs.value, result);
   }
   return runs.ok ? ok(projectRuns(runs.value)) : runs;
 }
+
+/** Every fixture of the projection by id. */
+export const fixturesById = (p: TournamentProjection): ReadonlyMap<FixtureId, Fixture> =>
+  new Map(p.stages.flatMap((s) => s.fixtures).map((f) => [f.id, f]));
+
+/** Both fixtures known and with the same real sides, in order (side A/B decides the outcome). */
+export const sameSides = (x: Fixture | undefined, y: Fixture | undefined): boolean =>
+  x !== undefined && y !== undefined && x.a === y.a && x.b === y.b;
 
 export interface LenientProjection {
   projection: TournamentProjection;
@@ -206,15 +216,14 @@ export function projectLeniently(
   input: ProjectionInput,
   reference: TournamentProjection,
 ): Result<LenientProjection, TournamentError> {
-  const before = new Map(reference.stages.flatMap((s) => s.fixtures).map((f) => [f.id, f]));
+  const before = fixturesById(reference);
   const init = start(input);
   if (!init.ok) return init;
   let runs = init.value;
   const dropped: FixtureId[] = [];
   for (const result of input.results) {
     const now = projectedFixture(runs, result.fixtureId);
-    const was = before.get(result.fixtureId);
-    if (now?.status !== 'ready' || now.a !== was?.a || now.b !== was?.b) {
+    if (now?.status !== 'ready' || !sameSides(now, before.get(result.fixtureId))) {
       dropped.push(result.fixtureId);
       continue;
     }

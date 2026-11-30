@@ -103,7 +103,7 @@ describe('simulateCorrection: vectors', () => {
       const results = j4Results.slice(0, v.results);
       const correction = toResult(project(results), v.correction);
       const started = new Set(v.started as readonly FixtureId[]);
-      const run = () => simulateCorrection(plan, entries, seed, results, correction, started);
+      const run = () => simulateCorrection({ plan, entries, seed, results, correction, started });
       const sim = run();
       expect(run()).toEqual(sim);
       if (v.expectError !== undefined) {
@@ -135,7 +135,16 @@ describe('simulateCorrection', () => {
     const [first] = j4Results;
     if (first === undefined) throw new Error('no results');
     const broken = [first, first];
-    expect(simulateCorrection(plan, entries, seed, broken, first, new Set())).toEqual({
+    expect(
+      simulateCorrection({
+        plan,
+        entries,
+        seed,
+        results: broken,
+        correction: first,
+        started: new Set(),
+      }),
+    ).toEqual({
       ok: false,
       error: { code: 'DUPLICATE_RESULT', details: { fixtureId: first.fixtureId } },
     });
@@ -145,7 +154,14 @@ describe('simulateCorrection', () => {
     const [first] = groupsOnly;
     if (first === undefined) throw new Error('no results');
     const correction = { ...first, outcome: mirror(first.outcome) };
-    const sim = simulateCorrection(plan, entries, seed, groupsOnly, correction, new Set());
+    const sim = simulateCorrection({
+      plan,
+      entries,
+      seed,
+      results: groupsOnly,
+      correction,
+      started: new Set(),
+    });
     if (!sim.ok) throw new Error(sim.error.code);
     const fixture = allFixtures(sim.value.projection).find((f) => f.id === first.fixtureId);
     expect(fixture?.outcome).toEqual(correction.outcome);
@@ -156,14 +172,14 @@ describe('simulateCorrection', () => {
     const qf = results[18];
     if (qf === undefined) throw new Error('no quarter-final');
     const correction = { ...qf, outcome: mirror(qf.outcome) };
-    const sim = simulateCorrection(
+    const sim = simulateCorrection({
       plan,
       entries,
       seed,
       results,
       correction,
-      new Set([qf.fixtureId]),
-    );
+      started: new Set([qf.fixtureId]),
+    });
     expect(sim.ok && sim.value.voided).toEqual([]);
   });
 
@@ -171,7 +187,14 @@ describe('simulateCorrection', () => {
     const [first] = groupsOnly;
     if (first === undefined) throw new Error('no results');
     const started = new Set(['ko-r9-m9' as FixtureId]);
-    const sim = simulateCorrection(plan, entries, seed, groupsOnly, first, started);
+    const sim = simulateCorrection({
+      plan,
+      entries,
+      seed,
+      results: groupsOnly,
+      correction: first,
+      started,
+    });
     expect(sim.ok && sim.value.voided).toEqual([]);
   });
 });
