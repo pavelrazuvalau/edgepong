@@ -250,7 +250,7 @@ Enforced by ESLint/depcruise.
 
 | Point | Interface | MVP implementations | Future |
 |---|---|---|---|
-| Scoring rules | `ScoringRuleset` (`packages/domain/scoring`) | ITTF-11, legacy-21 | custom |
+| Scoring rules | `ScoringRuleset` (`@edgepong/domain/scoring`) | ITTF-11, legacy-21 | custom |
 | Rating | `RatingCalculator` | `elo` | `glicko2`, `trueskill`, seasons |
 | Tournament format | `TournamentFormat` | `round-robin-groups`, `single-elimination` | `double-elimination`, `swiss` |
 | Authenticator | `AuthenticatorVerifier` | `device-key:Ed25519`, `device-key:ES256` | `webauthn` |
@@ -276,12 +276,22 @@ export interface TournamentFormat<Config, State> {
 }
 ```
 
-Stages form a pipeline (e.g. groups → knockout). A later stage is planned before its participants exist:
-`advancement.slots` yields placeholder entries (`Slot`: id, seed, optional separation key) that stand in for
-"group A, 1st place", and `resolve` maps a slot to the real `EntryId` once the standings are decided. A result
-correction in an earlier stage is checked with `simulateCorrection`: it recomputes the pipeline on a copy and
-reports which fixtures (positional ids, so they stay comparable) change participants or results; nothing is
-written until the caller confirms. See `docs/specs/2026-11-29-domain-design.md` §4.5.
+Stages form a pipeline (e.g. groups → knockout). The draw of a later stage is fixed when the stage is
+created: it is initialized with placeholder entries before its participants exist. `advancement.slots(state,
+count)` yields one `Slot` (id `slot:<stage>:<group>:<position>`, seed, `separationKey` = source group) per
+"group A, 1st place"; `resolve` maps a slot to the real `EntryId` once that group is complete. Knockout
+fixtures become `ready` when the groups feeding both of their sides are complete, so a correction never
+redraws the bracket. Final standings are the last stage's, then the non-advancing entries of earlier
+stages; groups keep their stage order. A group tie that only a lot can break is drawn per tie: the seed is
+derived from the group's `lotSeed` and the tied entry ids, so one tie's outcome does not depend on another.
+The round-robin and single-elimination configs both carry `pointsPerGame`, used to tell a complete last game
+from an unfinished one in retirement outcomes.
+
+A result correction in an earlier stage is checked with `simulateCorrection(input)`: it takes one object
+(plan, entries, seed, results, the corrected `FixtureResult` and the set of `started` fixtures) and returns
+`{ projection, voided }` — the projection after the correction and the sorted ids of the fixtures to void
+(positional ids, so they stay comparable). Nothing is written until the caller confirms. See
+`docs/specs/2026-11-29-domain-design.md` §4.5.
 
 The domain package exposes four entry points: `@edgepong/domain` (shared kernel: `Result`, errors, ids,
 random, registry), `@edgepong/domain/scoring`, `@edgepong/domain/rating` and `@edgepong/domain/tournament`.
