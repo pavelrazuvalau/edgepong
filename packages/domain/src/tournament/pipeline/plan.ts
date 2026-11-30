@@ -38,7 +38,8 @@ export type PlanInvalidReason =
   | 'advance-missing'
   | 'advance-not-supported'
   | 'advance-on-last'
-  | 'advance-invalid';
+  | 'advance-invalid'
+  | 'advance-count';
 
 const invalid = (
   stageId: StageId,

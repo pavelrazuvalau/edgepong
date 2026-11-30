@@ -53,37 +53,41 @@ export function realStandings(
 }
 
 /**
- * Entries of stage k (not the last) that did not advance, as final-standings rows: ordered by
- * group position, then group order; the group position p is the row's place in its group's
- * standings, and it did not advance when p > `advance.count`. Ranks continue after the
- * `slots` count of stage k + 1 and are joint per position: rank = advanced + (rows at earlier
- * non-advancing positions, all groups) + 1 — fixed by the structure alone. Only rows of complete
- * groups are listed (a group is complete when all its fixtures are done); rows keep their
- * stage stats and `groupId`.
+ * Entries of stage k (not the last) that did not advance, as final-standings rows. Everything is
+ * derived from stage k + 1's slots, relying on the advancement contract that a slot's
+ * `separationKey` names its source group (round-robin: the group id):
+ * - a group's cut-off is the number of slots keyed by it; a row at group position p (its place in
+ *   its group's standings) did not advance when p is past the cut-off;
+ * - a group is decided once `advancement.resolve` fills one of its slots (round-robin: when the
+ *   group is complete); only rows of decided groups are listed.
+ * Rows are ordered by group position, then by the stage's group order. Ranks continue after the
+ * slot count and are joint per position: rank = slots + (non-advancing rows at earlier
+ * positions, all groups) + 1 — fixed by the structure alone. Rows keep their stage stats and
+ * `groupId`.
  */
 function eliminated(runs: readonly StageRun[], k: number): Standing[] {
   const run = runs[k];
-  const advanced = runs[k + 1]?.slots.size ?? 0;
-  const count = run?.stage.advance?.count;
-  if (run === undefined || count === undefined) return [];
-  const { format } = run.stage;
-  const fixtures = format.fixtures(run.state);
+  const slots = [...(runs[k + 1]?.slots.values() ?? [])];
+  const advancement = run?.stage.format.advancement;
+  if (run === undefined || advancement === undefined) return [];
+  const keyed = (groupId: string | undefined): Slot[] =>
+    slots.filter((slot) => slot.separationKey === groupId);
+  const decided = (groupId: string | undefined): boolean =>
+    keyed(groupId).some((slot) => advancement.resolve(run.state, slot) !== null);
   const seen = new Map<string, number>();
-  const rows = format
+  const rows = run.stage.format
     .standings(run.state)
     .map((s) => {
       const position = (seen.get(s.groupId ?? '') ?? 0) + 1;
       seen.set(s.groupId ?? '', position);
       return { s, position };
     })
-    .filter(({ position }) => position > count)
+    .filter(({ s, position }) => position > keyed(s.groupId).length)
     .sort((x, y) => x.position - y.position);
-  const complete = (groupId: string | undefined): boolean =>
-    fixtures.filter((f) => f.groupId === groupId).every((f) => f.status === 'done');
   const ranked = rows.flatMap(({ s, position }) => {
-    if (!complete(s.groupId)) return [];
+    if (!decided(s.groupId)) return [];
     const before = rows.filter((r) => r.position < position).length;
-    return [{ ...s, rank: advanced + before + 1 }];
+    return [{ ...s, rank: slots.length + before + 1 }];
   });
   return realStandings(ranked, (id) => realEntry(runs, k, id));
 }
@@ -91,6 +95,9 @@ function eliminated(runs: readonly StageRun[], k: number): Standing[] {
 /**
  * Final standings (spec §4.5): the last stage's standings, then the non-advancing entries of
  * each earlier stage, latest stage first (`eliminated`). All with real entries.
+ * - Groups keep the stage's group order (g1, g2, …, g10), not the string order of their ids.
+ * - A last stage with several groups (not specified by the spec) yields its standings as they
+ *   are: ranks per group, so several entries share rank 1.
  */
 export function finalStandings(runs: readonly StageRun[]): Standing[] {
   const last = runs.length - 1;

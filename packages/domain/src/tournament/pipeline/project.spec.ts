@@ -103,6 +103,18 @@ describe('projectTournament: validation and routing', () => {
     });
   });
 
+  it('rejects advance.count larger than a source group with PLAN_INVALID advance-count', () => {
+    // 7 entries in 2 groups: g1 = e1 e4 e5 (3), g2 = e2 e3 e6 e7 (4).
+    const plan = (count: number): TournamentPlan => ({
+      stages: [groups('grp', { groupCount: 2 }, count), knockout('ko')],
+    });
+    expect(projectTournament(plan(4), entries(7), 's', [])).toEqual({
+      ok: false,
+      error: { code: 'PLAN_INVALID', details: { stageId: 'grp', reason: 'advance-count' } },
+    });
+    expect(projectTournament(plan(3), entries(7), 's', []).ok).toBe(true);
+  });
+
   it('routes by the longest matching stage id prefix', () => {
     const plan: TournamentPlan = {
       stages: [groups('grp', { groupCount: 3 }, 1), knockout('grp-ko')],
@@ -168,6 +180,11 @@ describe('projectTournament: slots', () => {
     // g2 and g3 complete, their semi-final played: the format pairs slot g1:1 (bye) with the
     // winner, but g1 is not complete.
     const g23 = ['g2', 'g3'].flatMap((g) => groupResults(plan6, 6, 'grp', g));
+    expect(fixture(project(plan6, 6, g23), 'ko-r1-m2')).toMatchObject({
+      a: 'e3',
+      b: 'e2',
+      status: 'ready',
+    });
     const semi = result('ko-r1-m2');
     const p = project(plan6, 6, [...g23, semi]);
     const final = fixture(p, 'ko-r2-m1');

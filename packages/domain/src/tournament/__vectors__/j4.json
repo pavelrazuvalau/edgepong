@@ -1,6 +1,6 @@
 [
   {
-    "name": "J4: 12 players, 3 groups of 4, top 2 into an 8-draw with byes for the two top group winners",
+    "name": "J4: 12 players, 3 groups of 4, top 2 into an 8-draw with byes for the two top group winners; groups finish g1, g3, g2",
     "plan": {
       "stages": [
         {
@@ -158,6 +158,84 @@
         }
       },
       {
+        "a": "p03",
+        "b": "p04",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p03",
+        "b": "p09",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p03",
+        "b": "p10",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p04",
+        "b": "p09",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p04",
+        "b": "p10",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p09",
+        "b": "p10",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
         "a": "p05",
         "b": "p02",
         "outcome": {
@@ -226,84 +304,6 @@
       {
         "a": "p08",
         "b": "p11",
-        "outcome": {
-          "kind": "played",
-          "winner": "A",
-          "games": [
-            [11, 5],
-            [11, 6],
-            [11, 7]
-          ]
-        }
-      },
-      {
-        "a": "p03",
-        "b": "p04",
-        "outcome": {
-          "kind": "played",
-          "winner": "A",
-          "games": [
-            [11, 5],
-            [11, 6],
-            [11, 7]
-          ]
-        }
-      },
-      {
-        "a": "p03",
-        "b": "p09",
-        "outcome": {
-          "kind": "played",
-          "winner": "A",
-          "games": [
-            [11, 5],
-            [11, 6],
-            [11, 7]
-          ]
-        }
-      },
-      {
-        "a": "p03",
-        "b": "p10",
-        "outcome": {
-          "kind": "played",
-          "winner": "A",
-          "games": [
-            [11, 5],
-            [11, 6],
-            [11, 7]
-          ]
-        }
-      },
-      {
-        "a": "p04",
-        "b": "p09",
-        "outcome": {
-          "kind": "played",
-          "winner": "A",
-          "games": [
-            [11, 5],
-            [11, 6],
-            [11, 7]
-          ]
-        }
-      },
-      {
-        "a": "p04",
-        "b": "p10",
-        "outcome": {
-          "kind": "played",
-          "winner": "A",
-          "games": [
-            [11, 5],
-            [11, 6],
-            [11, 7]
-          ]
-        }
-      },
-      {
-        "a": "p09",
-        "b": "p10",
         "outcome": {
           "kind": "played",
           "winner": "A",
@@ -442,6 +442,18 @@
         {
           "entryId": "p12",
           "rank": 10
+        }
+      ],
+      "pending": [
+        {
+          "after": 12,
+          "stageId": "ko",
+          "fixtures": ["ko-r1-m3"]
+        },
+        {
+          "after": 18,
+          "stageId": "ko",
+          "fixtures": ["ko-r1-m2", "ko-r1-m3"]
         }
       ]
     }

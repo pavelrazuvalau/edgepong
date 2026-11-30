@@ -31,7 +31,8 @@
  * knockout's first-round positions as slot ids (`null` = bye). After every prefix of results each
  * first-round side must show the real entry of its slot exactly when the slot's group is
  * complete (else `null`), and a fixture must be `ready` exactly when both its groups are
- * complete — so the draw is the same before and after every group result. `expect.complete` and
+ * complete — so the draw is the same before and after every group result. `expect.pending`
+ * (optional) pins a stage's pending fixture ids after the first `after` results. `expect.complete` and
  * `expect.finalStandings` (`toMatchObject`, same length, rows ordered by rank then entry id)
  * are checked at the end.
  */
@@ -202,6 +203,11 @@ interface PipelineVector {
   readonly expect: {
     readonly groups: Readonly<Record<string, readonly string[]>>;
     readonly draw: readonly (string | null)[];
+    readonly pending?: readonly {
+      readonly after: number;
+      readonly stageId: string;
+      readonly fixtures: readonly string[];
+    }[];
     readonly complete: boolean;
     readonly finalStandings: readonly Readonly<Record<string, unknown>>[];
   };
@@ -281,6 +287,13 @@ describe('pipeline', () => {
         applied.push(toFixtureResult(p, r));
         p = projectPipeline(v, applied);
         checkDraw(v, p);
+        for (const c of (v.expect.pending ?? []).filter((x) => x.after === applied.length)) {
+          const pending = p.stages.find((s) => s.stageId === c.stageId)?.pending ?? [];
+          expect(
+            pending.map((f) => f.id),
+            `pending after ${c.after}`,
+          ).toEqual(c.fixtures);
+        }
       }
       expect(projectPipeline(v, applied)).toEqual(p);
       const grp = p.stages.find((s) => s.stageId === 'grp')?.standings ?? [];
