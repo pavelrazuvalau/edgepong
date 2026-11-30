@@ -250,7 +250,7 @@ Enforced by ESLint/depcruise.
 
 | Point | Interface | MVP implementations | Future |
 |---|---|---|---|
-| Scoring rules | `ScoringRuleset` (`@edgepong/domain/scoring`) | ITTF-11, legacy-21 | custom |
+| Scoring rules | `ScoringPreset` in `scoringPresets` (`@edgepong/domain/scoring`) | `ittf-11`, `legacy-21` | custom |
 | Rating | `RatingCalculator` | `elo` | `glicko2`, `trueskill`, seasons |
 | Tournament format | `TournamentFormat` | `round-robin-groups`, `single-elimination` | `double-elimination`, `swiss` |
 | Authenticator | `AuthenticatorVerifier` | `device-key:Ed25519`, `device-key:ES256` | `webauthn` |
@@ -286,7 +286,9 @@ to the real `EntryId` once that group is complete. A projected fixture side fed 
 can show "1st of group g2" for a side that is still `null` without parsing ids. Plan
 validation asks `advancement.accepts(config, advance.count)` when the format has it: round-robin accepts
 only `count === qualifiersPerGroup`, because that value fixes the Reg 3.7.5.5 last-round pairing; any other
-count is `PLAN_INVALID { stageId, reason: 'advance-count' }`. Knockout
+count is `PLAN_INVALID { stageId, reason: 'advance-count' }`. Fixture ids start with `<stageId>-` and
+results are routed by that prefix, so a stage id that, followed by `-`, starts another stage id (`a` and
+`a-g1`) is `PLAN_INVALID { stageId, reason: 'stage-id', conflictsWith }`. Knockout
 fixtures become `ready` when the groups feeding both of their sides are complete, so a correction never
 redraws the bracket. Final standings are the last stage's, then the non-advancing entries of earlier
 stages; groups keep their stage order. A group tie that only a lot can break is drawn per tie: the seed is

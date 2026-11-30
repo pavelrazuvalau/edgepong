@@ -145,13 +145,20 @@ describe('projectTournament: validation and routing', () => {
     });
   });
 
-  it('routes by the longest matching stage id prefix', () => {
-    const plan: TournamentPlan = {
-      stages: [groups('grp', { groupCount: 3 }, 1), knockout('grp-ko')],
-    };
-    const all = ['g1', 'g2', 'g3'].flatMap((g) => groupResults(plan, 6, 'grp', g));
-    const p = project(plan, 6, [...all, result('grp-ko-r1-m2')]);
-    expect(fixture(p, 'grp-ko-r1-m2').status).toBe('done');
+  it('routes a result by its stage id prefix; prefix-ambiguous stage ids are PLAN_INVALID', () => {
+    const plan = (koId: string): TournamentPlan => ({
+      stages: [groups('grp', { groupCount: 3 }, 1), knockout(koId)],
+    });
+    expect(projectTournament(plan('grp-ko'), entries(6), 's', [])).toEqual({
+      ok: false,
+      error: {
+        code: 'PLAN_INVALID',
+        details: { stageId: 'grp-ko', reason: 'stage-id', conflictsWith: 'grp' },
+      },
+    });
+    const all = ['g1', 'g2', 'g3'].flatMap((g) => groupResults(plan('grpko'), 6, 'grp', g));
+    const p = project(plan('grpko'), 6, [...all, result('grpko-r1-m2')]);
+    expect(fixture(p, 'grpko-r1-m2').status).toBe('done');
   });
 });
 

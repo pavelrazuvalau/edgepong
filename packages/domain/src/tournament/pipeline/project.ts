@@ -77,18 +77,12 @@ export function initializeRuns(
   return ok(runs);
 }
 
-/** Index of the stage whose `<stageId>-` is the longest prefix of the fixture id, or −1. */
-function stageOf(runs: readonly StageRun[], fixtureId: string): number {
-  let best = -1;
-  let length = -1;
-  runs.forEach(({ stage }, k) => {
-    if (fixtureId.startsWith(`${stage.stageId}-`) && stage.stageId.length > length) {
-      best = k;
-      length = stage.stageId.length;
-    }
-  });
-  return best;
-}
+/**
+ * Index of the stage whose `<stageId>-` starts the fixture id, or −1. At most one does:
+ * `validatePlan` rejects stage ids that could share a fixture id (`reason: 'stage-id'`).
+ */
+const stageOf = (runs: readonly StageRun[], fixtureId: string): number =>
+  runs.findIndex(({ stage }) => fixtureId.startsWith(`${stage.stageId}-`));
 
 /** A fixture as projected now (real entries, projected status), or `undefined` when unknown. */
 function projectedFixture(runs: readonly StageRun[], fixtureId: FixtureId): Fixture | undefined {

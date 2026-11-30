@@ -1,6 +1,6 @@
 # 05. Live scoring: scorer, scoreboard, offline
 
-## 1. Scoring rules (`packages/domain/scoring`)
+## 1. Scoring rules (`@edgepong/domain/scoring`)
 
 ```ts
 interface MatchRules {
@@ -13,8 +13,11 @@ interface MatchRules {
 }
 ```
 
-Match state is a **pure fold over events**: `state = events.reduce(applyEvent, initial(rules))`.
-The same function runs on the scorer (instant feedback, offline) and on the server (authoritative check).
+Match state is a **pure fold over events**: `foldMatch(rules, events)` first resolves every
+`event.undone` over the whole log (undo normalization), then folds the remaining events in order from the
+empty state with one handler per event type; the first rejected event stops the fold (its `atIndex` is the
+index in the log). The same function runs on the scorer (instant feedback, offline) and on the server
+(authoritative check).
 
 | Event | Payload | Note |
 |---|---|---|

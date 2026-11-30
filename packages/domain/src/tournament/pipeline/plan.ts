@@ -33,6 +33,7 @@ export interface ValidStage {
 export type PlanInvalidReason =
   | 'empty'
   | 'duplicate-stage'
+  | 'stage-id'
   | 'unknown-format'
   | 'config'
   | 'advance-missing'
@@ -47,6 +48,12 @@ const invalid = (
   extra: Readonly<Record<string, string>> = {},
 ): Result<never, TournamentError> =>
   err(domainError('PLAN_INVALID', { stageId, reason, ...extra }));
+
+/**
+ * Fixture ids start with `<stageId>-` and results are routed by that prefix, so no stage id
+ * followed by `-` may start another (`a` and `a-g1` would share `a-g1-r1-m1`).
+ */
+const isIdPrefix = (id: StageId, other: StageId): boolean => other.startsWith(`${id}-`);
 
 const isAdvancement = (a: Advancement): boolean =>
   a.kind === 'top-per-group' && Number.isInteger(a.count) && a.count >= 1;
@@ -87,7 +94,9 @@ function validateStage(stage: StagePlan, isLast: boolean): Result<ValidStage, To
 }
 
 /**
- * Plan validation (spec §4.5): known formats, configs each format accepts, distinct stage ids,
+ * Plan validation (spec §4.5): known formats, configs each format accepts, distinct stage ids
+ * of which none, followed by `-`, starts another (`reason: 'stage-id'`, `conflictsWith` = the
+ * earlier stage),
  * `advance` exactly on the stages before the last and only where the format has `advancement`,
  * with a count the format `accepts` (else `reason: 'advance-count'`).
  * Errors: `PLAN_INVALID` with `{ stageId, reason }` (`reason: 'empty'` alone for no stages;
@@ -98,8 +107,11 @@ export function validatePlan(plan: TournamentPlan): Result<ValidStage[], Tournam
   const seen = new Set<StageId>();
   const out: ValidStage[] = [];
   for (const [i, stage] of plan.stages.entries()) {
-    if (seen.has(stage.stageId)) return invalid(stage.stageId, 'duplicate-stage');
-    seen.add(stage.stageId);
+    const { stageId } = stage;
+    if (seen.has(stageId)) return invalid(stageId, 'duplicate-stage');
+    const clash = [...seen].find((id) => isIdPrefix(id, stageId) || isIdPrefix(stageId, id));
+    if (clash !== undefined) return invalid(stageId, 'stage-id', { conflictsWith: clash });
+    seen.add(stageId);
     const valid = validateStage(stage, i === plan.stages.length - 1);
     if (!valid.ok) return valid;
     out.push(valid.value);

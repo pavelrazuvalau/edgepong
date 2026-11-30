@@ -205,8 +205,11 @@ export function drawBracket(
         best = found;
       }
     }
+    if (best !== undefined) return best;
     // Rules 1–3 alone always leave every pick a free place: no dead end, no budget needed.
-    return best ?? search([], Infinity)[1];
+    const [outcome, board] = search([], Infinity);
+    if (outcome !== 'found') throw new Error(`Knockout draw without separation: ${outcome}`);
+    return board;
   };
   const first = attempt(all);
   const board = typeof first === 'string' ? relaxed() : first;

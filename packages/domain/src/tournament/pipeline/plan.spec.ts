@@ -88,6 +88,19 @@ describe('validatePlan', () => {
     );
   });
 
+  it("rejects a stage id that, with '-', prefixes another: fixture ids would be ambiguous", () => {
+    // Stage `a` and stage `a-g1` would both own fixture id `a-g1-r1-m1`.
+    expect(validatePlan({ stages: [groups('a', { advance: top(1) }), knockout('a-g1')] })).toEqual(
+      invalid('a-g1', 'stage-id', { conflictsWith: 'a' }),
+    );
+    expect(validatePlan({ stages: [groups('a-g1', { advance: top(1) }), knockout('a')] })).toEqual(
+      invalid('a', 'stage-id', { conflictsWith: 'a-g1' }),
+    );
+    expect(
+      validatePlan({ stages: [groups('grp', { advance: top(1) }), knockout('grpko')] }).ok,
+    ).toBe(true);
+  });
+
   it('rejects a stage before the last without advance', () => {
     expect(validatePlan({ stages: [groups('grp'), knockout('ko')] })).toEqual(
       invalid('grp', 'advance-missing'),
