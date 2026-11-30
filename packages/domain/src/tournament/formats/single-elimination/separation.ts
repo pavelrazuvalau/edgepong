@@ -1,85 +1,99 @@
 /**
- * Separation by `separationKey` (TR-6, Reg 3.6.3.3) and the bye spread (Reg 3.6.1.2) for the
- * knockout draw. Positions are 1-based; `cells[p − 1]` is `undefined` while place p is free,
- * `null` for a bye.
+ * Separation by `separationKey` (TR-6; Reg 3.6.3.3–4 by analogy) as a search rule, one per zone
+ * level (1 = halves, 2 = quarters). For a key with t entries, taken in seed order, the counts per
+ * zone of level d must be as even as possible — within floor(m / 2^d) .. ceil(m / 2^d) — for the
+ * first m entries at each checkpoint m of the level:
+ *
+ * - halves, m = 2: the 1st and 2nd of a key in different halves;
+ * - quarters, m = 4: the 1st–4th in four different quarters (the 3rd and 4th in quarters the
+ *   first two do not hold);
+ * - both, m = t: all entries of the key spread evenly over halves and over quarters (an even
+ *   split at every level is the same as an even split of each half between its quarters).
+ *
+ * Entries are placed in seed order, so a key's placed entries are always a prefix of it.
  */
-import type { EntryId } from '../../ids.js';
+import type { Board, Pick } from './board.js';
+import { zoneOf } from './board.js';
+import type { Rule } from './search.js';
 
-export type Cells = readonly (EntryId | null | undefined)[];
-
-/** Zone (0-based) of place p when the draw is cut into `parts` equal parts. */
-export const zoneOf = (p: number, size: number, parts: number): number =>
-  Math.floor(((p - 1) * parts) / size);
-
-/** Places with the fewest earlier entries of the key in their half, then in their quarter. */
-export function separatedPlaces(
-  places: readonly number[],
-  earlier: readonly number[],
-  size: number,
-): number[] {
-  const clash = (p: number, parts: number): number =>
-    earlier.filter((q) => zoneOf(q, size, parts) === zoneOf(p, size, parts)).length;
-  const fewest = (from: readonly number[], parts: number): number[] => {
-    const best = Math.min(...from.map((p) => clash(p, parts)));
-    return from.filter((p) => clash(p, parts) === best);
-  };
-  return fewest(fewest(places, 2), 4);
+/** Smallest checkpoint ≥ n of level d: {2, t} for halves, {4, t} for quarters (≤ t). */
+export function checkpoint(t: number, n: number, d: number): number {
+  const m = d === 1 ? 2 : 4;
+  return m >= n && m <= t ? m : t;
 }
 
-/** Places in the quarters holding the fewest byes so far (byes as evenly as possible). */
-export function fewestByes(places: readonly number[], cells: Cells): number[] {
-  const size = cells.length;
-  const byes = (p: number): number =>
-    cells.filter((c, i) => c === null && zoneOf(i + 1, size, 4) === zoneOf(p, size, 4)).length;
-  const best = Math.min(...places.map(byes));
-  return places.filter((p) => byes(p) === best);
-}
-
-/** An entry about to be placed, or one still waiting. */
-export interface Placing {
-  key: string | undefined;
-  needsBye: boolean;
-}
-
-/** The draw so far, seen from the entry being placed. */
-export interface DrawState {
-  cells: Cells;
-  /** Places taken per key. */
-  placed: ReadonlyMap<string, readonly number[]>;
-  /** Entries after the current one, in rank order. */
-  later: readonly Placing[];
-}
+/** Sum over the zones of how far each is below `low`. */
+const deficit = (zones: readonly number[], low: number): number =>
+  zones.reduce((sum, c) => sum + Math.max(0, low - c), 0);
 
 /**
- * Look-ahead for the half rule: a key with t entries in all is balanced when each half holds at
- * least floor(t / 2) of them, so each half must still take `floor(t / 2) − held there` of the
- * key's unplaced entries (for a key in one half with one entry to come: that entry, in the other
- * half; for a key not placed yet with two entries: one per half). Taking a place in half `h` (and
- * its bye) is kept when those demands, summed over keys, fit each half's free places. A demanded
- * entry counts 2 places when it is owed a bye; a half is charged the key's cheapest waiting
- * entries (those without a bye first), since the bye holders can go to the other half. The
- * result depends only on the half of the place, so it is computed per half.
- *
- * This is a counting bound, not an exact search: with byes and keys of 3+ entries it can miss a
- * balanced draw that exists (see draw.ts).
+ * Every place gets filled, so the free places F of zone z (level d, zones of at least a pair)
+ * must be covered by a holders (two places each, with their byes) and F − 2a other entries, where
+ * each key may still send at most min(left, ceil(t / 2^d) − held) entries there. This bounds a per
+ * zone; the bounds must admit the holders still to come.
  */
-export function keepsHalf(draw: DrawState, h: number, pick: Placing): boolean {
-  const { cells, placed, later } = draw;
-  const size = cells.length;
-  const half = (q: number): number => zoneOf(q, size, 2);
-  const taken = pick.needsBye ? 2 : 1;
-  const free = (x: number): number =>
-    cells.filter((c, i) => c === undefined && half(i + 1) === x).length - (x === h ? taken : 0);
-  const keys = new Set(later.flatMap((e) => (e.key === undefined ? [] : [e.key])));
-  const cost = (e: Placing): number => (e.needsBye ? 2 : 1);
-  const demand = (x: number): number =>
-    [...keys].reduce((sum, key) => {
-      const held = (placed.get(key) ?? []).map(half);
-      if (key === pick.key) held.push(h);
-      const waiting = later.filter((e) => e.key === key).sort((u, v) => cost(u) - cost(v));
-      const there = held.filter((y) => y === x).length;
-      const need = Math.max(0, Math.floor((held.length + waiting.length) / 2) - there);
-      return sum + waiting.slice(0, need).reduce((n, e) => n + cost(e), 0);
-    }, 0);
-  return [0, 1].every((x) => demand(x) <= free(x));
+function fillable(board: Board, d: number): boolean {
+  const parts = 2 ** d;
+  if (board.size / parts < 2) return true;
+  const { keyless } = board;
+  const looseHolders = Math.max(0, keyless.holders - keyless.placed);
+  const looseLeft = keyless.total - keyless.placed;
+  const holdersLeft = board.byes - board.byesPlaced;
+  const free = board.freeZones[d - 1] as number[];
+  const pairs = board.freePairs[d - 1] as number[];
+  let low = 0;
+  let high = 0;
+  const ok = free.every((f, z) => {
+    let [hu, nu, tu] = [looseHolders, looseLeft - looseHolders, looseLeft];
+    board.keyTotals.forEach((t, k) => {
+      const placed = board.keyPlaced[k] as number;
+      const held = ((board.keyZones[k] as number[][])[d - 1] as number[])[z] as number;
+      const room = Math.max(0, Math.min(t - placed, Math.ceil(t / parts) - held));
+      const holders = Math.max(0, (board.keyHolders[k] as number) - placed);
+      hu += Math.min(room, holders);
+      nu += Math.min(room, t - placed - holders);
+      tu += room;
+    });
+    const min = Math.max(0, Math.ceil((f - nu) / 2), f - tu);
+    const max = Math.min(hu, pairs[z] as number, Math.floor(f / 2));
+    low += min;
+    high += max;
+    return min <= max;
+  });
+  return ok && low <= holdersLeft && holdersLeft <= high;
+}
+
+/** Each key can still reach its lower bounds; together they fit the free places. */
+function reachable(board: Board, d: number): boolean {
+  const parts = 2 ** d;
+  const need = Array.from({ length: parts }, () => 0);
+  const keysOk = board.keyTotals.every((t, k) => {
+    const zones = (board.keyZones[k] as number[][])[d - 1] as number[];
+    const placed = board.keyPlaced[k] as number;
+    const m = checkpoint(t, placed, d);
+    const lowT = Math.floor(t / parts);
+    zones.forEach((c, z) => {
+      need[z] = (need[z] as number) + Math.max(0, lowT - c);
+    });
+    return (
+      deficit(zones, Math.floor(m / parts)) <= m - placed && deficit(zones, lowT) <= t - placed
+    );
+  });
+  const free = board.freeZones[d - 1] as number[];
+  return keysOk && need.every((n, z) => n <= (free[z] as number));
+}
+
+/** Separation of every key over the zones of level d. */
+export function separationRule(d: number): Rule {
+  const parts = 2 ** d;
+  return {
+    allows(board: Board, pick: Pick, p: number): boolean {
+      if (pick.key === undefined) return true;
+      const t = board.keyTotals[pick.key] as number;
+      const zones = (board.keyZones[pick.key] as number[][])[d - 1] as number[];
+      const held = zones[zoneOf(p, board.size, d)] as number;
+      return held + 1 <= Math.ceil(checkpoint(t, pick.nth, d) / parts);
+    },
+    open: (board: Board): boolean => reachable(board, d) && fillable(board, d),
+  };
 }

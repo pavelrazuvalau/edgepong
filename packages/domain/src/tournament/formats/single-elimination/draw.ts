@@ -1,36 +1,45 @@
 /**
  * Knockout draw (spec §4.5, ITTF Reg 3.6.1–3.6.3). Positions are 1-based; the returned array
- * holds position p at index p − 1, `null` for a bye. The procedure is deterministic for a given
- * `RandomSource`; every "by lot" is one `random.nextInt(candidates)` pick, in this order:
+ * holds position p at index p − 1, `null` for a bye. The draw is deterministic for a given
+ * `RandomSource`; every "by lot" is a `random.nextInt(candidates)` pick.
  *
- * 1. `size = bracketSize(n)`, `b = size − n` byes. Entries are processed in seed order; their
- *    rank in that order (1-based) is their seed for the tiers, so gaps in seed numbers are fine.
- * 2. Rank 1 → position 1, rank 2 → position `size` (Reg 3.6.2.3), always, whatever their keys.
- * 3. Ranks 3+ whose `separationKey` is new (or absent) are drawn among their tier's free places:
- *    3–4 bottom of the first half / top of the second; 5–8 bottom of odd / top of even quarters;
- *    9–16 the same for eighths; 17–32 for sixteenths; the pattern continues for larger draws, so
- *    every entry has a tier place (ITTF names tiers up to 32 seeds).
- * 4. Separation overrides the tiers (TR-6, Reg 3.6.3.3): a rank-3+ entry whose key is already
- *    placed is drawn among all free places, keeping those with the fewest earlier entries of
- *    the key in their half, then in their quarter — so the 2nd of a key lands in the other half,
- *    the 3rd and 4th in quarters the first two do not hold, as far as possible.
- * 5. Byes go against ranks 1..b in rank order (Reg 3.6.1.2): while byes remain, an entry is only
- *    placed where its round-1 partner place is free, and that partner becomes the bye. Among its
- *    candidate places, a bye holder keeps those in the quarters with the fewest byes so far
- *    (byes as evenly as possible). This also steers keyless draws: when a tier has more places
- *    than bye holders (e.g. 20 entries in a 32-draw, seeds 9–12 on the eighth places), the byes
- *    end up evenly per quarter instead of wherever the lot puts them.
- * 6. Look-ahead (`keepsHalf`): before every pick, places that would leave a half too few free
- *    places for the later entries that must go there to keep every key balanced between the
- *    halves are dropped — so the half rule holds whenever these counts allow it.
- *    Accepted residual: the look-ahead is a counting bound, not an exact search. With byes and
- *    arbitrary keys of 3+ entries, a key can still end up unbalanced although a balanced draw
- *    exists (about 1% of random-key draws with byes, some of them without any balanced draw
- *    once seeds 1–2 and their byes are fixed). Group pipelines (winners, then
- *    runners-up, keyed by group) are covered by tests for 2–32 groups.
- * 7. If no tier place qualifies (taken, or dropped by the look-ahead), the entry is drawn among
- *    all qualifying free places; if the look-ahead leaves nothing, it is ignored for that pick.
- *    The quarter rule stays best-effort.
+ * Fixed rules (never relaxed):
+ * 1. `size = bracketSize(n)`, `b = size − n` byes. Entries are placed in seed order; their rank
+ *    in that order (1-based) is their seed for the tiers, so gaps in seed numbers are fine.
+ * 2. Byes go against ranks 1..b in rank order (Reg 3.6.1.2): such an entry only takes a place
+ *    whose round-1 partner place is free, and that partner becomes the bye.
+ * 3. Rank 1 → position 1, rank 2 → position `size` (Reg 3.6.2.3), whatever their keys. A rank-3+
+ *    entry whose `separationKey` is new (or absent) is drawn among its tier's free places — 3–4
+ *    bottom of the first half / top of the second; 5–8 bottom of odd / top of even quarters;
+ *    9–16 the same for eighths; 17–32 for sixteenths; the pattern continues for larger draws —
+ *    or, when every tier place is taken, among all free places. An entry whose key is already
+ *    placed is drawn among all free places (separation overrides its tier, TR-6).
+ *
+ * Rules kept whenever some draw allows them, in priority order (`separation.ts`, `bye-spread.ts`):
+ * 4. Separation over halves, then quarters: the 1st and 2nd of a key in different halves, the
+ *    1st–4th in different quarters, all entries of a key split evenly over halves and quarters
+ *    (Reg 3.6.3.3–4 by analogy).
+ * 5. Byes as evenly as possible over halves, then quarters, eighths, … (Reg 3.6.1.2).
+ *
+ * A key held by a single entry separates nothing; that entry is treated as keyless.
+ *
+ * Method (`search.ts`): lot-ordered backtracking. Entries are placed in rank order; each one is
+ * drawn by lot (uniformly) among the places allowed by 1–3 and the active rules from which the
+ * rest of the draw can still be completed, so the result keeps every active rule exactly
+ * whenever a draw keeping them exists. Dead ends are cut early by counting bounds per rule and
+ * by a flow look-ahead over halves and quarters (`lookahead.ts`); they are remembered, so no
+ * sub-draw is searched twice. All of 4–5 are tried first; if no draw keeps them all (only
+ * possible with keys), the active set is rebuilt greedily in priority order — each rule is added
+ * when a draw keeping it together with the rules added before exists — and the last draw found
+ * is used. Rules 1–3 come first: a keyed entry stays on its tier even where leaving it would
+ * let its key split evenly (then separation is what gives way).
+ *
+ * Guard: one search may try at most max(256, 16 · n) placements; a search that runs out counts
+ * as "no such draw" and the rules are relaxed as above. Realistic plans (group winners,
+ * runners-up, …, any byes) never come near it — a 128-draw from 16 groups × 4 plus 36 keyless
+ * entries takes at most ~4 placements per entry — but arbitrary keys can make proving that no
+ * draw exists exponential, so the bound keeps the draw's time finite (~0.2 s worst seen for
+ * random keys in a 64-draw).
  *
  * Precondition: `entries` are validated by the caller (distinct ids and seeds) —
  * `singleElimination.initialize` does that; `drawBracket` does not check again.
@@ -40,13 +49,23 @@ import type { RandomSource } from '../../../shared/random.js';
 import type { SeededEntry } from '../../format.js';
 import type { EntryId } from '../../ids.js';
 import {
-  fewestByes,
-  keepsHalf,
-  zoneOf,
-  separatedPlaces,
-  type DrawState,
-  type Placing,
-} from './separation.js';
+  createBoard,
+  isFree,
+  partnerOf,
+  type Board,
+  type Census,
+  type LoosePick,
+  type Pick,
+} from './board.js';
+import { byeSpreadRule } from './bye-spread.js';
+import type { ActiveRules } from './active.js';
+import { lookaheadRule } from './lookahead.js';
+import { fill, type Rule } from './search.js';
+import { separationRule } from './separation.js';
+
+/** Placements one search may try (see search.ts): a guard against exponential dead ends. */
+const BUDGET_PER_ENTRY = 16;
+const MIN_BUDGET = 256;
 
 /** Next power of two ≥ `entries`, at least 2 (Reg 3.6.1.1). */
 export function bracketSize(entries: number): number {
@@ -54,8 +73,6 @@ export function bracketSize(entries: number): number {
   while (size < entries) size *= 2;
   return size;
 }
-
-const partnerOf = (p: number): number => (p % 2 === 1 ? p + 1 : p - 1);
 
 /** Reg 3.6.2.3 places of the tier holding `rank` (≥ 3). */
 function tierPlaces(rank: number, size: number): number[] {
@@ -65,57 +82,120 @@ function tierPlaces(rank: number, size: number): number[] {
   return Array.from({ length: parts }, (_, i) => (i % 2 === 0 ? (i + 1) * unit : i * unit + 1));
 }
 
-interface Pick extends Placing {
-  entryId: EntryId;
-  rank: number;
+/** Places a pick may take under rules 1–3. */
+function candidates(board: Board, pick: Pick): number[] {
+  const { size } = board;
+  if (pick.index === 0) return [1];
+  if (pick.index === 1) return [size];
+  const fits = (p: number): boolean =>
+    isFree(board, p) && (!pick.needsBye || isFree(board, partnerOf(p)));
+  const tier = pick.nth === 1 ? tierPlaces(pick.index + 1, size).filter(fits) : [];
+  if (tier.length > 0) return tier;
+  return Array.from({ length: size }, (_, i) => i + 1).filter(fits);
 }
 
-const nonEmpty = (...lists: (readonly number[])[]): readonly number[] =>
-  lists.find((l) => l.length > 0) ?? [];
-
-function candidates(draw: DrawState, pick: Pick): readonly number[] {
-  const { cells, placed } = draw;
-  const size = cells.length;
-  if (pick.rank === 1) return [1];
-  if (pick.rank === 2) return [size];
-  const isFree = (p: number): boolean => cells[p - 1] === undefined;
-  const fits = (p: number): boolean => isFree(p) && (!pick.needsBye || isFree(partnerOf(p)));
-  const keeps = [keepsHalf(draw, 0, pick), keepsHalf(draw, 1, pick)];
-  const ahead = (ps: readonly number[]): number[] =>
-    ps.filter((p) => keeps[zoneOf(p, size, 2)] === true);
-  const all = Array.from({ length: size }, (_, i) => i + 1).filter(fits);
-  const earlier = pick.key === undefined ? undefined : placed.get(pick.key);
-  const tier = tierPlaces(pick.rank, size).filter(fits);
-  const places =
-    earlier !== undefined
-      ? separatedPlaces(nonEmpty(ahead(all), all), earlier, size)
-      : nonEmpty(ahead(tier), ahead(all), tier, all);
-  return pick.needsBye ? fewestByes(places, cells) : places;
+/** One relaxable rule: separation or bye spread at one zone level. */
+interface Level {
+  kind: keyof ActiveRules;
+  level: number;
 }
 
-/** First-round draw: seeds by tier, separation by key, byes against the top seeds. */
+/** Rules 4–5 in priority order for a draw of `size` places. */
+function levelsFor(size: number): Level[] {
+  const depth = Math.round(Math.log2(size));
+  const separation = [1, 2].filter((d) => d <= depth);
+  const byes = Array.from({ length: Math.max(0, depth - 2) }, (_, i) => i + 1);
+  return [
+    ...separation.map((level): Level => ({ kind: 'separation', level })),
+    ...byes.map((level): Level => ({ kind: 'byes', level })),
+  ];
+}
+
+function rulesOf(levels: readonly Level[]): Rule[] {
+  const of = (kind: Level['kind']): number[] =>
+    levels.filter((l) => l.kind === kind).map((l) => l.level);
+  const active: ActiveRules = { separation: of('separation'), byes: of('byes') };
+  return [
+    ...active.separation.map(separationRule),
+    ...active.byes.map(byeSpreadRule),
+    lookaheadRule(active),
+  ];
+}
+
+/**
+ * Rank-ordered picks and the entry counts per separation key. A key held by one entry only
+ * separates nothing, so its entry counts as keyless (it is drawn on its tier either way).
+ */
+function picksOf(entries: readonly SeededEntry[], byes: number): [Pick[], Census] {
+  const sorted = [...entries].sort((x, y) => x.seed - y.seed);
+  const size = bracketSize(entries.length);
+  const count = new Map<string, number>();
+  for (const e of sorted) {
+    if (e.separationKey !== undefined) {
+      count.set(e.separationKey, (count.get(e.separationKey) ?? 0) + 1);
+    }
+  }
+  const keyIndex = new Map<string, number>();
+  const totals: number[] = [];
+  const holders: number[] = [];
+  const picks = sorted.map((e, index): Pick => {
+    const name = e.separationKey;
+    const needsBye = index < byes;
+    if (name === undefined || count.get(name) === 1)
+      return { index, key: undefined, nth: 1, needsBye };
+    const key = keyIndex.get(name) ?? totals.length;
+    keyIndex.set(name, key);
+    totals[key] = (totals[key] ?? 0) + 1;
+    holders[key] = (holders[key] ?? 0) + (needsBye ? 1 : 0);
+    return { index, key, nth: totals[key], needsBye };
+  });
+  const keyless = picks.filter((p) => p.key === undefined);
+  const tiered = (p: Pick): LoosePick => ({
+    index: p.index,
+    needsBye: p.needsBye,
+    tier: p.index < 2 ? [] : tierPlaces(p.index + 1, size),
+  });
+  const census: Census = {
+    loose: keyless.map(tiered),
+    keyFirst: picks.filter((p) => p.key !== undefined && p.nth === 1).map(tiered),
+    keyTotals: totals,
+    keyHolders: holders,
+    keyless: keyless.length,
+    keylessHolders: keyless.filter((p) => p.needsBye).length,
+  };
+  return [picks, census];
+}
+
+/** First-round draw: seeds by tier, byes against the top seeds, separation, even byes. */
 export function drawBracket(
   entries: readonly SeededEntry[],
   random: RandomSource,
 ): (EntryId | null)[] {
   const size = bracketSize(entries.length);
-  const cells: (EntryId | null | undefined)[] = Array.from({ length: size }, () => undefined);
-  const placed = new Map<string, number[]>();
   const byes = size - entries.length;
-  const picks = [...entries]
-    .sort((x, y) => x.seed - y.seed)
-    .map((e, i): Pick => ({
-      entryId: e.entryId,
-      rank: i + 1,
-      key: e.separationKey,
-      needsBye: i < byes,
-    }));
-  picks.forEach((pick, i) => {
-    const options = candidates({ cells, placed, later: picks.slice(i + 1) }, pick);
-    const p = options[random.nextInt(options.length)] as number;
-    cells[p - 1] = pick.entryId;
-    if (pick.needsBye) cells[partnerOf(p) - 1] = null;
-    if (pick.key !== undefined) placed.set(pick.key, [...(placed.get(pick.key) ?? []), p]);
-  });
-  return cells.map((c) => c ?? null);
+  const [picks, census] = picksOf(entries, byes);
+  const ids = [...entries].sort((x, y) => x.seed - y.seed).map((e) => e.entryId);
+  const attempt = (levels: readonly Level[]): Board | undefined => {
+    const board = createBoard(size, census, byes);
+    const rules = rulesOf(levels);
+    const budget = { left: Math.max(MIN_BUDGET, BUDGET_PER_ENTRY * entries.length) };
+    return fill({ board, picks, rules, candidates, random, budget }) ? board : undefined;
+  };
+  const all = levelsFor(size);
+  const relaxed = (): Board => {
+    const kept: Level[] = [];
+    let found = attempt(kept);
+    for (const rule of all) {
+      const next = attempt([...kept, rule]);
+      if (next !== undefined) {
+        kept.push(rule);
+        found = next;
+      }
+    }
+    // Rules 1–3 alone always leave a free place for every pick, so this cannot happen.
+    if (found === undefined) throw new Error('drawBracket: no draw under the fixed rules');
+    return found;
+  };
+  const board = attempt(all) ?? relaxed();
+  return board.cells.map((c) => (c >= 0 ? (ids[c] as EntryId) : null));
 }
