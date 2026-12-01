@@ -170,6 +170,22 @@ describe('projectTournament: validation and routing', () => {
   });
 });
 
+describe('projectTournament: draw notes', () => {
+  it("exposes a draw stage's notes; a stage without a draw has none", () => {
+    const p = project(plan8, 8, []);
+    expect(stage(p, 'ko').drawNotes).toEqual({ relaxed: [] });
+    expect('drawNotes' in stage(p, 'grp')).toBe(false);
+  });
+
+  it('reports a relaxed level of the knockout draw', () => {
+    const keyed = entries(4).map((e, i) => (i < 3 ? { ...e, separationKey: 'k' } : e));
+    const res = projectTournament({ stages: [knockout('ko')] }, keyed, 's', []);
+    expect(res.ok && stage(res.value, 'ko').drawNotes).toEqual({
+      relaxed: [{ kind: 'firstRound', level: 2, reason: 'impossible' }],
+    });
+  });
+});
+
 describe('projectTournament: slots', () => {
   it('starts with every knockout side unresolved and nothing pending downstream', () => {
     const p = project(plan8, 8, []);

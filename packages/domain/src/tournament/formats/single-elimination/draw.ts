@@ -1,6 +1,7 @@
 /**
- * Knockout draw (spec §4.5 as superseded by the Task 22 ruling, ITTF Reg 3.6.1–3.6.3). Positions
- * are 1-based; the returned array holds position p at index p − 1, `null` for a bye. The draw
+ * Knockout draw (spec §4.5 as superseded by docs/specs/2026-12-01-ittf-compliance-design.md §3,
+ * ITTF Reg 3.6.1–3.6.3). Positions are 1-based; `draw` holds position p at index p − 1, `null`
+ * for a bye, and `notes` lists the levels of 3–4 left out and why. The draw
  * is deterministic for a given `RandomSource`; every "by lot" is a `random.nextInt(candidates)`
  * pick. Entries are placed in seed order; their rank in that order (1-based) is their seed, so
  * gaps in seed numbers are fine. `size = bracketSize(n)`, `b = size − n` byes.
@@ -20,7 +21,8 @@
  *    of a key in one round-1 match (`first-round.ts`) — for its 5th and later entries the only
  *    separation: they are not spread over halves or quarters.
  * 4. Byes as evenly as possible over halves, then quarters, eighths, … (Reg 3.6.1.2).
- * Each of 3a–4 is kept whenever a draw keeping it and every level above it exists.
+ * Each of 3a–4 is kept whenever a draw keeping it together with the levels kept before it exists,
+ * subject to the search guard below.
  *
  * A key held by a single entry separates nothing; that entry is treated as keyless.
  *
@@ -36,19 +38,20 @@
  *
  * Guard: one search may try at most max(256, 16 · n) placements. A search that runs out proves
  * nothing, so the same rule set is searched again with fresh lots (the next numbers of the same
- * `RandomSource`), up to 4 searches; a rule is left out only when an exhaustive search proves
- * that no draw keeps it (with the rules kept before it) or all 4 searches run out. The effort is
- * thus bounded by 4 · (rule levels + 1) searches. Realistic plans (group winners, runners-up,
- * …, any byes) never come near the bound — the draws of 2–40 groups × 2–4 take at most ~2
- * placements per entry — but with arbitrary keys an existing draw could still be missed when
- * all 4 searches run out; then that rule alone is relaxed, the others are kept.
+ * `RandomSource`), up to 4 searches. A rule is left out when an exhaustive search proves that no
+ * draw keeps it with the rules kept before it (`notes`: reason `impossible`), or when all 4
+ * searches run out (reason `budget`: a draw keeping it may exist — the accepted residual). The
+ * effort is thus bounded by 4 · (rule levels + 1) searches. Realistic plans (group winners,
+ * runners-up, …, any byes) never come near the bound — the draws of 2–40 groups × 2–4 take at
+ * most ~2 placements per entry — but with arbitrary keys an existing draw can be missed; then
+ * that rule alone is relaxed and reported as `budget`, the others are kept.
  *
  * Precondition: `entries` are validated by the caller (distinct ids and seeds) —
  * `singleElimination.initialize` does that; `drawBracket` does not check again.
  */
 
 import type { RandomSource } from '../../../shared/random.js';
-import type { SeededEntry } from '../../format.js';
+import type { DrawNotes, DrawRelaxation, SeededEntry } from '../../format.js';
 import type { EntryId } from '../../ids.js';
 import { createBoard, type Board, type Census, type LoosePick, type Pick } from './board.js';
 import { byeSpreadRule } from './bye-spread.js';
@@ -75,9 +78,13 @@ export function bracketSize(entries: number): number {
 }
 
 /** One relaxable rule: separation (halves, quarters, round 1) or bye spread at one level. */
-interface Level {
-  kind: keyof ActiveRules | 'firstRound';
-  level: number;
+type Level = Omit<DrawRelaxation, 'reason'>;
+
+/** A first-round draw and what it relaxed. */
+export interface KnockoutDraw {
+  /** Position p at index p − 1, `null` for a bye. */
+  draw: (EntryId | null)[];
+  notes: DrawNotes;
 }
 
 /** Rules 3–4 (relaxable) in priority order for a draw of `size` places. */
@@ -155,35 +162,48 @@ function picksOf(entries: readonly SeededEntry[], byes: number): [Pick[], Census
  * run ran out first. */
 type Attempt = (levels: readonly Level[]) => Board | Exclude<Outcome, 'found'>;
 
-/** The rules kept greedily in priority order; the last draw found, if any rule could be kept. */
-function relaxed(attempt: Attempt, all: readonly Level[]): Board | undefined {
+/**
+ * The rules kept greedily in priority order: the last draw found, if any rule could be kept, and
+ * each rule left out with why.
+ */
+function relaxed(
+  attempt: Attempt,
+  all: readonly Level[],
+): { board: Board | undefined; relaxed: DrawRelaxation[] } {
   const kept: Level[] = [];
-  let best: Board | undefined;
+  const left: DrawRelaxation[] = [];
+  let board: Board | undefined;
   for (const rule of all) {
     const found = attempt([...kept, rule]);
-    if (typeof found !== 'string') {
+    if (typeof found === 'string') {
+      left.push({ ...rule, reason: found });
+    } else {
       kept.push(rule);
-      best = found;
+      board = found;
     }
   }
-  return best;
+  return { board, relaxed: left };
 }
 
-/** First-round draw: seeds by tier, byes against the top seeds, separation, even byes. */
+/**
+ * First-round draw: seeds by tier, byes against the top seeds, separation, even byes.
+ * `budget`: placements per search (default max(256, 16 · n)); a parameter so the guard can be
+ * exercised.
+ */
 export function drawBracket(
   entries: readonly SeededEntry[],
   random: RandomSource,
-): (EntryId | null)[] {
+  budget = Math.max(MIN_BUDGET, BUDGET_PER_ENTRY * entries.length),
+): KnockoutDraw {
   const size = bracketSize(entries.length);
   const byes = size - entries.length;
   const [picks, census] = picksOf(entries, byes);
   const ids = [...entries].sort((x, y) => x.seed - y.seed).map((e) => e.entryId);
-  const search = (levels: readonly Level[], budget: number): [Outcome, Board] => {
+  const search = (levels: readonly Level[], limit: number): [Outcome, Board] => {
     const board = createBoard(size, census, byes);
     const rules = rulesOf(levels);
-    return [fill({ board, picks, rules, candidates, random, budget: { left: budget } }), board];
+    return [fill({ board, picks, rules, candidates, random, budget: { left: limit } }), board];
   };
-  const budget = Math.max(MIN_BUDGET, BUDGET_PER_ENTRY * entries.length);
   const attempt: Attempt = (levels) => {
     for (let run = 0; run < RUNS; run += 1) {
       const [outcome, board] = search(levels, budget);
@@ -194,12 +214,14 @@ export function drawBracket(
   };
   const all = levelsFor(size);
   const first = attempt(all);
-  let board = typeof first === 'string' ? relaxed(attempt, all) : first;
+  const greedy = typeof first === 'string' ? relaxed(attempt, all) : { board: first, relaxed: [] };
+  let board = greedy.board;
   if (board === undefined) {
     // Rules 1–2 alone always leave every pick a free place: no dead end, no budget needed.
     const [outcome, last] = search([], Infinity);
     if (outcome !== 'found') throw new Error(`Knockout draw without separation: ${outcome}`);
     board = last;
   }
-  return board.cells.map((c) => (c >= 0 ? (ids[c] as EntryId) : null));
+  const draw = board.cells.map((c) => (c >= 0 ? (ids[c] as EntryId) : null));
+  return { draw, notes: { relaxed: greedy.relaxed } };
 }

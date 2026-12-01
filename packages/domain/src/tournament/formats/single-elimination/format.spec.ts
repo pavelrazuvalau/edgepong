@@ -106,6 +106,30 @@ describe('singleElimination: config and entries', () => {
   });
 });
 
+describe('singleElimination: draw notes', () => {
+  it('keeps the draw notes in the state and reports them through drawNotes', () => {
+    const res = singleElimination.initialize(
+      stage,
+      [
+        { entryId: 'e1' as EntryId, seed: 1, separationKey: 'k' },
+        { entryId: 'e2' as EntryId, seed: 2, separationKey: 'k' },
+        { entryId: 'e3' as EntryId, seed: 3, separationKey: 'k' },
+        { entryId: 'e4' as EntryId, seed: 4 },
+      ],
+      { thirdPlace: false, rules: ittf(2) },
+      seededRandom('s'),
+    );
+    if (!res.ok) throw new Error('init');
+    const notes = { relaxed: [{ kind: 'firstRound', level: 2, reason: 'impossible' }] };
+    expect(res.value.drawNotes).toEqual(notes);
+    expect(singleElimination.drawNotes?.(res.value)).toEqual(notes);
+  });
+
+  it('has empty draw notes when every level holds', () => {
+    expect(init(5).drawNotes).toEqual({ relaxed: [] });
+  });
+});
+
 describe('singleElimination: results are validated against the stage rules', () => {
   it.each([
     [

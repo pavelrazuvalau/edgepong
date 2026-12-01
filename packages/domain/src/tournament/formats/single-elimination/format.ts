@@ -3,6 +3,7 @@ import { domainError } from '../../../shared/domain-error.js';
 import type { RandomSource } from '../../../shared/random.js';
 import { err, ok, type Result } from '../../../shared/result.js';
 import type {
+  DrawNotes,
   Fixture,
   FixtureResult,
   SeededEntry,
@@ -21,6 +22,8 @@ export interface KnockoutState {
   config: KnockoutConfig;
   /** First-round draw: position p at index p − 1, `null` = bye (`drawBracket`). */
   draw: (EntryId | null)[];
+  /** Draw levels relaxed and why (`drawBracket`); empty `relaxed` when every level held. */
+  drawNotes: DrawNotes;
   /** Results by fixture id; fixtures are re-derived from the draw and these. */
   outcomes: Readonly<Record<string, MatchOutcome>>;
   fixtures: Fixture[];
@@ -108,7 +111,8 @@ function initialize(
 ): Result<KnockoutState, TournamentError> {
   const invalid = validateEntries(entries);
   if (invalid !== null) return err(invalid);
-  const base = { stageId, config: { ...config }, draw: drawBracket(entries, random), outcomes: {} };
+  const { draw, notes } = drawBracket(entries, random);
+  const base = { stageId, config: { ...config }, draw, drawNotes: notes, outcomes: {} };
   return ok({ ...base, fixtures: buildFixtures(base) });
 }
 
@@ -143,4 +147,5 @@ export const singleElimination: TournamentFormat<KnockoutConfig, KnockoutState> 
       state.config.rules.pointsPerGame,
     ),
   isComplete: (state) => state.fixtures.every((f) => f.status === 'done' || f.status === 'bye'),
+  drawNotes: (state) => state.drawNotes,
 };

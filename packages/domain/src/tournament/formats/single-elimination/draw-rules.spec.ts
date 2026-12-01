@@ -271,7 +271,7 @@ const allOnTier = (draw: Draw, list: readonly SeededEntry[]): boolean =>
 
 describe('drawBracket: byes as evenly as possible on every level (Reg 3.6.1.2)', () => {
   it('audit reproducer: 10 entries, lot byes/10/0 → byes 3:3 between the halves', () => {
-    const draw = drawBracket(entries(10), seededRandom('byes/10/0'));
+    const draw = drawBracket(entries(10), seededRandom('byes/10/0')).draw;
     expect(byesPer(draw, 2)).toEqual([3, 3]);
   });
 
@@ -279,7 +279,7 @@ describe('drawBracket: byes as evenly as possible on every level (Reg 3.6.1.2)',
   it.each(sizes)('%i keyless entries over 50 lots: halves, quarters, eighths, … even', (n) => {
     const size = bracketSize(n);
     for (let s = 0; s < 50; s += 1) {
-      const draw = drawBracket(entries(n), seededRandom(`byes/${n}/${s}`));
+      const draw = drawBracket(entries(n), seededRandom(`byes/${n}/${s}`)).draw;
       for (const d of byeLevels(size)) {
         expect(
           byesEvenAt(draw, d),
@@ -294,7 +294,7 @@ describe('drawBracket: every entry keeps its seeded place (Reg 3.6.2.3, Task 22 
   it('audit reproducer: 16-draw, ranks 1 and 3 share a key → rank 3 always on place 9', () => {
     const list = entries(16, ['X', ...range(15).map((r) => (r === 2 ? 'X' : `k${r}`))]);
     for (let s = 0; s < 100; s += 1) {
-      const draw = drawBracket(list, seededRandom(`n2/3/${s}`));
+      const draw = drawBracket(list, seededRandom(`n2/3/${s}`)).draw;
       expect(pos(draw, 'e3'), `lot ${s}`).toBe(9);
       expect(pos(draw, 'e4'), `lot ${s}`).toBe(8);
       expect(allOnTier(draw, list), `lot ${s}: ${draw.join()}`).toBe(true);
@@ -308,7 +308,7 @@ describe('drawBracket: every entry keeps its seeded place (Reg 3.6.2.3, Task 22 
     );
     const seen = new Set<number>();
     for (let s = 0; s < 100; s += 1) {
-      const draw = drawBracket(list, seededRandom(`n2/5/${s}`));
+      const draw = drawBracket(list, seededRandom(`n2/5/${s}`)).draw;
       seen.add(pos(draw, 'e5'));
       expect(allOnTier(draw, list), `lot ${s}: ${draw.join()}`).toBe(true);
     }
@@ -318,7 +318,7 @@ describe('drawBracket: every entry keeps its seeded place (Reg 3.6.2.3, Task 22 
   it('audit reproducer: 8-draw, ranks 1 and 3 share a key → 3 on 5, 4 on 4: they never meet', () => {
     const list = entries(8, ['X', undefined, 'X']);
     for (let s = 0; s < 100; s += 1) {
-      const draw = drawBracket(list, seededRandom(`n2/8/${s}`));
+      const draw = drawBracket(list, seededRandom(`n2/8/${s}`)).draw;
       expect([pos(draw, 'e3'), pos(draw, 'e4')], `lot ${s}`).toEqual([5, 4]);
       expect(allOnTier(draw, list), `lot ${s}: ${draw.join()}`).toBe(true);
     }
@@ -329,7 +329,7 @@ describe('drawBracket: every entry keeps its seeded place (Reg 3.6.2.3, Task 22 
     (n) => {
       for (let s = 0; s < 10; s += 1) {
         const list = entries(n);
-        const draw = drawBracket(list, seededRandom(`tier/${n}/${s}`));
+        const draw = drawBracket(list, seededRandom(`tier/${n}/${s}`)).draw;
         expect(allOnTier(draw, list), `lot ${s}: ${draw.join()}`).toBe(true);
       }
     },
@@ -352,7 +352,7 @@ describe('drawBracket: every entry keeps its seeded place (Reg 3.6.2.3, Task 22 
       const list = groupEntries(g, q);
       const size = bracketSize(list.length);
       for (let s = 0; s < 50; s += 1) {
-        const draw = drawBracket(list, seededRandom(`gt/${g}/${q}/${s}`));
+        const draw = drawBracket(list, seededRandom(`gt/${g}/${q}/${s}`)).draw;
         expect(allOnTier(draw, list), `lot ${s}: ${draw.join()}`).toBe(true);
         for (const [key, ps] of keyPlaces(draw, list)) {
           expect(zone(ps[0] as number, size, 2), `lot ${s}, ${key}`).not.toBe(
@@ -384,7 +384,7 @@ describe('drawBracket: separation like associations (TR-6, Reg 3.6.3.3–4, Task
       range(16).map((r) => (r % 2 === 1 ? 'X' : 'Y')),
     );
     for (let s = 0; s < 100; s += 1) {
-      const draw = drawBracket(list, seededRandom(`n3/xy/${s}`));
+      const draw = drawBracket(list, seededRandom(`n3/xy/${s}`)).draw;
       expect(sameKeyPairs(draw, list), `lot ${s}: ${draw.join()}`).toEqual([]);
       expect(allOnTier(draw, list), `lot ${s}: ${draw.join()}`).toBe(true);
     }
@@ -397,7 +397,7 @@ describe('drawBracket: separation like associations (TR-6, Reg 3.6.3.3–4, Task
       range(16).map((r) => (xs.has(r) ? 'X' : undefined)),
     );
     for (let s = 0; s < 100; s += 1) {
-      const draw = drawBracket(list, seededRandom(`n3/x5/${s}`));
+      const draw = drawBracket(list, seededRandom(`n3/x5/${s}`)).draw;
       expect(sameKeyPairs(draw, list), `lot ${s}: ${draw.join()}`).toEqual([]);
       const quarters = [1, 6, 7, 10].map((r) => zone(pos(draw, `e${r}`), 16, 4));
       expect(new Set(quarters).size, `lot ${s}: ${draw.join()}`).toBe(4);
@@ -406,7 +406,7 @@ describe('drawBracket: separation like associations (TR-6, Reg 3.6.3.3–4, Task
 
   it('audit reproducer: 3 groups × 3, lot t3/3/3/0 → every group in three different quarters', () => {
     const list = groupEntries(3, 3);
-    const draw = drawBracket(list, seededRandom('t3/3/3/0'));
+    const draw = drawBracket(list, seededRandom('t3/3/3/0')).draw;
     for (const ps of keyPlaces(draw, list).values()) {
       expect(new Set(ps.map((p) => zone(p, 16, 4))).size).toBe(3);
     }
@@ -417,7 +417,7 @@ describe('drawBracket: separation like associations (TR-6, Reg 3.6.3.3–4, Task
     const list = groupEntries(g, q);
     const size = bracketSize(list.length);
     for (let s = 0; s < lots; s += 1) {
-      const draw = drawBracket(list, seededRandom(`q/${g}/${q}/${s}`));
+      const draw = drawBracket(list, seededRandom(`q/${g}/${q}/${s}`)).draw;
       for (const rule of SEPARATION) {
         expect(holds(draw, list, rule), `lot ${s}, ${rule.name}: ${draw.join()}`).toBe(true);
       }
@@ -456,7 +456,7 @@ describe('drawBracket: separation like associations (TR-6, Reg 3.6.3.3–4, Task
           lot.nextInt(4) === 0 ? undefined : `k${lot.nextInt(keyCount)}`,
         );
         const list = entries(n, keys);
-        const draw = drawBracket(list, seededRandom(`of${t}`));
+        const draw = drawBracket(list, seededRandom(`of${t}`)).draw;
         const kept = achievable(list);
         const where = `case ${t} [${keys.join(',')}]: ${draw.join()}`;
         expect(seeded(draw, list), `${where} seeded places`).toBe(true);
@@ -476,7 +476,7 @@ describe('drawBracket: seeded places are absolute, separation as far as possible
     const kept = achievable(list);
     expect(names(kept)).toEqual(expected);
     for (let s = 0; s < 20; s += 1) {
-      const draw = drawBracket(list, seededRandom(`absolute/${keys}/${s}`));
+      const draw = drawBracket(list, seededRandom(`absolute/${keys}/${s}`)).draw;
       expect(seeded(draw, list), `lot ${s}: ${draw.join()}`).toBe(true);
       for (const rule of rulesFor(draw.length)) {
         expect(holds(draw, list, rule), `lot ${s}, ${rule.name}: ${draw.join()}`).toBe(
@@ -513,7 +513,7 @@ describe('drawBracket: a search out of budget proves nothing', () => {
     ['f860', 'k4,k5,k6,k6,k8,k5,k7,k8,k2,k8,k2,k2,k2,k8,k3,k2,k3,k0,k5,k5,k2'],
   ])('lot %s, keys %s: halves kept (a draw keeping them exists)', (lot, keys) => {
     const list = entries(keys.split(',').length, keys.split(','));
-    const draw = drawBracket(list, seededRandom(lot));
+    const draw = drawBracket(list, seededRandom(lot)).draw;
     expect(holds(draw, list, SEPARATION[0] as Rule), draw.join()).toBe(true);
   });
 });
@@ -526,13 +526,51 @@ describe('drawBracket: relaxing rules no draw can keep', () => {
     const list = entries(9, keys);
     expect(names(achievable(list))).toEqual(['halves', 'quarters', 'byes/2', 'byes/4']);
     for (let s = 0; s < 20; s += 1) {
-      const draw = drawBracket(list, seededRandom(`relax/${s}`));
+      const draw = drawBracket(list, seededRandom(`relax/${s}`)).draw;
       expect([...draw].filter((c) => c !== null)).toHaveLength(9);
       expect(allOnTier(draw, list), `lot ${s}: ${draw.join()}`).toBe(true);
       for (const rule of achievable(list)) {
         expect(holds(draw, list, rule), `lot ${s}: ${rule.name}`).toBe(true);
       }
     }
+  });
+});
+
+describe('drawBracket: the draw notes say which levels were relaxed and why', () => {
+  it('reports nothing relaxed when every level holds (8 groups × 2)', () => {
+    expect(drawBracket(groupEntries(8, 2), seededRandom('notes/full')).notes).toEqual({
+      relaxed: [],
+    });
+  });
+
+  it('reports a level proven impossible (4-draw, one key ×3: round 1)', () => {
+    const list = entries(4, ['k', 'k', 'k', undefined]);
+    expect(drawBracket(list, seededRandom('notes/k3')).notes).toEqual({
+      relaxed: [{ kind: 'firstRound', level: 2, reason: 'impossible' }],
+    });
+  });
+
+  it('reports round 1 proven impossible for k0 ×6 of 9', () => {
+    const keys = ['k0', 'k0', undefined, undefined, 'k0', undefined, 'k0', 'k0', 'k0'];
+    expect(drawBracket(entries(9, keys), seededRandom('notes/k0')).notes).toEqual({
+      relaxed: [{ kind: 'firstRound', level: 4, reason: 'impossible' }],
+    });
+  });
+
+  it("reports 'budget' for every level when each bounded search runs out (budget 1)", () => {
+    const list = entries(6, ['k1', 'k2', undefined, 'k1', 'k2', undefined]);
+    const { draw, notes } = drawBracket(list, seededRandom('notes/budget'), 1);
+    expect(notes).toEqual({
+      relaxed: [
+        { kind: 'separation', level: 1, reason: 'budget' },
+        { kind: 'separation', level: 2, reason: 'budget' },
+        { kind: 'firstRound', level: 3, reason: 'budget' },
+        { kind: 'byes', level: 1, reason: 'budget' },
+      ],
+    });
+    // Rules 1–2 still hold: every entry placed on its tier.
+    expect(draw.filter((c) => c !== null)).toHaveLength(6);
+    expect(allOnTier(draw, list), draw.join()).toBe(true);
   });
 });
 

@@ -7,6 +7,7 @@ import { domainError } from '../../shared/domain-error.js';
 import { deriveRandom } from '../../shared/random.js';
 import { err, ok, type Result } from '../../shared/result.js';
 import type {
+  DrawNotes,
   Fixture,
   FixtureResult,
   SeededEntry,
@@ -34,6 +35,8 @@ export interface StageProjection {
   /** Rows of entries already known (real ids). */
   standings: readonly Standing[];
   complete: boolean;
+  /** Formats with a draw (knockout): which draw levels were relaxed and why; absent otherwise. */
+  drawNotes?: DrawNotes;
 }
 
 export interface TournamentProjection {
@@ -123,6 +126,7 @@ function stageProjection(runs: readonly StageRun[], k: number, run: StageRun): S
     pending: fixtures.filter((f) => f.status === 'ready'),
     standings: realStandings(stage.format.standings(state), (id) => realEntry(runs, k, id)),
     complete: stage.format.isComplete(state),
+    ...(stage.format.drawNotes === undefined ? {} : { drawNotes: stage.format.drawNotes(state) }),
   };
 }
 

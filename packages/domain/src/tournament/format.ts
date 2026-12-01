@@ -89,6 +89,25 @@ export interface Slot {
   source: SlotSource;
 }
 
+/**
+ * A draw level the format left out: `separation` (level 1 = a key's 1st/2nd in different halves,
+ * 2 = its 1st–4th in different quarters), `firstRound` (no two entries of a key in one round-1
+ * match; level = log2 of the draw size) or `byes` (spread evenly at level 1 = halves, 2 =
+ * quarters, 3 = eighths, …). `reason`: `impossible` — proven that no draw keeps it together with
+ * the levels kept before it; `budget` — every bounded search ran out first, so a draw keeping it
+ * may exist (nothing is proven).
+ */
+export interface DrawRelaxation {
+  kind: 'separation' | 'firstRound' | 'byes';
+  level: number;
+  reason: 'impossible' | 'budget';
+}
+
+/** How a drawn stage's draw departs from its rules; `relaxed` is empty when every level held. */
+export interface DrawNotes {
+  relaxed: readonly DrawRelaxation[];
+}
+
 export interface TournamentFormat<Config, State> {
   readonly id: string;
   validateConfig(input: unknown): Result<Config, TournamentError>;
@@ -106,6 +125,8 @@ export interface TournamentFormat<Config, State> {
   applyResult(state: State, result: FixtureResult): Result<State, TournamentError>;
   standings(state: State): readonly Standing[];
   isComplete(state: State): boolean;
+  /** Formats with a draw: which draw levels were relaxed and why (shown on the projection). */
+  drawNotes?(state: State): DrawNotes;
   readonly advancement?: {
     /**
      * Optional plan check: whether the stage, as configured, was scheduled for `count`

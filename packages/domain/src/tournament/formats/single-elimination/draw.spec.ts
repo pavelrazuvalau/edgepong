@@ -42,7 +42,7 @@ describe('bracketSize', () => {
 
 describe('drawBracket: seed tiers (Reg 3.6.2.3)', () => {
   it.each(SEEDS)('8 seeds, seed %s: 1 top, 2 bottom, 3–4 at 4/5, 5–8 at 2/3/6/7', (seed) => {
-    const draw = drawBracket(entries(8), seededRandom(seed));
+    const draw = drawBracket(entries(8), seededRandom(seed)).draw;
     expect(draw).toHaveLength(8);
     expect(pos(draw, 'e1')).toBe(1);
     expect(pos(draw, 'e2')).toBe(8);
@@ -52,7 +52,7 @@ describe('drawBracket: seed tiers (Reg 3.6.2.3)', () => {
 
   it('16 seeds: 5–8 at quarter places, 9–16 at eighth places', () => {
     for (const seed of SEEDS) {
-      const draw = drawBracket(entries(16), seededRandom(seed));
+      const draw = drawBracket(entries(16), seededRandom(seed)).draw;
       const places = (from: number, to: number): number[] =>
         Array.from({ length: to - from + 1 }, (_, i) => pos(draw, `e${from + i}`)).sort(
           (x, y) => x - y,
@@ -66,13 +66,15 @@ describe('drawBracket: seed tiers (Reg 3.6.2.3)', () => {
   });
 
   it('draws tier places by lot: different seeds give different draws', () => {
-    const draws = new Set(SEEDS.map((s) => drawBracket(entries(8), seededRandom(s)).join(',')));
+    const draws = new Set(
+      SEEDS.map((s) => drawBracket(entries(8), seededRandom(s)).draw.join(',')),
+    );
     expect(draws.size).toBeGreaterThan(1);
   });
 
   it('is deterministic for one random seed', () => {
-    expect(drawBracket(entries(12), seededRandom('d'))).toEqual(
-      drawBracket(entries(12), seededRandom('d')),
+    expect(drawBracket(entries(12), seededRandom('d')).draw).toEqual(
+      drawBracket(entries(12), seededRandom('d')).draw,
     );
   });
 
@@ -81,13 +83,13 @@ describe('drawBracket: seed tiers (Reg 3.6.2.3)', () => {
       { entryId: 'b' as EntryId, seed: 20 },
       { entryId: 'a' as EntryId, seed: 10 },
     ];
-    expect(drawBracket(list, seededRandom('o'))).toEqual(['a', 'b']);
+    expect(drawBracket(list, seededRandom('o')).draw).toEqual(['a', 'b']);
   });
 });
 
 describe('drawBracket: byes (Reg 3.6.1.2)', () => {
   it.each(SEEDS)('6 entries, seed %s: byes against seeds 1 and 2', (seed) => {
-    const draw = drawBracket(entries(6), seededRandom(seed));
+    const draw = drawBracket(entries(6), seededRandom(seed)).draw;
     expect(draw).toHaveLength(8);
     expect(draw[1]).toBeNull();
     expect(draw[6]).toBeNull();
@@ -95,13 +97,13 @@ describe('drawBracket: byes (Reg 3.6.1.2)', () => {
   });
 
   it.each(SEEDS)('5 entries, seed %s: byes against seeds 1, 2 and 3', (seed) => {
-    const draw = drawBracket(entries(5), seededRandom(seed));
+    const draw = drawBracket(entries(5), seededRandom(seed)).draw;
     expect(draw.filter((c) => c === null)).toHaveLength(3);
     for (const e of ['e1', 'e2', 'e3']) expect(draw[partner(pos(draw, e)) - 1]).toBeNull();
   });
 
   it.each(SEEDS)('12 entries, seed %s: byes against seeds 1–4 in a 16-draw', (seed) => {
-    const draw = drawBracket(entries(12), seededRandom(seed));
+    const draw = drawBracket(entries(12), seededRandom(seed)).draw;
     expect(draw).toHaveLength(16);
     expect(draw.filter((c) => c === null)).toHaveLength(4);
     for (const e of ['e1', 'e2', 'e3', 'e4']) expect(draw[partner(pos(draw, e)) - 1]).toBeNull();
@@ -110,7 +112,7 @@ describe('drawBracket: byes (Reg 3.6.1.2)', () => {
   it('keeps the bye of a separated seed', () => {
     for (const seed of SEEDS) {
       // e3 shares e1's key: drawn into the second half, still against a bye.
-      const draw = drawBracket(entries(5, ['k', 'm', 'k']), seededRandom(seed));
+      const draw = drawBracket(entries(5, ['k', 'm', 'k']), seededRandom(seed)).draw;
       expect(zone(pos(draw, 'e3'), 8, 2)).toBe(1);
       expect(draw[partner(pos(draw, 'e3')) - 1]).toBeNull();
     }
@@ -120,14 +122,14 @@ describe('drawBracket: byes (Reg 3.6.1.2)', () => {
 describe('drawBracket: separation (TR-6, Reg 3.6.3.3)', () => {
   it.each(SEEDS)('3 groups × 2 in an 8-draw, seed %s: runner-up in the other half', (seed) => {
     const list = groupEntries(3, 2);
-    const draw = drawBracket(list, seededRandom(seed));
+    const draw = drawBracket(list, seededRandom(seed)).draw;
     for (let g = 1; g <= 3; g += 1) {
       expect(zone(pos(draw, `e${g}`), 8, 2)).not.toBe(zone(pos(draw, `e${g + 3}`), 8, 2));
     }
   });
 
   it.each(SEEDS)('6 groups × 2 in a 16-draw, seed %s: runner-up in the other half', (seed) => {
-    const draw = drawBracket(groupEntries(6, 2), seededRandom(seed));
+    const draw = drawBracket(groupEntries(6, 2), seededRandom(seed)).draw;
     expect(draw.filter((c) => c === null)).toHaveLength(4);
     for (let g = 1; g <= 6; g += 1) {
       expect(zone(pos(draw, `e${g}`), 16, 2)).not.toBe(zone(pos(draw, `e${g + 6}`), 16, 2));
@@ -137,7 +139,7 @@ describe('drawBracket: separation (TR-6, Reg 3.6.3.3)', () => {
   it.each(SEEDS)(
     '4 groups × 3 in a 16-draw, seed %s: third in a quarter its group does not hold',
     (seed) => {
-      const draw = drawBracket(groupEntries(4, 3), seededRandom(seed));
+      const draw = drawBracket(groupEntries(4, 3), seededRandom(seed)).draw;
       for (let g = 1; g <= 4; g += 1) {
         const [first, second, third] = [g, g + 4, g + 8].map((s) => pos(draw, `e${s}`)) as [
           number,
@@ -151,7 +153,7 @@ describe('drawBracket: separation (TR-6, Reg 3.6.3.3)', () => {
   );
 
   it('keeps seed 1 and seed 2 fixed even when they share a key', () => {
-    const draw = drawBracket(entries(4, ['k', 'k', 'k', 'k']), seededRandom('k'));
+    const draw = drawBracket(entries(4, ['k', 'k', 'k', 'k']), seededRandom('k')).draw;
     expect(pos(draw, 'e1')).toBe(1);
     expect(pos(draw, 'e2')).toBe(4);
   });
@@ -159,7 +161,7 @@ describe('drawBracket: separation (TR-6, Reg 3.6.3.3)', () => {
   it('separation chooses the tier place: the second entry of a key takes the one in the other half', () => {
     // e3 is in tier {4,5}; sharing e1's key it takes 5, in the second half (Reg 3.6.3.3).
     for (const seed of SEEDS) {
-      const draw = drawBracket(entries(8, ['k', 'm', 'k']), seededRandom(seed));
+      const draw = drawBracket(entries(8, ['k', 'm', 'k']), seededRandom(seed)).draw;
       expect(pos(draw, 'e3')).toBe(5);
     }
   });
@@ -167,14 +169,14 @@ describe('drawBracket: separation (TR-6, Reg 3.6.3.3)', () => {
   it('a repeat key stays on its tier: 2nd in the other half, 3rd in a quarter the key does not hold', () => {
     for (const seed of SEEDS) {
       // e3 and e4 share tier {4,5} and e1's key: e3 (2nd) on 5, e4 (3rd) on 4, quarter 2.
-      const draw = drawBracket(entries(8, ['k', 'm', 'k', 'k']), seededRandom(seed));
+      const draw = drawBracket(entries(8, ['k', 'm', 'k', 'k']), seededRandom(seed)).draw;
       expect([pos(draw, 'e3'), pos(draw, 'e4')]).toEqual([5, 4]);
     }
   });
 
   it('fills every place when a key cannot be avoided', () => {
     // Four entries of one key in a 4-draw: the 3rd and 4th cannot avoid the key.
-    const draw = drawBracket(entries(4, ['k', 'k', 'k', 'k']), seededRandom('f'));
+    const draw = drawBracket(entries(4, ['k', 'k', 'k', 'k']), seededRandom('f')).draw;
     expect([...draw].sort()).toEqual(['e1', 'e2', 'e3', 'e4']);
   });
 
@@ -192,7 +194,7 @@ describe('drawBracket: separation (TR-6, Reg 3.6.3.3)', () => {
 
   it('looks ahead so a later 2nd entry of a key still finds the other half (reproducer b1)', () => {
     const list = entries(8, ['K', 'X', 'K', 'K', 'Y', 'L', 'Z', 'L']);
-    const draw = drawBracket(list, seededRandom('b1'));
+    const draw = drawBracket(list, seededRandom('b1')).draw;
     expect(zone(pos(draw, 'e6'), 8, 2)).not.toBe(zone(pos(draw, 'e8'), 8, 2));
     expect(firstTwoSplit(draw, list)).toBe(true);
   });
@@ -204,7 +206,7 @@ describe('drawBracket: separation (TR-6, Reg 3.6.3.3)', () => {
   ])('keeps the 1st and 2nd of every key in different halves over 250 seeds: %s', (_, keys) => {
     const list = entries(keys.length, keys);
     for (let i = 0; i < 250; i += 1) {
-      const draw = drawBracket(list, seededRandom(`h${i}`));
+      const draw = drawBracket(list, seededRandom(`h${i}`)).draw;
       expect(firstTwoSplit(draw, list), `seed h${i}`).toBe(true);
     }
   });
@@ -213,9 +215,10 @@ describe('drawBracket: separation (TR-6, Reg 3.6.3.3)', () => {
     (groups) => {
       const list = groupEntries(groups, 2);
       for (let i = 0; i < 100; i += 1) {
-        expect(firstTwoSplit(drawBracket(list, seededRandom(`g${i}`)), list), `seed g${i}`).toBe(
-          true,
-        );
+        expect(
+          firstTwoSplit(drawBracket(list, seededRandom(`g${i}`)).draw, list),
+          `seed g${i}`,
+        ).toBe(true);
       }
     },
   );
@@ -225,7 +228,7 @@ describe('drawBracket: separation (TR-6, Reg 3.6.3.3)', () => {
     (groups) => {
       const list = groupEntries(groups, 2);
       for (let i = 0; i < 100; i += 1) {
-        const draw = drawBracket(list, seededRandom(`w${groups}-${i}`));
+        const draw = drawBracket(list, seededRandom(`w${groups}-${i}`)).draw;
         expect(firstTwoSplit(draw, list), `seed w${groups}-${i}`).toBe(true);
       }
     },
@@ -235,7 +238,7 @@ describe('drawBracket: separation (TR-6, Reg 3.6.3.3)', () => {
 describe('drawBracket: bye spread (Reg 3.6.1.2)', () => {
   it('keyless draws spread byes evenly: 20 entries in a 32-draw → 3 byes per quarter', () => {
     for (let i = 0; i < 100; i += 1) {
-      const draw = drawBracket(entries(20), seededRandom(`n${i}`));
+      const draw = drawBracket(entries(20), seededRandom(`n${i}`)).draw;
       const perQuarter = [0, 1, 2, 3].map(
         (q) => draw.filter((c, j) => c === null && zone(j + 1, 32, 4) === q).length,
       );
@@ -246,7 +249,7 @@ describe('drawBracket: bye spread (Reg 3.6.1.2)', () => {
   it('a separated bye holder goes to the quarter with the fewest byes', () => {
     const keys = ['k', 'm', 'k', 'n', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
     for (let i = 0; i < 200; i += 1) {
-      const draw = drawBracket(entries(12, keys), seededRandom(`a${i}`));
+      const draw = drawBracket(entries(12, keys), seededRandom(`a${i}`)).draw;
       const perQuarter = [0, 1, 2, 3].map(
         (q) => draw.filter((c, j) => c === null && zone(j + 1, 16, 4) === q).length,
       );

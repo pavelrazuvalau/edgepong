@@ -27,7 +27,10 @@ to comply fully; this addendum records the resulting rules. Golden vectors quoti
 ## 3. Knockout draw (supersedes spec §4.5 "Separation overrides the seed tiers")
 
 Rules in priority order. Each is a property of the finished draw (not of the order lots are drawn) and is kept
-whenever a draw satisfying it and every higher rule exists; a rule is relaxed only when proven impossible.
+whenever a draw satisfying it and the higher rules kept before it exists. A rule is relaxed when proven impossible,
+or when its bounded search (4 runs, max(256, 16 · n) placements each) is exhausted first — the accepted residual:
+a draw keeping it may then exist. The draw reports every relaxed level with its reason (`'impossible'` or
+`'budget'`) as `drawNotes` on the knockout state and the stage projection.
 
 1. Byes against seeds 1…b in seed order (Reg 3.6.1.2).
 2. Seeds 1 and 2 fixed; **every entry stays among its own seeding tier's places** (3–4, 5–8, 9–16, … per Reg 3.6.2.3).

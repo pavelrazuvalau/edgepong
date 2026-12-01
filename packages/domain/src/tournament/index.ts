@@ -1,5 +1,7 @@
 export type {
   AnyTournamentFormat,
+  DrawNotes,
+  DrawRelaxation,
   Fixture,
   FixtureResult,
   FixtureStatus,
@@ -29,3 +31,4 @@ export { singleElimination } from './formats/single-elimination/format.js';
 export type { KnockoutState } from './formats/single-elimination/format.js';
 export type { KnockoutConfig } from './formats/single-elimination/config.js';
 export { bracketSize, drawBracket } from './formats/single-elimination/draw.js';
+export type { KnockoutDraw } from './formats/single-elimination/draw.js';

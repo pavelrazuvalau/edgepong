@@ -269,6 +269,7 @@ export interface TournamentFormat<Config, State> {
   applyResult(state: State, result: FixtureResult): Result<State, TournamentError>; // RESULT_INVALID
   standings(state: State): readonly Standing[];
   isComplete(state: State): boolean;
+  drawNotes?(state: State): DrawNotes;                 // optional: draw levels relaxed and why
   readonly advancement?: {                             // optional: feeds a later stage
     accepts?(config: Config, count: number): boolean;  // optional plan check of advance.count
     slots(state: State, count: number): readonly Slot[];
@@ -287,7 +288,13 @@ can show "1st of group g2" for a side that is still `null` without parsing ids. 
 slot on its Reg 3.6.2.3 seeded place, always, and separates the slots of one group like the entries of
 one association, as far as possible (Reg 3.6.3.1, 3.6.3.3–4): 1st and 2nd in different halves, 3rd and
 4th in the quarters the first two leave, later ones only kept apart in round 1 — each level kept whenever
-some draw on the seeded places keeps it and the levels before it. Plan
+some draw on the seeded places keeps it and the levels kept before it. A level is relaxed only when an
+exhaustive search proves no such draw exists, or when every one of its bounded searches (4 runs of max(256,
+16 · n) placements) runs out first — then a draw keeping it may exist. The draw reports both:
+`drawNotes: { relaxed: { kind: 'separation' | 'firstRound' | 'byes', level, reason: 'impossible' | 'budget'
+}[] }` on `KnockoutState` and on the stage's `StageProjection` (absent for formats without a draw; empty
+`relaxed` when every level held), so an organizer can see why two same-group players meet early and a
+`budget` relaxation can be logged. Plan
 validation asks `advancement.accepts(config, advance.count)` when the format has it: round-robin accepts
 only `count === qualifiersPerGroup`, because that value fixes the Reg 3.7.5.5 last-round pairing; any other
 count is `PLAN_INVALID { stageId, reason: 'advance-count' }`. Fixture ids start with `<stageId>-` and

@@ -73,7 +73,7 @@ Golden vectors that quote the Handbook verbatim: `packages/domain/src/scoring/__
 | K1 | Reg 3.6.1.1 | First round of a knockout is a power of 2; byes fill the gap | `single-elimination/draw.ts` | n = 2…70 |
 | K2 | Reg 3.6.1.2 | Byes go against the seeded places first, in seeding order, and are spread as evenly as possible (halves, quarters, eighths) | `draw.ts`, `bye-spread.ts` | 10 entries → byes 3:3 per half |
 | K3 | Reg 3.6.2.3 | Seed 1 top, seed 2 bottom; 3–4, 5–8, 9–16, 17–32 drawn by lot among their specified places. **Seeded places are absolute** | `seeded-places.ts`, `tiers.ts` | no entry ever outside its tier |
-| K4 | Reg 3.6.3.1, 3.6.3.3–4 (by analogy: "association" = `separationKey`, e.g. the group a qualifier came from) | As far as possible: a key's 1st and 2nd in different halves; its 3rd and 4th in quarters not held by the first two; its 5th and later only kept apart in the first round | `separation.ts`, `first-round.ts` | brute-force oracle ≤ 16 places: each level kept whenever any lawful draw keeps it |
+| K4 | Reg 3.6.3.1, 3.6.3.3–4 (by analogy: "association" = `separationKey`, e.g. the group a qualifier came from) | As far as possible: a key's 1st and 2nd in different halves; its 3rd and 4th in quarters not held by the first two; its 5th and later only kept apart in the first round | `separation.ts`, `first-round.ts`; relaxed levels reported as `drawNotes` with reason `impossible` (proven) or `budget` (bounded search exhausted) | brute-force oracle ≤ 16 places: each level kept whenever any lawful draw keeps it; `drawNotes` for both reasons |
 | K5 | Reg 3.6.4.1–3 | A completed draw is not altered once the event has started | slots fixed at stage creation; corrections never redraw (TR-11) | draw identical before/after any group result |
 
 ## 6. Decisions where ITTF is silent or we chose a reading
@@ -94,5 +94,5 @@ Golden vectors that quote the Handbook verbatim: `packages/domain/src/scoring/__
 - **Seeded places never move**; separation only chooses which place inside the tier.
 - Association-style separation stops at quarters; **5th+ entries of a key are separated only in round 1**.
 - A draw rule must be a **property of the finished draw**, never of the order in which lots were drawn.
-- Exhausting a search budget is not proof that a rule is impossible.
+- Exhausting a search budget is not proof that a rule is impossible: a level relaxed that way is reported as `budget`, never as `impossible`.
 - HMO section numbers move between editions (penalty carry-over was 17.3.3 in the 16th ed., 17.3.2 in the 18th).
