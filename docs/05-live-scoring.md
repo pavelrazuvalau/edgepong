@@ -22,7 +22,7 @@ index in the log). The same function runs on the scorer (instant feedback, offli
 | Event | Payload | Note |
 |---|---|---|
 | `match.started` | `firstServer: 'A' \| 'B'`, `sides: { left: Side }` | `left` = the side at the left end |
-| `point.won` | `side: 'A' \| 'B'`, `reason?: PointReason` | end of game/match is computed, not sent; `reason` defaults to `rally` |
+| `point.won` | `side: 'A' \| 'B'`, `reason?: PointReason` except `penalty` | end of game/match is computed, not sent; `reason` defaults to `rally`; `penalty` is rejected (`POINT_REASON_INVALID`): penalty points are derived from cards (§1.1) |
 | `let.called` | `reason?: 'net-serve' \| 'disturbance' \| 'other'` | rally replayed: no score or serve change; a let rally is a rally (Law 2.5), so it counts for the time-out gate |
 | `timeout.taken` | `side: 'A' \| 'B' \| 'both'` | 1 per player per match (ITTF); a second one is rejected (`TIMEOUT_ALREADY_TAKEN`); `both` needs both unused; only between rallies after the start of a game: at least one rally (`point.won` or `let.called`) must have been played in the current game, so not right after `match.started`, between games, or in a game opened at 0:1 by a carried-over penalty point: `TIMEOUT_NOT_ALLOWED` |
 | `card.issued` | `side`, `card: 'yellow' \| 'yellow-red' \| 'red'`, `note?` | see §1.1 for penalty points |
@@ -35,7 +35,7 @@ index in the log). The same function runs on the scorer (instant feedback, offli
 
 `PointReason`: `rally` · `service-fault` · `obstruction` · `double-bounce` · `volley` · `penalty` ·
 `expedite-13-returns` · `other`. Reasons do not change the score logic; they make the log readable and
-feed future statistics.
+feed future statistics. `penalty` labels the derived penalty points; a `point.won` never carries it.
 
 Derived (computed) facts: current server, game score, games won, `gamePoint` / `matchPoint`,
 timeouts and cards per player, expedite mode, `isFinished`, winner. Test vectors:
@@ -60,9 +60,11 @@ guarantee of correctness.
   minutes); not introduced once 18 points in total have been scored in the game (Law 2.15.2; 38 for
   21-point games), else `EXPEDITE_NOT_ALLOWED`; starting it twice is rejected too. The next server
   (Law 2.15.3, HMO 15.2.1) is the server of the interrupted rally when `ballInPlay` is true (the scorer
-  also logs `let.called` for that rally), else the receiver of the last rally actually scored in the game (`point.won`; penalty points are not
-  rallies), or the game's first server by match order if none was scored yet in it (HMO 15.1.3); a `let.called` before the event is not
-  interpreted, only `ballInPlay` decides. A later `server.corrected` does not rewrite who
+  also logs `let.called` for that rally), else the receiver of the preceding rally in the game — a scored
+  point (`point.won`) or a let (`let.called`, a let is a rally, Law 2.5); penalty points are not rallies —
+  or the game's first server by match order if no rally was played yet in it (HMO 15.1.3). Whether the
+  ball was in play is never inferred from a preceding `let.called`: only `ballInPlay` decides. A later
+  `server.corrected` does not rewrite who
   served that rally. From then on the serve alternates every point, and every later game starts with the
   server due by the match sequence (HMO 15.1.3). The scorer shows a return counter; 13 successful
   returns by the receiver give the receiver the point (`reason: 'expedite-13-returns'`, accepted only

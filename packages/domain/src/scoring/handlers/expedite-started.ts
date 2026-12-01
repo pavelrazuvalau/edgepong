@@ -15,13 +15,14 @@ type ExpediteStarted = Extract<ScoreEvent, { type: 'expedite.started' }>;
 
 /**
  * Who serves the next point (Law 2.15.3, HMO 15.2.1): with the ball in play when the time limit was
- * reached, the server of the interrupted rally; otherwise the receiver of the rally actually played
- * last (penalty points are not rallies; the game's first server by match order if none was played yet, HMO 15.1.3). A later `server.corrected` does
- * not rewrite who served that rally.
+ * reached, the server of the interrupted rally; otherwise the receiver of the preceding rally, a
+ * scored point or a let (Law 2.5). Penalty points are not rallies; with no rally yet in this game,
+ * the game's first server by match order (HMO 15.1.3). A later `server.corrected` does not rewrite
+ * who served that rally.
  */
 function nextServer(s: FoldState, rules: MatchRules, firstServer: Side, ballInPlay: boolean): Side {
   if (ballInPlay) return deriveServerAt(s, rules, firstServer, s.current[0] + s.current[1]);
-  // No rally scored in this game yet (possibly a game opened by a carried penalty): its first server.
+  // No rally played in this game yet (possibly a game opened by a carried penalty): its first server.
   if (s.lastRallyServer === null) return deriveServerAt(s, rules, firstServer, 0);
   return other(s.lastRallyServer);
 }

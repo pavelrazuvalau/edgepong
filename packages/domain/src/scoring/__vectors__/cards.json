@@ -297,7 +297,7 @@
     "expectError": { "code": "MATCH_NOT_STARTED", "atIndex": 0 }
   },
   {
-    "name": "a penalty point is not a rally: expedite continues with the receiver of the last scored rally",
+    "name": "a penalty point is not a rally: expedite continues with the receiver of the last rally played",
     "preset": "ittf-11",
     "gamesToWin": 2,
     "events": [

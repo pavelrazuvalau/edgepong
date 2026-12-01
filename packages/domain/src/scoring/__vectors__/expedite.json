@@ -283,6 +283,64 @@
     }
   },
   {
+    "name": "expedite with the ball not in play right after a let at 1:1 (B serving): the let's receiver A serves (Law 2.15.3, a let is a rally, Law 2.5)",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AB"
+      },
+      {
+        "type": "let.called"
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": false
+      }
+    ],
+    "expect": {
+      "current": [1, 1],
+      "server": "A",
+      "receiver": "B"
+    }
+  },
+  {
+    "name": "expedite with the ball not in play right after a let at 2:0 (B serving): the let's receiver A serves",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AA"
+      },
+      {
+        "type": "let.called"
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": false
+      }
+    ],
+    "expect": {
+      "current": [2, 0],
+      "server": "A",
+      "receiver": "B"
+    }
+  },
+  {
     "name": "expedite carries into the next game, which starts with its sequence server",
     "preset": "ittf-11",
     "gamesToWin": 2,
@@ -664,7 +722,7 @@
     }
   },
   {
-    "name": "expedite with the ball not in play after a completed let: the receiver of the last scored rally serves (Law 2.15.3)",
+    "name": "expedite with the ball not in play after a completed let: the receiver of the let rally serves (Law 2.15.3)",
     "preset": "ittf-11",
     "gamesToWin": 2,
     "events": [

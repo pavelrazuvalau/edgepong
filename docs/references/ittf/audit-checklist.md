@@ -42,8 +42,8 @@ Golden vectors that quote the Handbook verbatim: `packages/domain/src/scoring/__
 | ID | Clause | Rule | Evidence / how to check |
 |---|---|---|---|
 | E1 | Law 2.15.1–2; HMO 15.1.1, 15.2.1 | Not introduced once **at least 18 points** have been scored in the game (17 allowed) | 9:8 accepted, 10:8 rejected |
-| E2 | Law 2.15.3; HMO 15.2.1 | Who serves next: ball in play when time is called → the server of the interrupted rally; ball not in play → the player who **received in the preceding rally** | explicit `ballInPlay` flag; vectors in `expedite.json`, `ittf-hmo.json` |
-| E3 | Law 2.15.3 (our reading) | A penalty point is **not a rally**: it never changes "the receiver of the preceding rally"; with no rally yet in the game → the game's first server by match order | A serves 2:0, penalty to B (2:1), expedite with ball not in play → **B** serves |
+| E2 | Law 2.15.3; HMO 15.2.1 | Who serves next: ball in play when time is called → the server of the interrupted rally; ball not in play → the player who **received in the preceding rally**, a scored point or a let (a let is a rally, Law 2.5) | explicit `ballInPlay` flag; vectors in `expedite.json`, `ittf-hmo.json`; 1:1 (B serving) → let → expedite with ball not in play → **A** serves |
+| E3 | Law 2.15.3 (our reading) | A penalty point is **not a rally**: it never changes "the receiver of the preceding rally" (a let does, E2); with no rally yet in the game → the game's first server by match order | A serves 2:0, penalty to B (2:1), expedite with ball not in play → **B** serves |
 | E4 | Law 2.15.4 | Under expedite each player serves one point in turn; 13 good returns by the receiver win the point | `expedite-13-returns` only for the receiver while expedite is on |
 | E5 | Law 2.15.5; HMO 15.1.3 | Expedite does not change the match's serving order; each later game starts with its match-order first server | game 2/3 first servers under expedite |
 | E6 | Law 2.15.6 | Once introduced, expedite stays on to the end of the match | flag never cleared |

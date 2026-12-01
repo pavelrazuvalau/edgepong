@@ -1127,7 +1127,7 @@
     }
   },
   {
-    "name": "HMO 15.2.1 / Law 2.15.3: ball not in play after a completed let: the receiver of the preceding scored rally serves",
+    "name": "HMO 15.2.1 / Law 2.15.3: ball not in play after a completed let: the receiver of the preceding rally (the let) serves",
     "preset": "ittf-11",
     "gamesToWin": 2,
     "events": [

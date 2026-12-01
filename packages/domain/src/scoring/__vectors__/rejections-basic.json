@@ -105,5 +105,31 @@
       "code": "MATCH_FINISHED",
       "atIndex": 12
     }
+  },
+  {
+    "name": "point.won with reason 'penalty' is rejected (penalty points are derived from card.issued)",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "A"
+      },
+      {
+        "type": "point.won",
+        "side": "B",
+        "reason": "penalty"
+      }
+    ],
+    "expectError": {
+      "code": "POINT_REASON_INVALID",
+      "atIndex": 2
+    }
   }
 ]
