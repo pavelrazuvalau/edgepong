@@ -49,12 +49,12 @@ guarantee of correctness.
   misbehaviour is referred to the referee (a third `yellow-red`, a second `yellow` or a `yellow-red`
   without a warning is `CARD_SEQUENCE_INVALID`). Penalty points are **derived** from the stored
   `card.issued`, not stored as separate events — so undoing the card also removes its penalty. They are
-  awarded one at a time (ITTF Handbook for Match Officials, 18th ed. 2026, 17.3.2; "HMO" below): if one ends the game the rest opens the next game, if one ends the
+  awarded one at a time (ITTF Handbook for Match Officials (HMO), 18th ed. 2026, 17.3.2): if one ends the game the rest opens the next game, if one ends the
   match the rest is ignored; a card issued between games applies to the next game. A penalty point counts
   as a point served by the player due at that score (it matters for the expedite server below). `red` =
   suspension: the state keeps `suspendedBy` and every event except `match.abandoned` and `event.undone` is
   rejected with `MATCH_SUSPENDED`; the referee either ends the match with
-  `match.abandoned {reason: 'disqualified', winner}` or resumes play by undoing the red card.
+  `match.abandoned {reason: 'disqualified', winner}` or resumes play by undoing the red card. Cards to coaches or advisers (Reg 3.5.2.7) are not modelled: only player cards are recorded.
 - **Timeouts.** One per player per match, only between rallies after the start of a game (HMO 13.1.1): a rally, i.e. a scored point or a let, must have been played in the current game (penalty points are not rallies); the scorer shows a 1-minute countdown; no score change.
 - **Expedite.** Started by the scorer (the scorer suggests it when a game is unfinished after 10
   minutes); not introduced once 18 points in total have been scored in the game (Law 2.15.2; 38 for

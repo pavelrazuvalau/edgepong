@@ -14,7 +14,7 @@ export function tierParts(rank: number): number {
 }
 
 /** The bottom place of each odd-numbered zone and the top place of each even-numbered one. */
-export function placesOf(parts: number, size: number): number[] {
+function placesOf(parts: number, size: number): number[] {
   const unit = size / parts;
   return Array.from({ length: parts }, (_, i) => (i % 2 === 0 ? (i + 1) * unit : i * unit + 1));
 }

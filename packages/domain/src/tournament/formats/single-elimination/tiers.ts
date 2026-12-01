@@ -7,9 +7,9 @@ import { tierPlaces } from './seeded-places.js';
 
 /**
  * Places a pick may take under rules 1–2: rank 1 → 1, rank 2 → last; any other rank its tier's
- * free places, a bye holder only those whose partner place is free. Every tier has exactly as many
- * places as entries (byes fall on the last tier, on partners of holders' places), so the
- * list is never empty.
+ * free places, a bye holder only those whose partner place is free. Every tier has as many
+ * places as entries, except that byes make the last tier hold fewer entries than places (they
+ * fall on partners of holders' places), so the list is never empty.
  */
 export function candidates(board: Board, pick: Pick): number[] {
   const { size } = board;
