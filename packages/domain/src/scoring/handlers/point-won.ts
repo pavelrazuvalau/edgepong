@@ -16,5 +16,7 @@ export const pointWon: Handler<PointWon> = (s, e, rules) => {
   const next = awardPoint(s, e.side, rules);
   // A closed game resets the counter inside `awardPoint`; otherwise this point was one more rally.
   const sameGame = next.games.length === s.games.length;
-  return ok(sameGame ? { ...next, ralliesInGame: s.ralliesInGame + 1 } : next);
+  return ok(
+    sameGame ? { ...next, ralliesInGame: s.ralliesInGame + 1, lastRallyServer: s.server } : next,
+  );
 };

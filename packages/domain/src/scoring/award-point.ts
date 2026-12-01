@@ -63,11 +63,13 @@ export function withScoreFlags(s: FoldState, rules: MatchRules): FoldState {
   return withDerived({ ...s, gamePoint, matchPoint, isDecidingGame }, rules);
 }
 
-/** Adds one point; closes the game at the win condition and the match at `gamesToWin`. */
+/**
+ * Adds one point (rally or penalty; `lastRallyServer` is the rally handlers' business); closes the
+ * game at the win condition and the match at `gamesToWin`.
+ */
 export function awardPoint(s: FoldState, side: Side, rules: MatchRules): FoldState {
   const current = plusOne(s.current, side);
-  if (!hasWonGame(current, side, rules))
-    return withScoreFlags({ ...s, current, lastRallyServer: s.server }, rules);
+  if (!hasWonGame(current, side, rules)) return withScoreFlags({ ...s, current }, rules);
   const games = [...s.games, current];
   const gamesWon = { ...s.gamesWon, [side]: s.gamesWon[side] + 1 };
   // Expedite alternates from the first point of every later game (HMO 15.1.3, 18th ed. 2026).

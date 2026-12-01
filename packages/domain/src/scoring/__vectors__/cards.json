@@ -297,7 +297,20 @@
     "expectError": { "code": "MATCH_NOT_STARTED", "atIndex": 0 }
   },
   {
-    "name": "penalty point counts as served by the player due, so expedite continues with the other",
+    "name": "a penalty point is not a rally: expedite continues with the receiver of the last scored rally",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "points": "AA" },
+      { "type": "card.issued", "side": "A", "card": "yellow" },
+      { "type": "card.issued", "side": "A", "card": "yellow-red" },
+      { "type": "expedite.started", "ballInPlay": false }
+    ],
+    "expect": { "current": [2, 1], "expedite": true, "server": "B", "receiver": "A" }
+  },
+  {
+    "name": "a penalty point after the only rally does not move the expedite server",
     "preset": "ittf-11",
     "gamesToWin": 2,
     "events": [
@@ -307,7 +320,27 @@
       { "type": "card.issued", "side": "B", "card": "yellow-red" },
       { "type": "expedite.started", "ballInPlay": false }
     ],
-    "expect": { "current": [3, 0], "expedite": true, "server": "B", "receiver": "A" }
+    "expect": { "current": [3, 0], "expedite": true, "server": "A", "receiver": "B" }
+  },
+  {
+    "name": "a game opened at 0:1 by a carried penalty: expedite starts with the game's first server",
+    "preset": "ittf-11",
+    "gamesToWin": 3,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "card.issued", "side": "A", "card": "yellow" },
+      { "points": "BBBBBBBBB" },
+      { "type": "card.issued", "side": "A", "card": "yellow-red" },
+      { "type": "card.issued", "side": "A", "card": "yellow-red" },
+      { "type": "expedite.started", "ballInPlay": false }
+    ],
+    "expect": {
+      "games": [[0, 11]],
+      "current": [0, 1],
+      "expedite": true,
+      "server": "B",
+      "receiver": "A"
+    }
   },
   {
     "name": "a card issued between games applies to the next game",

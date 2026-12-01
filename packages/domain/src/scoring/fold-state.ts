@@ -23,8 +23,8 @@ export interface FoldState extends MatchState {
    */
   readonly expediteAnchor: { readonly fromPoint: number; readonly server: Side } | null;
   /**
-   * Server of the rally behind the last point of the current game; null at game start. A penalty
-   * point counts as a point served by the player due at that score.
+   * Server of the last scored rally (`point.won`) of the current game; null until one is scored
+   * and at game start. Penalty points are not rallies and never set it (Law 2.15.3).
    */
   readonly lastRallyServer: Side | null;
   /**

@@ -50,8 +50,8 @@ guarantee of correctness.
   without a warning is `CARD_SEQUENCE_INVALID`). Penalty points are **derived** from the stored
   `card.issued`, not stored as separate events — so undoing the card also removes its penalty. They are
   awarded one at a time (ITTF Handbook for Match Officials (HMO), 18th ed. 2026, 17.3.2): if one ends the game the rest opens the next game, if one ends the
-  match the rest is ignored; a card issued between games applies to the next game. A penalty point counts
-  as a point served by the player due at that score (it matters for the expedite server below). `red` =
+  match the rest is ignored; a card issued between games applies to the next game. A penalty point is not a rally: it
+  never sets the last rally's server (it matters for the expedite server below) and does not change the derived service order (HMO 17.3.2). `red` =
   suspension: the state keeps `suspendedBy` and every event except `match.abandoned` and `event.undone` is
   rejected with `MATCH_SUSPENDED`; the referee either ends the match with
   `match.abandoned {reason: 'disqualified', winner}` or resumes play by undoing the red card. Cards to coaches or advisers (Reg 3.5.2.7) are not modelled: only player cards are recorded.
@@ -60,8 +60,8 @@ guarantee of correctness.
   minutes); not introduced once 18 points in total have been scored in the game (Law 2.15.2; 38 for
   21-point games), else `EXPEDITE_NOT_ALLOWED`; starting it twice is rejected too. The next server
   (Law 2.15.3, HMO 15.2.1) is the server of the interrupted rally when `ballInPlay` is true (the scorer
-  also logs `let.called` for that rally), else the receiver of the rally actually played last (the
-  game's first server by match order at a game start); a `let.called` before the event is not
+  also logs `let.called` for that rally), else the receiver of the last rally actually scored in the game (`point.won`; penalty points are not
+  rallies), or the game's first server by match order if none was scored yet in it (HMO 15.1.3); a `let.called` before the event is not
   interpreted, only `ballInPlay` decides. A later `server.corrected` does not rewrite who
   served that rally. From then on the serve alternates every point, and every later game starts with the
   server due by the match sequence (HMO 15.1.3). The scorer shows a return counter; 13 successful
