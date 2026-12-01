@@ -71,8 +71,8 @@ function checkAdvance(
   const { stageId, advance } = stage;
   if (advance === undefined) return isLast ? ok(null) : invalid(stageId, 'advance-missing');
   const { advancement } = format;
-  if (advancement === undefined) return invalid(stageId, 'advance-not-supported');
   if (isLast) return invalid(stageId, 'advance-on-last');
+  if (advancement === undefined) return invalid(stageId, 'advance-not-supported');
   if (!isAdvancement(advance)) return invalid(stageId, 'advance-invalid');
   const accepted = advancement.accepts?.(config, advance.count) ?? true;
   return accepted ? ok(null) : invalid(stageId, 'advance-count');

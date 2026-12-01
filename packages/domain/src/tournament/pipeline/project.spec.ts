@@ -90,6 +90,14 @@ describe('projectTournament: validation and routing', () => {
     expect(res.ok === false && res.error.code).toBe('ENTRIES_INVALID');
   });
 
+  it.each([0, 1])('rejects %i entries in a groupSize round robin with ENTRIES_INVALID', (n) => {
+    const plan: TournamentPlan = { stages: [groups('grp', { groupSize: 4 })] };
+    expect(projectTournament(plan, entries(n), 's', [])).toEqual({
+      ok: false,
+      error: { code: 'ENTRIES_INVALID', details: { entries: n, groupCount: n === 0 ? 0 : 1 } },
+    });
+  });
+
   it('rejects a result for no known stage with UNKNOWN_FIXTURE', () => {
     expect(projectTournament(plan8, entries(8), 's', [result('nope-r1-m1')])).toEqual({
       ok: false,

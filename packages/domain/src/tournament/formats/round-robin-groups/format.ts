@@ -59,7 +59,8 @@ function initialize(
   if (ids.size !== entries.length)
     return err(domainError('ENTRIES_INVALID', { reason: 'duplicate' }));
   const groupCount = config.groupCount ?? Math.ceil(entries.length / (config.groupSize ?? 1));
-  if (entries.length < 2 * groupCount) {
+  // Every group needs 2 entries; no entries (or no group) would give an empty, "complete" stage.
+  if (groupCount < 1 || entries.length < 2 * groupCount) {
     return err(domainError('ENTRIES_INVALID', { entries: entries.length, groupCount }));
   }
   const smallest = Math.floor(entries.length / groupCount);

@@ -143,6 +143,19 @@ describe('roundRobinGroups.initialize', () => {
     expect(res).toMatchObject({ ok: false, error: { code: 'ENTRIES_INVALID' } });
   });
 
+  it('rejects a groupCount below 1 that skipped validateConfig with ENTRIES_INVALID', () => {
+    const res = roundRobinGroups.initialize(
+      stage,
+      entries(4),
+      { ...base, groupCount: 0 },
+      seededRandom('s'),
+    );
+    expect(res).toEqual({
+      ok: false,
+      error: { code: 'ENTRIES_INVALID', details: { entries: 4, groupCount: 0 } },
+    });
+  });
+
   it('rejects too few entries per group via the groupSize path with ENTRIES_INVALID', () => {
     // 5 entries, groupSize 2 -> ceil(5 / 2) = 3 groups, which need at least 6 entries.
     const res = run(5, { qualifiersPerGroup: 1, rules: ittf(2), groupSize: 2 });

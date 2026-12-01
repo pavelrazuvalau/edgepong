@@ -111,8 +111,11 @@ describe('validatePlan', () => {
     expect(
       validatePlan({ stages: [knockout('ko', { advance: top(1) }), knockout('ko2')] }),
     ).toEqual(invalid('ko', 'advance-not-supported'));
+  });
+
+  it('reports advance on the last stage as advance-on-last even when the format has no advancement', () => {
     expect(validatePlan({ stages: [knockout('ko', { advance: top(1) })] })).toEqual(
-      invalid('ko', 'advance-not-supported'),
+      invalid('ko', 'advance-on-last'),
     );
   });
 
