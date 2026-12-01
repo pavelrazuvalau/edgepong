@@ -7,8 +7,8 @@
  * finds a draw keeping all rules whenever one exists. It reports `impossible` only after an
  * exhaustive search; when its budget of placements runs out first it reports `budget` and
  * proves nothing. Dead ends are remembered (by the free, taken and bye places, the key of each
- * placed entry whose round-1 partner place is still free, the zone counts of the keys still
- * being placed and the tier moves made), so no sub-draw is searched twice.
+ * placed entry whose round-1 partner place is still free and the zone counts of the keys still
+ * being placed), so no sub-draw is searched twice.
  */
 import type { RandomSource } from '../../../shared/random.js';
 import { BYE, FREE, partnerOf, place, unplace, type Board, type Pick } from './board.js';
@@ -52,7 +52,7 @@ function stateKey(board: Board): string {
         : '',
     )
     .join(';');
-  return `${cells}|${keys}|${board.moves}`;
+  return `${cells}|${keys}`;
 }
 
 /**

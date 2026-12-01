@@ -1,5 +1,5 @@
 /**
- * Look-ahead for a draw searched without tier moves (draw.ts, rule 2 strict): every entry still
+ * Look-ahead over the seeded places (draw.ts, rule 2): every entry still
  * to come takes a free place of its own tier, each only in the quarters separation still leaves
  * it (judged from the entries placed so far — a relaxation). So per tier, its entries must fit
  * its free places per quarter and per half:
@@ -235,7 +235,7 @@ function fits(board: Board, active: ActiveRules): boolean {
   });
 }
 
-/** The look-ahead as a search rule; only for draws without tier moves (see draw.ts). */
+/** The look-ahead as a search rule. */
 export function tierFitRule(active: ActiveRules): Rule {
   return {
     allows: () => true,

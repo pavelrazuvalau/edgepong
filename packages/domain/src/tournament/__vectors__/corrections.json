@@ -1,6 +1,6 @@
 [
   {
-    "name": "group: p12 beats p07 instead — g1 order p01 p06 p12 p07, both qualifiers unchanged",
+    "name": "group: p12 beats p07 instead \u2014 g1 order p01 p06 p12 p07, both qualifiers unchanged",
     "results": 23,
     "started": [],
     "correction": {
@@ -33,7 +33,7 @@
     }
   },
   {
-    "name": "group: p04 beats p03 — g3 winner and runner-up swap; started quarter-final ko-r1-m2 (g2:2 v g3:1) voided, unstarted ko-r1-m3 (g1:2 v g3:2) re-paired",
+    "name": "group: p04 beats p03 \u2014 g3 winner and runner-up swap; started quarter-final ko-r1-m2 (g2:2 v g3:1) voided, unstarted ko-r1-m3 (g1:2 v g3:2) re-paired",
     "results": 18,
     "started": ["ko-r1-m2"],
     "correction": {
@@ -66,7 +66,7 @@
     }
   },
   {
-    "name": "group: p07 beats p06 — only g1:2 changes (p06 -> p07); the bottom half and the final are voided, the top half keeps its results",
+    "name": "group: p07 beats p06 \u2014 only g1:2 changes (p06 -> p07); the bottom half and the final are voided, the top half keeps its results",
     "results": 23,
     "started": [],
     "correction": {
@@ -114,7 +114,7 @@
     }
   },
   {
-    "name": "knockout: p02 wins quarter-final ko-r1-m2 instead of p03 — its semi-final and the final are voided",
+    "name": "knockout: p02 wins quarter-final ko-r1-m2 instead of p03 \u2014 its semi-final and the final are voided",
     "results": 23,
     "started": [],
     "correction": {
@@ -157,7 +157,7 @@
     }
   },
   {
-    "name": "knockout: p06 wins quarter-final ko-r1-m3, final not played or started — only the semi-final is voided",
+    "name": "knockout: p06 wins quarter-final ko-r1-m3, final not played or started \u2014 only the semi-final is voided",
     "results": 22,
     "started": [],
     "correction": {
@@ -190,7 +190,7 @@
     }
   },
   {
-    "name": "knockout: semi-final ko-r2-m1 rescored, p01 still wins — nothing voided",
+    "name": "knockout: semi-final ko-r2-m1 rescored, p01 still wins \u2014 nothing voided",
     "results": 23,
     "started": [],
     "correction": {
@@ -224,7 +224,7 @@
     }
   },
   {
-    "name": "knockout: started semi-final ko-r2-m2 (p04 v p05) loses p04 when p06 wins ko-r1-m3 — voided although it has no result",
+    "name": "knockout: started semi-final ko-r2-m2 (p04 v p05) loses p04 when p06 wins ko-r1-m3 \u2014 voided although it has no result",
     "results": 20,
     "started": ["ko-r2-m2", "ko-r2-m1"],
     "correction": {
@@ -252,7 +252,7 @@
     }
   },
   {
-    "name": "no-op group rescore with a started bye (ko-r1-m1) and a started waiting semi-final (ko-r2-m1, p01 v ?) — unchanged sides, nothing voided",
+    "name": "no-op group rescore with a started bye (ko-r1-m1) and a started waiting semi-final (ko-r2-m1, p01 v ?) \u2014 unchanged sides, nothing voided",
     "results": 18,
     "started": ["ko-r1-m1", "ko-r2-m1"],
     "correction": {
@@ -285,7 +285,7 @@
     }
   },
   {
-    "name": "knockout: p06 wins ko-r1-m3 while the final (p01 v p05) has started — semi-final voided and the started final falls back to waiting",
+    "name": "knockout: p06 wins ko-r1-m3 while the final (p01 v p05) has started \u2014 semi-final voided and the started final falls back to waiting",
     "results": 22,
     "started": ["ko-r3-m1"],
     "correction": {
@@ -313,7 +313,7 @@
     }
   },
   {
-    "name": "group: p04 beats p03 after the whole J4 — the g3 swap re-pairs both quarter-finals, every non-bye knockout fixture is voided",
+    "name": "group: p04 beats p03 after the whole J4 \u2014 the g3 swap re-pairs both quarter-finals, every non-bye knockout fixture is voided",
     "results": 23,
     "started": [],
     "correction": {

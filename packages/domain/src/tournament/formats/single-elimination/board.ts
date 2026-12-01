@@ -6,7 +6,7 @@
  * Places are 1-based. A zone of level d is one of the 2^d equal parts of the draw (level 1 =
  * halves, 2 = quarters, …).
  */
-import { placeTiers, tierParts } from './seeded-places.js';
+import { placeTiers } from './seeded-places.js';
 
 /** An entry to place, in seed order (`index` = rank − 1). */
 export interface Pick {
@@ -47,8 +47,6 @@ export interface Board {
   placed: number;
   /** The tier (`parts`, seeded-places.ts) of each place, by place − 1. */
   tierOf: readonly number[];
-  /** Placed picks that moved to the next tier for separation (tiers.ts). */
-  moves: number;
   /** Bumped by every `place` / `unplace`, so derived values can be cached per state. */
   version: number;
   /** Keyless picks still to come grouped by quarters (loose.ts), for board `version`. */
@@ -120,7 +118,6 @@ export function createBoard(size: number, census: Census, byes: number): Board {
     keyFirst: census.keyFirst,
     placed: 0,
     tierOf: placeTiers(size),
-    moves: 0,
     version: 0,
     looseCache: undefined,
     keyZones: keyTotals.map(() => levels(keyDepth, () => 0)),
@@ -143,14 +140,9 @@ function bump(table: number[][], board: Board, p: number, delta: number): void {
   });
 }
 
-/** A pick on a place of a later tier than its own has moved (only rank 3+ can). */
-const moved = (board: Board, pick: Pick, p: number): boolean =>
-  (board.tierOf[p - 1] as number) > tierParts(pick.index + 1);
-
 /** Puts `pick` on place p (and the bye on its partner place when the pick needs one). */
 export function place(board: Board, pick: Pick, p: number): void {
   const partner = partnerOf(p);
-  if (moved(board, pick, p)) board.moves += 1;
   if (isFree(board, partner)) bump(board.freePairs, board, p, -1);
   board.cells[p - 1] = pick.index;
   board.placed += 1;
@@ -171,7 +163,6 @@ export function place(board: Board, pick: Pick, p: number): void {
 /** Exactly undoes `place(board, pick, p)`. */
 export function unplace(board: Board, pick: Pick, p: number): void {
   const partner = partnerOf(p);
-  if (moved(board, pick, p)) board.moves -= 1;
   if (pick.key !== undefined) {
     board.keyPlaced[pick.key] = (board.keyPlaced[pick.key] as number) - 1;
     bump(board.keyZones[pick.key] as number[][], board, p, -1);

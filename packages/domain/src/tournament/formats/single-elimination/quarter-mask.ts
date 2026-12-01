@@ -7,7 +7,7 @@ import type { ActiveRules } from './active.js';
 import type { Board, Pick } from './board.js';
 import { separated } from './separation.js';
 
-export const ALL_QUARTERS = 0b1111;
+const ALL_QUARTERS = 0b1111;
 const HALF = [0b0011, 0b1100];
 
 /** Quarters (bit q) separation still leaves `pick`, given its key's entries placed so far. */

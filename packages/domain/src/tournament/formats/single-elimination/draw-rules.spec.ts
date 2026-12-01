@@ -82,14 +82,6 @@ const tierParts = (rank: number): number => 2 ** Math.ceil(Math.log2(rank) - 1);
 const placesOf = (parts: number, size: number): number[] =>
   range(parts).map((z) => (z % 2 === 1 ? (z * size) / parts : ((z - 1) * size) / parts + 1));
 const tier = (rank: number, size: number): number[] => placesOf(tierParts(rank), size);
-/** The next tier's places; none for the last tier of the draw. */
-const nextTier = (rank: number, size: number): number[] =>
-  2 * tierParts(rank) < size ? placesOf(2 * tierParts(rank), size) : [];
-/** The tier (its zone count) holding place p; 1 for the places of ranks 1 and 2. */
-const tierOfPlace = (p: number, size: number): number => {
-  for (let parts = 2; parts < size; parts *= 2) if (placesOf(parts, size).includes(p)) return parts;
-  return 1;
-};
 
 // ---- The rules, checked on a draw replayed in seed order ----
 
@@ -118,8 +110,6 @@ interface Making {
   keys: (string | undefined)[];
   /** 1-based position of each rank index among its key's entries. */
   nth: number[];
-  /** Entries placed on the next tier's places (moves). */
-  moves: number;
 }
 
 function making(list: readonly SeededEntry[]): [Making, SeededEntry[]] {
@@ -137,7 +127,7 @@ function making(list: readonly SeededEntry[]): [Making, SeededEntry[]] {
   );
   const nth = keys.map((k, i) => keys.slice(0, i + 1).filter((x) => x === k).length);
   const cells = Array.from({ length: size }, (): number | null | undefined => undefined);
-  return [{ size, byes: size - sorted.length, cells, keys, nth, moves: 0 }, sorted];
+  return [{ size, byes: size - sorted.length, cells, keys, nth }, sorted];
 }
 
 /** Would rank index i on place p break `rule`, given the ranks before it? */
@@ -160,54 +150,35 @@ function breaks(m: Making, i: number, p: number, rule: Separation): boolean {
 
 /**
  * Places rank index i may take before separation filters them (rules 1–2): ranks 1/2 fixed;
- * a bye holder needs a free partner; its tier's free places; a keyed entry none of whose tier
- * places keeps the `active` separation may move to the next tier's, while fewer than
- * `maxMoves` entries have moved; an entry whose tier is full (taken by such a move) takes a
- * free place of a better tier.
+ * any other rank its tier's free places, a bye holder only where its partner is free.
  */
-function options(m: Making, i: number, active: readonly Separation[], maxMoves: number): number[] {
+function options(m: Making, i: number): number[] {
   if (i === 0) return [1];
   if (i === 1) return [m.size];
   const fits = (p: number): boolean =>
     m.cells[p - 1] === undefined && (i >= m.byes || m.cells[partnerOf(p) - 1] === undefined);
-  const own = tier(i + 1, m.size).filter(fits);
-  if (own.length === 0)
-    return range(m.size).filter((p) => fits(p) && tierOfPlace(p, m.size) < tierParts(i + 1));
-  const keeps = (p: number): boolean => active.every((r) => !breaks(m, i, p, r));
-  if (m.keys[i] === undefined || m.moves >= maxMoves || own.some(keeps)) return own;
-  const next = nextTier(i + 1, m.size).filter(fits);
-  return next.length > 0 ? next : own;
+  return tier(i + 1, m.size).filter(fits);
 }
-
-const moved = (m: Making, i: number, p: number): boolean =>
-  i >= 2 && tierOfPlace(p, m.size) > tierParts(i + 1);
 
 function put(m: Making, i: number, p: number): void {
   m.cells[p - 1] = i;
   if (i < m.byes) m.cells[partnerOf(p) - 1] = null;
-  if (moved(m, i, p)) m.moves += 1;
 }
 
 function take(m: Making, i: number, p: number): void {
   m.cells[p - 1] = undefined;
   if (i < m.byes) m.cells[partnerOf(p) - 1] = undefined;
-  if (moved(m, i, p)) m.moves -= 1;
 }
 
 const separations = (rules: readonly Rule[]): Separation[] =>
   rules.flatMap((r) => (r.separation === undefined ? [] : [r.separation]));
 
-/**
- * Replays `draw`: true when it obeys rules 1–2 under the `active` separation with at most
- * `maxMoves` tier moves (the fallback).
- */
-function seeded(draw: Draw, list: readonly SeededEntry[], kept: Kept): boolean {
+/** Replays `draw`: true when it obeys rules 1–2 (byes against ranks 1..b, seeded places). */
+function seeded(draw: Draw, list: readonly SeededEntry[]): boolean {
   const [m, sorted] = making(list);
   return sorted.every((e, i) => {
     const p = pos(draw, e.entryId);
-    const ok =
-      options(m, i, separations(kept.rules), kept.moves).includes(p) &&
-      (i >= m.byes || draw[partnerOf(p) - 1] === null);
+    const ok = options(m, i).includes(p) && (i >= m.byes || draw[partnerOf(p) - 1] === null);
     put(m, i, p);
     return ok;
   });
@@ -249,15 +220,15 @@ function memoOf(m: Making): string {
       quarters.set(key, [...(quarters.get(key) ?? []), zone(j + 1, m.size, 4)].sort());
   });
   const keyed = [...quarters].map(([k, q]) => `${k}:${q.join()}`).join(';');
-  return `${cells.join('')}|${keyed}|${m.moves}`;
+  return `${cells.join('')}|${keyed}`;
 }
 
 /**
- * Exhaustive oracle (≤ 16 places): is there a draw obeying rules 1–2 (with the fallback) that
+ * Exhaustive oracle (≤ 16 places): is there a draw obeying rules 1–2 (seeded places, byes) that
  * keeps every rule in `rules`? Plain enumeration in seed order, cut only where a rule is already
  * broken, memoised on what the rest of the draw depends on.
  */
-function exists(list: readonly SeededEntry[], rules: readonly Rule[], maxMoves: number): boolean {
+function exists(list: readonly SeededEntry[], rules: readonly Rule[]): boolean {
   const [m, sorted] = making(list);
   const active = separations(rules);
   const byeParts = rules.flatMap((r) => (r.byeLevel === undefined ? [] : [2 ** r.byeLevel]));
@@ -267,9 +238,7 @@ function exists(list: readonly SeededEntry[], rules: readonly Rule[], maxMoves: 
     if (i === sorted.length) return true;
     const memo = memoOf(m);
     if (dead.has(memo)) return false;
-    const places = options(m, i, active, maxMoves).filter((p) =>
-      active.every((r) => !breaks(m, i, p, r)),
-    );
+    const places = options(m, i).filter((p) => active.every((r) => !breaks(m, i, p, r)));
     for (const p of places) {
       put(m, i, p);
       const found = go(i + 1);
@@ -282,34 +251,17 @@ function exists(list: readonly SeededEntry[], rules: readonly Rule[], maxMoves: 
   return go(0);
 }
 
-/** The rules a compliant draw keeps and the most tier moves it may make. */
-interface Kept {
-  rules: Rule[];
-  moves: number;
-}
-
-/**
- * The rules a compliant draw must keep: greedily, in priority order, those that can be kept —
- * a separation rule with the fewest tier moves it needs, a bye level without more moves.
- */
-function achievable(list: readonly SeededEntry[]): Kept {
+/** The rules a compliant draw must keep: greedily, in priority order, those that can be kept. */
+function achievable(list: readonly SeededEntry[]): Rule[] {
   const rules = rulesFor(bracketSize(list.length));
-  if (exists(list, rules, 0)) return { rules, moves: 0 };
-  const kept: Kept = { rules: [], moves: 0 };
-  for (const rule of rules) {
-    const next = [...kept.rules, rule];
-    if (exists(list, next, kept.moves)) kept.rules = next;
-    else if (rule.separation !== undefined && exists(list, next, Infinity)) {
-      let m = kept.moves + 1;
-      while (!exists(list, next, m)) m += 1;
-      kept.rules = next;
-      kept.moves = m;
-    }
-  }
-  return kept;
+  if (exists(list, rules)) return rules;
+  return rules.reduce<Rule[]>(
+    (kept, rule) => (exists(list, [...kept, rule]) ? [...kept, rule] : kept),
+    [],
+  );
 }
 
-const names = (kept: Kept): string[] => kept.rules.map((r) => r.name);
+const names = (rules: readonly Rule[]): string[] => rules.map((r) => r.name);
 
 /** Every entry's place against its tier: true when each rank ≥ 3 is on a tier place. */
 const allOnTier = (draw: Draw, list: readonly SeededEntry[]): boolean =>
@@ -469,7 +421,7 @@ describe('drawBracket: separation like associations (TR-6, Reg 3.6.3.3–4, Task
       for (const rule of SEPARATION) {
         expect(holds(draw, list, rule), `lot ${s}, ${rule.name}: ${draw.join()}`).toBe(true);
       }
-      expect(seeded(draw, list, { rules: [...SEPARATION], moves: 0 }), `lot ${s}`).toBe(true);
+      expect(seeded(draw, list), `lot ${s}`).toBe(true);
       expect(size).toBe(draw.length);
     }
   };
@@ -507,8 +459,8 @@ describe('drawBracket: separation like associations (TR-6, Reg 3.6.3.3–4, Task
         const draw = drawBracket(list, seededRandom(`of${t}`));
         const kept = achievable(list);
         const where = `case ${t} [${keys.join(',')}]: ${draw.join()}`;
-        expect(seeded(draw, list, kept), `${where} seeded places`).toBe(true);
-        for (const rule of kept.rules) {
+        expect(seeded(draw, list), `${where} seeded places`).toBe(true);
+        for (const rule of kept) {
           expect(holds(draw, list, rule), `${where} ${rule.name}`).toBe(true);
         }
       }
@@ -516,30 +468,42 @@ describe('drawBracket: separation like associations (TR-6, Reg 3.6.3.3–4, Task
   );
 });
 
-describe('drawBracket: leaving the tier only for separation (fallback, Task 22)', () => {
-  it('a keyed entry whose tier places all break separation takes the next tier', () => {
-    // 8-draw, byes against ranks 1, 2 (places 2, 7). k1 = ranks 1, 4, 6; k2 = ranks 2, 5.
-    // Strictly on tiers no draw keeps the quarters: rank 3 on 4 or 5, rank 4 (k1's 2nd) needs
-    // the second half, rank 5 (k2's 2nd) the first half → 3, and rank 6 (k1's 3rd) is left
-    // with place 6, in k1's quarter 3. With the fallback: rank 3 on 5, so rank 4's only tier
-    // place (4) is in k1's half → it takes the next tier's place 6; rank 5 takes 3; rank 6's
-    // tier is full, so it takes the place left free (4, quarter 2). Every rule is kept.
-    const list = entries(6, ['k1', 'k2', undefined, 'k1', 'k2', 'k1']);
-    expect(achievable(list)).toEqual({ rules: rulesFor(8), moves: 1 });
+describe('drawBracket: seeded places are absolute, separation as far as possible (Task 22)', () => {
+  /** Over 20 lots: every entry on its tier, and exactly the levels the oracle can keep. */
+  const keepsExactly = (keys: string, expected: readonly string[]): void => {
+    const keyList = keys.split(',').map((k) => (k === '-' ? undefined : k));
+    const list = entries(keyList.length, keyList);
+    const kept = achievable(list);
+    expect(names(kept)).toEqual(expected);
     for (let s = 0; s < 20; s += 1) {
-      const draw = drawBracket(list, seededRandom(`fallback/${s}`));
-      expect(draw, `lot ${s}`).toEqual(['e1', null, 'e5', 'e6', 'e3', 'e4', null, 'e2']);
+      const draw = drawBracket(list, seededRandom(`absolute/${keys}/${s}`));
+      expect(seeded(draw, list), `lot ${s}: ${draw.join()}`).toBe(true);
+      for (const rule of rulesFor(draw.length)) {
+        expect(holds(draw, list, rule), `lot ${s}, ${rule.name}: ${draw.join()}`).toBe(
+          names(kept).includes(rule.name),
+        );
+      }
     }
+  };
+
+  it.each([
+    ['k1,k0,k2,k1,k1,k1,k0', ['halves', 'byes/2']],
+    ['k1,k3,k2,k4,k0,k2,k1,k3,k0,k0,k4,k0,k4', ['halves', 'firstRound', 'byes/2', 'byes/4']],
+    ['k2,k0,k2,k0,k0,k1,k1,k0,k2,k0,k2,k0,k2', ['halves', 'quarters', 'byes/2', 'byes/4']],
+  ])('review reproducer %s: on tier, the oracle levels kept', (keys, expected) => {
+    keepsExactly(keys, expected);
   });
 
-  it('an entry with no next tier stays on its tier and separation gives way', () => {
-    // 4-draw, one key: rank 3 cannot avoid meeting rank 1 or 2 in round 1.
-    const list = entries(4, ['k', 'k', 'k', undefined]);
-    expect(names(achievable(list))).toEqual(['halves', 'quarters']);
-    for (let s = 0; s < 10; s += 1) {
-      const draw = drawBracket(list, seededRandom(`stay/${s}`));
-      expect(allOnTier(draw, list), draw.join()).toBe(true);
-    }
+  it('6 entries k1,k2,-,k1,k2,k1: rank 6 stays on its tier, quarters and round 1 give way', () => {
+    // 8-draw, byes against ranks 1, 2 (places 2, 7). k1 = ranks 1, 4, 6; k2 = ranks 2, 5. Rank 4
+    // (k1's 2nd) needs the second half → 5, rank 3 → 4; rank 5 (k2's 2nd) the first half → 3;
+    // rank 6 (k1's 3rd) is left with place 6, in k1's quarter 3 and facing rank 4 — it stays
+    // there: quarters and round-1 separation give way, the seeded places do not.
+    keepsExactly('k1,k2,-,k1,k2,k1', ['halves', 'byes/2']);
+  });
+
+  it('4-draw, one key: rank 3 stays on its tier and meets its key in round 1', () => {
+    keepsExactly('k,k,k,-', ['halves', 'quarters']);
   });
 });
 
@@ -565,7 +529,7 @@ describe('drawBracket: relaxing rules no draw can keep', () => {
       const draw = drawBracket(list, seededRandom(`relax/${s}`));
       expect([...draw].filter((c) => c !== null)).toHaveLength(9);
       expect(allOnTier(draw, list), `lot ${s}: ${draw.join()}`).toBe(true);
-      for (const rule of achievable(list).rules) {
+      for (const rule of achievable(list)) {
         expect(holds(draw, list, rule), `lot ${s}: ${rule.name}`).toBe(true);
       }
     }
