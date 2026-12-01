@@ -89,5 +89,106 @@
       { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } }
     ],
     "expectError": { "code": "MATCH_ALREADY_STARTED", "atIndex": 3 }
+  },
+  {
+    "name": "undo of expedite.started restores the normal serve rotation",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "points": "AAAABBB" },
+      { "type": "expedite.started", "ballInPlay": false },
+      { "type": "event.undone" },
+      { "points": "A" }
+    ],
+    "expect": { "expedite": false, "current": [5, 3], "server": "A", "receiver": "B" }
+  },
+  {
+    "name": "after an undone expedite.started, expedite can be started again",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "points": "AAAABBB" },
+      { "type": "expedite.started", "ballInPlay": false },
+      { "type": "event.undone" },
+      { "type": "expedite.started", "ballInPlay": false }
+    ],
+    "expect": { "expedite": true, "current": [4, 3], "server": "A", "receiver": "B" }
+  },
+  {
+    "name": "undo of timeout.taken gives the side its time-out back",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "points": "A" },
+      { "type": "timeout.taken", "side": "A" },
+      { "type": "event.undone" }
+    ],
+    "expect": { "timeoutsUsed": { "A": false, "B": false }, "current": [1, 0] }
+  },
+  {
+    "name": "after an undone timeout.taken, the side can take its time-out again",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "points": "A" },
+      { "type": "timeout.taken", "side": "A" },
+      { "type": "event.undone" },
+      { "type": "timeout.taken", "side": "A" }
+    ],
+    "expect": { "timeoutsUsed": { "A": true, "B": false }, "current": [1, 0] }
+  },
+  {
+    "name": "undo of server.corrected restores the original serving sequence",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "points": "A" },
+      { "type": "server.corrected", "server": "B" },
+      { "type": "event.undone" },
+      { "points": "A" }
+    ],
+    "expect": { "current": [2, 0], "server": "B", "receiver": "A" }
+  },
+  {
+    "name": "undo of let.called at 0:0 leaves no rally: a time-out is again not allowed",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "let.called" },
+      { "type": "event.undone" },
+      { "type": "timeout.taken", "side": "A" }
+    ],
+    "expectError": { "code": "TIMEOUT_NOT_ALLOWED", "atIndex": 3 }
+  },
+  {
+    "name": "an invalid event later undone is not reported (fold.ts: undos are resolved before folding)",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "timeout.taken", "side": "A" },
+      { "type": "event.undone" }
+    ],
+    "expect": {
+      "status": "in-progress",
+      "timeoutsUsed": { "A": false, "B": false },
+      "current": [0, 0]
+    }
+  },
+  {
+    "name": "the same invalid event without the undo is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "timeout.taken", "side": "A" }
+    ],
+    "expectError": { "code": "TIMEOUT_NOT_ALLOWED", "atIndex": 1 }
   }
 ]

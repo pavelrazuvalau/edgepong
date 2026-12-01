@@ -155,6 +155,39 @@ describe('validateRetiredResult', () => {
     });
   });
 
+  it('rejects a match decided by a finished deuce last game (12:10 is not partial)', () => {
+    const r = validateRetiredResult(
+      bo3,
+      [
+        [11, 5],
+        [12, 10],
+      ],
+      'B',
+      'retired',
+    );
+    expect(problem(r)).toEqual({ code: 'RESULT_INVALID', game: 1, problem: 'after-decided' });
+  });
+
+  it('counts a finished deuce game as won and keeps an 11:10 game partial', () => {
+    expect(validateRetiredResult(bo3, [[12, 10]], 'B', 'retired').ok).toBe(true);
+    expect(validateRetiredResult(bo3, [[11, 10]], 'B', 'retired').ok).toBe(true);
+    // A deuce deciding game (12:10) as the last game is finished, so the match was decided.
+    expect(
+      problem(
+        validateRetiredResult(
+          bo3,
+          [
+            [12, 10],
+            [10, 12],
+            [12, 10],
+          ],
+          'B',
+          'retired',
+        ),
+      ),
+    ).toEqual({ code: 'RESULT_INVALID', game: 2, problem: 'after-decided' });
+  });
+
   it('rejects a complete match', () => {
     const r = validateRetiredResult(
       bo3,
