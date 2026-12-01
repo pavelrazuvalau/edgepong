@@ -283,7 +283,11 @@ count)` yields one `Slot` (opaque id `slot:<stage>:<group>:<position>`, seed, `s
 group, structured `source: { stageId, groupId?, position }`) per "group A, 1st place"; `resolve` maps a slot
 to the real `EntryId` once that group is complete. A projected fixture side fed by a slot carries that
 `source` as `aSlot` / `bSlot` — from the draw on, also once filled — so a bracket or a "next matches" list
-can show "1st of group g2" for a side that is still `null` without parsing ids. Plan
+can show "1st of group g2" for a side that is still `null` without parsing ids. The knockout draw keeps every
+slot on its Reg 3.6.2.3 seeded place and separates the slots of one group like the entries of one
+association (Reg 3.6.3.3–4): 1st and 2nd in different halves, 3rd and 4th in the quarters the first two
+leave, later ones only kept apart in round 1; a slot leaves its tier for the next one only when no
+place in its tier can keep that separation. Plan
 validation asks `advancement.accepts(config, advance.count)` when the format has it: round-robin accepts
 only `count === qualifiersPerGroup`, because that value fixes the Reg 3.7.5.5 last-round pairing; any other
 count is `PLAN_INVALID { stageId, reason: 'advance-count' }`. Fixture ids start with `<stageId>-` and

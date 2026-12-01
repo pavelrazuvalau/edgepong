@@ -14,7 +14,7 @@ const at = (table: number[][], d: number, z: number): number =>
   (table[d - 1] as number[])[z] as number;
 
 /** Bounds on the holders still to come in zone (d, z): bye share left, free pairs. */
-function zoneBounds(board: Board, active: ActiveRules, d: number, z: number): Bounds {
+export function zoneBounds(board: Board, active: ActiveRules, d: number, z: number): Bounds {
   const pairs = at(board.freePairs, d, z);
   if (!active.byes.includes(d)) return [0, pairs];
   const share = board.byes / 2 ** d;

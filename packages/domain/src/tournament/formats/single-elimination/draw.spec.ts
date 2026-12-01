@@ -135,10 +135,9 @@ describe('drawBracket: separation (TR-6, Reg 3.6.3.3)', () => {
   });
 
   it.each(SEEDS)(
-    '4 groups × 3 in a 16-draw, seed %s: third in a quarter free of its key when one was left',
+    '4 groups × 3 in a 16-draw, seed %s: third in a quarter its group does not hold',
     (seed) => {
       const draw = drawBracket(groupEntries(4, 3), seededRandom(seed));
-      const seedAt = (p: number): number => Number(draw[p - 1]?.slice(1) ?? 0); // bye = 0
       for (let g = 1; g <= 4; g += 1) {
         const [first, second, third] = [g, g + 4, g + 8].map((s) => pos(draw, `e${s}`)) as [
           number,
@@ -146,14 +145,7 @@ describe('drawBracket: separation (TR-6, Reg 3.6.3.3)', () => {
           number,
         ];
         expect(zone(first, 16, 2)).not.toBe(zone(second, 16, 2));
-        const held = [zone(first, 16, 4), zone(second, 16, 4)];
-        if (held.includes(zone(third, 16, 4))) {
-          // Fallback (step 6): every place in the other quarters went to a better seed or a bye.
-          const others = Array.from({ length: 16 }, (_, i) => i + 1).filter(
-            (p) => !held.includes(zone(p, 16, 4)),
-          );
-          for (const p of others) expect(seedAt(p)).toBeLessThan(g + 8);
-        }
+        expect([zone(first, 16, 4), zone(second, 16, 4)]).not.toContain(zone(third, 16, 4));
       }
     },
   );
@@ -164,21 +156,19 @@ describe('drawBracket: separation (TR-6, Reg 3.6.3.3)', () => {
     expect(pos(draw, 'e2')).toBe(4);
   });
 
-  it('places the second entry of a key outside its tier when the tier half is taken', () => {
-    // e3 is in tier {4,5}; sharing e1's key it must go to the second half, so never 4.
+  it('separation chooses the tier place: the second entry of a key takes the one in the other half', () => {
+    // e3 is in tier {4,5}; sharing e1's key it takes 5, in the second half (Reg 3.6.3.3).
     for (const seed of SEEDS) {
       const draw = drawBracket(entries(8, ['k', 'm', 'k']), seededRandom(seed));
-      expect(zone(pos(draw, 'e3'), 8, 2)).toBe(1);
+      expect(pos(draw, 'e3')).toBe(5);
     }
   });
 
-  it('a repeat key leaves its tier: 2nd in the other half, 3rd in a quarter the key does not hold', () => {
+  it('a repeat key stays on its tier: 2nd in the other half, 3rd in a quarter the key does not hold', () => {
     for (const seed of SEEDS) {
-      // e3 and e4 both belong to tier {4,5}; sharing e1's key, separation places them.
+      // e3 and e4 share tier {4,5} and e1's key: e3 (2nd) on 5, e4 (3rd) on 4, quarter 2.
       const draw = drawBracket(entries(8, ['k', 'm', 'k', 'k']), seededRandom(seed));
-      const [p1, p3, p4] = ['e1', 'e3', 'e4'].map((e) => pos(draw, e)) as [number, number, number];
-      expect(zone(p3, 8, 2)).toBe(1);
-      expect([zone(p1, 8, 4), zone(p3, 8, 4)]).not.toContain(zone(p4, 8, 4));
+      expect([pos(draw, 'e3'), pos(draw, 'e4')]).toEqual([5, 4]);
     }
   });
 
@@ -188,35 +178,34 @@ describe('drawBracket: separation (TR-6, Reg 3.6.3.3)', () => {
     expect([...draw].sort()).toEqual(['e1', 'e2', 'e3', 'e4']);
   });
 
-  /** Every key split as evenly as possible between the halves (Reg 3.6.3.3). */
-  const halvesBalanced = (draw: readonly (EntryId | null)[], list: readonly SeededEntry[]) => {
+  /** The 1st and 2nd entry of every key in different halves (Reg 3.6.3.3). */
+  const firstTwoSplit = (draw: readonly (EntryId | null)[], list: readonly SeededEntry[]) => {
     const size = draw.length;
-    const count = new Map<string, [number, number]>();
-    for (const e of list) {
+    const halves = new Map<string, number[]>();
+    for (const e of [...list].sort((x, y) => x.seed - y.seed)) {
       if (e.separationKey === undefined) continue;
-      const [x, y] = count.get(e.separationKey) ?? [0, 0];
-      const top = zone(pos(draw, e.entryId), size, 2) === 0;
-      count.set(e.separationKey, top ? [x + 1, y] : [x, y + 1]);
+      const half = zone(pos(draw, e.entryId), size, 2);
+      halves.set(e.separationKey, [...(halves.get(e.separationKey) ?? []), half]);
     }
-    return [...count.values()].every(([x, y]) => Math.abs(x - y) <= 1);
+    return [...halves.values()].every((h) => h.length < 2 || h[0] !== h[1]);
   };
 
   it('looks ahead so a later 2nd entry of a key still finds the other half (reproducer b1)', () => {
     const list = entries(8, ['K', 'X', 'K', 'K', 'Y', 'L', 'Z', 'L']);
     const draw = drawBracket(list, seededRandom('b1'));
     expect(zone(pos(draw, 'e6'), 8, 2)).not.toBe(zone(pos(draw, 'e8'), 8, 2));
-    expect(halvesBalanced(draw, list)).toBe(true);
+    expect(firstTwoSplit(draw, list)).toBe(true);
   });
 
   it.each([
     ['K,X,K,K,Y,L,Z,L in 8', ['K', 'X', 'K', 'K', 'Y', 'L', 'Z', 'L']],
     ['A,B,A,B,C,D,C,E,…,D in 16', 'A,B,A,B,C,D,C,E,F,G,H,I,J,K,L,D'.split(',')],
     ['K,M,K,N,… with byes in 16', 'K,M,K,N,K,M,a,b,c,d,e,f'.split(',')],
-  ])('keeps every key balanced between halves over 250 seeds: %s', (_, keys) => {
+  ])('keeps the 1st and 2nd of every key in different halves over 250 seeds: %s', (_, keys) => {
     const list = entries(keys.length, keys);
     for (let i = 0; i < 250; i += 1) {
       const draw = drawBracket(list, seededRandom(`h${i}`));
-      expect(halvesBalanced(draw, list), `seed h${i}`).toBe(true);
+      expect(firstTwoSplit(draw, list), `seed h${i}`).toBe(true);
     }
   });
   it.each([18, 19])(
@@ -224,7 +213,7 @@ describe('drawBracket: separation (TR-6, Reg 3.6.3.3)', () => {
     (groups) => {
       const list = groupEntries(groups, 2);
       for (let i = 0; i < 100; i += 1) {
-        expect(halvesBalanced(drawBracket(list, seededRandom(`g${i}`)), list), `seed g${i}`).toBe(
+        expect(firstTwoSplit(drawBracket(list, seededRandom(`g${i}`)), list), `seed g${i}`).toBe(
           true,
         );
       }
@@ -237,7 +226,7 @@ describe('drawBracket: separation (TR-6, Reg 3.6.3.3)', () => {
       const list = groupEntries(groups, 2);
       for (let i = 0; i < 100; i += 1) {
         const draw = drawBracket(list, seededRandom(`w${groups}-${i}`));
-        expect(halvesBalanced(draw, list), `seed w${groups}-${i}`).toBe(true);
+        expect(firstTwoSplit(draw, list), `seed w${groups}-${i}`).toBe(true);
       }
     },
   );

@@ -399,10 +399,10 @@
       "draw": [
         "slot:grp:g1:1",
         null,
-        "slot:grp:g3:2",
         "slot:grp:g2:2",
         "slot:grp:g3:1",
         "slot:grp:g1:2",
+        "slot:grp:g3:2",
         null,
         "slot:grp:g2:1"
       ],

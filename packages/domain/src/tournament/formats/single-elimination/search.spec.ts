@@ -3,7 +3,14 @@ import { seededRandom } from '../../../shared/random.js';
 import { createBoard, FREE, type Board, type Pick } from './board.js';
 import { fill, type Rule, type Search } from './search.js';
 
+const picks: Pick[] = [0, 1, 2, 3].map((index) => ({
+  index,
+  key: undefined,
+  nth: 1,
+  needsBye: false,
+}));
 const census = {
+  picks,
   loose: [],
   keyFirst: [],
   keyTotals: [],
@@ -11,12 +18,6 @@ const census = {
   keyless: 4,
   keylessHolders: 0,
 };
-const picks: Pick[] = [0, 1, 2, 3].map((index) => ({
-  index,
-  key: undefined,
-  nth: 1,
-  needsBye: false,
-}));
 const anyFree = (board: Board): number[] => [1, 2, 3, 4].filter((p) => board.cells[p - 1] === FREE);
 
 function search(rules: Rule[], left: number): Search {
