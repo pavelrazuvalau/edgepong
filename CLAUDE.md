@@ -18,7 +18,7 @@ without proposing a new ADR.
 | Live scoring / WS protocol | `docs/05-live-scoring.md` |
 | Code rules (mandatory) | `docs/06-engineering-rules.md` |
 | Logging, error codes, redaction, diagnostics | `docs/07-observability.md` |
-| Official ITTF rule texts (Statutes, Match Officials Handbook) | `docs/references/ittf/` |
+| ITTF rules: official sources and the audit checklist | `docs/references/ittf/` |
 
 ## Workflow (Superpowers)
 

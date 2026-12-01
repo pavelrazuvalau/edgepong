@@ -5,7 +5,7 @@
   next server) and §4.5 ("Separation overrides the seed tiers"). That spec stays as the snapshot it was; this one records
   what changed and why.
 - **Requirements:** LV-9, TR-6, TR-7.
-- **Rule sources:** the official texts kept in [`docs/references/ittf/`](../references/ittf/README.md) — ITTF Statutes 2026
+- **Rule sources:** the official texts listed in [`docs/references/ittf/`](../references/ittf/README.md) (with the audit checklist) — ITTF Statutes 2026
   (Laws ch. 2, Regulations ch. 3; in force as Rules under the ITTF Constitution 2026, Art. 55.4) and the Handbook for
   Match Officials, 18th ed. (2026), cited as HMO.
 

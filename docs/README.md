@@ -8,7 +8,7 @@
 | **ADRs** | `docs/adr/NNNN-*.md` | Record *why* a decision was made. Immutable once accepted; a revised decision is a new ADR marked `Supersedes ADR-NNNN`. |
 | **Specs** | `docs/specs/YYYY-MM-DD-<topic>-design.md` | Design of one feature/sub-project, produced by brainstorming. Snapshot — not edited after its plan is executed. |
 | **Plans** | `docs/plans/YYYY-MM-DD-<feature>.md` | Step-by-step implementation plan for one spec. Snapshot. |
-| **References** | `docs/references/<source>/` | Unchanged copies of external authoritative documents (e.g. ITTF rules) with source, date and hash. New editions are added beside old ones. |
+| **References** | `docs/references/<source>/` | Pointers to external authoritative documents (official link, verified edition, hash — not the documents themselves) and checklists derived from them, e.g. the ITTF audit checklist. |
 
 Reading order: **PRD → stack → architecture → auth → live scoring → engineering rules → observability**.
 
