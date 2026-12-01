@@ -2,7 +2,7 @@
 import type { Board } from './board.js';
 import type { Network } from './flow.js';
 
-/** The relaxable rules a search keeps (draw.ts, rules 4–5). */
+/** The relaxable rules a search keeps (draw.ts, rules 3–4). */
 export interface ActiveRules {
   /** Separation levels kept (1 = halves, 2 = quarters). */
   separation: readonly number[];

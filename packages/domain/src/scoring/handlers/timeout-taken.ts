@@ -11,7 +11,8 @@ type TimeoutTaken = Extract<ScoreEvent, { type: 'timeout.taken' }>;
  * between rallies after the start of a game (Reg 3.4.4.2.3, HMO 13.1.1): at least one rally (a
  * scored point or a let, Law 2.5) must have been played in the current game. So not right after
  * `match.started`, not between games, and not in a game opened at 0:1 by a carried-over penalty
- * point (a penalty point is not a rally, HMO 17.3.2); a let at 0:0 does count.
+ * point (a penalty point is not a rally, Law 2.5; carried penalty: HMO 17.3.2); a let at 0:0 does
+ * count.
  */
 export const timeoutTaken: Handler<TimeoutTaken> = (s, e) => {
   const inPlay = requireInPlay(s);

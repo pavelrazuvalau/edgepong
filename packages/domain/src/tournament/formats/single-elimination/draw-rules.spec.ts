@@ -1,5 +1,5 @@
 /**
- * Exact draw rules (Tasks 19 and 22): every entry on its Reg 3.6.2.3 seeded place (tier), byes
+ * Exact draw rules (docs/specs/2026-12-01-ittf-compliance-design.md §3): every entry on its Reg 3.6.2.3 seeded place (tier), byes
  * against the top seeds and as evenly as possible on every level (Reg 3.6.1.2), separation by
  * key like association separation (Reg 3.6.3.3–4 by analogy, TR-6): 1st/2nd in different halves,
  * 1st–4th in different quarters, no two entries of a key in one first-round match — whenever a
@@ -290,7 +290,7 @@ describe('drawBracket: byes as evenly as possible on every level (Reg 3.6.1.2)',
   });
 });
 
-describe('drawBracket: every entry keeps its seeded place (Reg 3.6.2.3, Task 22 N2)', () => {
+describe('drawBracket: every entry keeps its seeded place (Reg 3.6.2.3, compliance spec §3 rule 2)', () => {
   it('audit reproducer: 16-draw, ranks 1 and 3 share a key → rank 3 always on place 9', () => {
     const list = entries(16, ['X', ...range(15).map((r) => (r === 2 ? 'X' : `k${r}`))]);
     for (let s = 0; s < 100; s += 1) {
@@ -364,7 +364,7 @@ describe('drawBracket: every entry keeps its seeded place (Reg 3.6.2.3, Task 22 
   );
 });
 
-describe('drawBracket: separation like associations (TR-6, Reg 3.6.3.3–4, Task 22 N3)', () => {
+describe('drawBracket: separation like associations (TR-6, Reg 3.6.3.3–4, compliance spec §3 rule 3)', () => {
   /** Rank pairs (1-based) meeting in round 1 whose entries share a key. */
   const sameKeyPairs = (draw: Draw, list: readonly SeededEntry[]): string[] => {
     const keyOf = new Map(list.map((e) => [e.entryId as string, e.separationKey]));
@@ -468,7 +468,7 @@ describe('drawBracket: separation like associations (TR-6, Reg 3.6.3.3–4, Task
   );
 });
 
-describe('drawBracket: seeded places are absolute, separation as far as possible (Task 22)', () => {
+describe('drawBracket: seeded places are absolute, separation as far as possible (compliance spec §3)', () => {
   /** Over 20 lots: every entry on its tier, and exactly the levels the oracle can keep. */
   const keepsExactly = (keys: string, expected: readonly string[]): void => {
     const keyList = keys.split(',').map((k) => (k === '-' ? undefined : k));

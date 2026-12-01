@@ -10,8 +10,10 @@ import { requireInPlay } from './guards.js';
 type CardIssued = Extract<ScoreEvent, { type: 'card.issued' }>;
 
 /**
- * Cards (Reg 3.5.2.3, HMO 17.3.1, 17.3.2): `yellow` warns, `yellow-red` after a warning gives the opponent 1
- * point, then 2; a third is referred to the referee. `red` suspends play. Penalty points are
+ * Cards (Reg 3.5.2.3, HMO 17.3.1, 17.3.2): `yellow` warns, `yellow-red` after a warning gives the
+ * opponent 1 point, then 2; a third `yellow-red` (and a `yellow-red` without a warning, or a second
+ * `yellow`) is rejected as `CARD_SEQUENCE_INVALID`: the referral to the referee after 3 penalty
+ * points (Reg 3.5.2.4) is recorded as a `red` card, which suspends play. Penalty points are
  * awarded one at a time, so they carry over into the next game and stop when the match ends.
  */
 export const cardIssued: Handler<CardIssued> = (s, e, rules) => {

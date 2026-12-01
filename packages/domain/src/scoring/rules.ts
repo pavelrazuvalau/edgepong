@@ -67,7 +67,8 @@ export function thresholds(rules: MatchRules): RuleThresholds {
   return {
     deuceAt: long ? 20 : 10,
     endsSwapAt: long ? 10 : 5,
-    // Law 2.15.2: 2 x (points - 2); lookup keeps the literal type, a test checks the formula.
+    // Law 2.15.2 fixes 18 for 11-point games; 38 for legacy-21 is the project's extension by the
+    // same 2 x (points - 2). The lookup keeps the literal type; a test checks the formula.
     expediteMaxTotal: long ? 38 : 18,
   };
 }

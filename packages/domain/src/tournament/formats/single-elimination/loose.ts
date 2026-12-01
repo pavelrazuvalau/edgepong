@@ -1,9 +1,10 @@
 /**
  * Where entries drawn on their tier (keyless ones and the first of each key) can still end up,
- * for the flow look-ahead (lookahead.ts). Such an entry is drawn among its tier's free places
- * (rule 3, draw.ts) unless all of them are gone by its turn. When more of those places are free
- * now than picks come before it, some is certainly still free then, so it can only end in a
- * quarter holding one; otherwise anywhere.
+ * for the flow look-ahead (lookahead.ts). Such an entry is always drawn among its tier's free
+ * places (rule 2, draw.ts; seeded places are absolute). When more of those places are free now
+ * than picks come before it, some is certainly still free then, so it can only end in a quarter
+ * holding one; otherwise the bound is not tightened (`ANY` relaxes the look-ahead's bound only,
+ * not where the entry may go).
  */
 import { isFree, partnerOf, zoneOf, type Board, type LooseGroup, type LoosePick } from './board.js';
 

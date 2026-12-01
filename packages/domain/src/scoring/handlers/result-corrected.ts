@@ -9,8 +9,10 @@ type ResultCorrected = Extract<ScoreEvent, { type: 'result.corrected' }>;
 
 /**
  * Organizer override: replaces outcome and winner and finishes the match, whatever happened
- * before (played, abandoned, still running). Needs a started match or a walkover; may be
- * repeated, and nothing else is accepted afterwards (the generic guards answer `MATCH_FINISHED`).
+ * before (played, abandoned, still running) — except while a red card suspends play, when the
+ * fold's suspension gate rejects it (`MATCH_SUSPENDED`). Needs a started match or a walkover; may
+ * be repeated, and nothing else is accepted afterwards (the generic guards answer
+ * `MATCH_FINISHED`).
  */
 export const resultCorrected: Handler<ResultCorrected> = (s, e, rules) => {
   if (s.status === 'not-started') return err(domainError('MATCH_NOT_STARTED'));

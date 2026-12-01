@@ -1,6 +1,6 @@
 /**
  * Lot-ordered backtracking for the knockout draw (see draw.ts). Picks are placed in seed order;
- * for each, its candidate places (from the caller: fixed, tier or any free place) that every
+ * for each, its candidate places (from the caller: its fixed place or its tier's places) that every
  * rule `allows` are drawn by lot one at a time — `random.nextInt(remaining)` — and the first
  * whose placement keeps every rule `open` and leads to a complete draw is kept. So each pick is
  * a uniform lot among the places from which the draw can still be completed, and the search
@@ -28,7 +28,7 @@ export interface Search {
   /** Places `pick` may take before the rules are applied (Reg 3.6.2.3 tiers, bye partners). */
   candidates(board: Board, pick: Pick): number[];
   random: RandomSource;
-  /** Placements the search may still try; when they run out it gives up (returns false). */
+  /** Placements the search may still try; when they run out it gives up (returns `'budget'`). */
   budget: { left: number };
 }
 
