@@ -313,8 +313,9 @@ game, problem }` (a winner contradicting its games, a best-of-1 score in a best-
 
 A result correction in an earlier stage is checked with `simulateCorrection(input)`: it takes one object
 (plan, entries, seed, results, the corrected `FixtureResult` and the set of `started` fixtures) and returns
-`{ projection, voided }` — the projection after the correction and the sorted ids of the fixtures to void
-(positional ids, so they stay comparable). Nothing is written until the caller confirms. See
+`{ projection, voided, ignoredStarted }` — the projection after the correction, the sorted ids of the
+fixtures to void (positional ids, so they stay comparable) and the sorted `started` ids that are no fixture
+of the tournament (stale caller data: returned for the caller to log, never silently dropped). Nothing is written until the caller confirms. See
 `docs/specs/2026-11-29-domain-design.md` §4.5.
 
 The domain package exposes four entry points: `@edgepong/domain` (shared kernel: `Result`, errors, ids,

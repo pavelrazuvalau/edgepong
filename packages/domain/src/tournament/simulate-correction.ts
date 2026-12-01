@@ -29,6 +29,11 @@ export interface CorrectionSimulation {
   projection: TournamentProjection;
   /** Sorted by id. */
   voided: readonly FixtureId[];
+  /**
+   * Ids in `started` that are no fixture of the current tournament (stale or mismatched caller
+   * data), sorted by id. They cannot be voided; the caller should log them.
+   */
+  ignoredStarted: readonly FixtureId[];
 }
 
 const live = (f: Fixture | undefined): boolean => f?.status === 'ready' || f?.status === 'done';
@@ -41,7 +46,7 @@ const live = (f: Fixture | undefined): boolean => f?.status === 'ready' || f?.st
  * waits on it. `voided` = fixtures with a result or in `started` (never the corrected one) that
  * were dropped, whose real sides changed, or that were `ready`/`done` and are neither now. A
  * started `bye` or `waiting` fixture with unchanged sides is not voided. Ids in `started` that
- * are no fixture of the tournament (stale caller data) are ignored.
+ * are no fixture of the current tournament are returned as `ignoredStarted`, not an error.
  */
 export function simulateCorrection(
   input: CorrectionInput,
@@ -66,5 +71,6 @@ export function simulateCorrection(
     if (id === fixtureId || was === undefined) return false;
     return dropped.includes(id) || !sameSides(was, now) || (live(was) && !live(now));
   });
-  return ok({ projection, voided: voided.sort() });
+  const ignoredStarted = [...started].filter((id) => !before.has(id));
+  return ok({ projection, voided: voided.sort(), ignoredStarted: ignoredStarted.sort() });
 }
