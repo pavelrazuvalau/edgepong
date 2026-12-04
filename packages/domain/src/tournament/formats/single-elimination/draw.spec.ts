@@ -257,3 +257,14 @@ describe('drawBracket: bye spread (Reg 3.6.1.2)', () => {
     }
   });
 });
+
+describe('drawBracket: search budget guard', () => {
+  it.each([0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])(
+    'rejects a budget of %s as a programming error',
+    (budget) => {
+      expect(() => drawBracket(entries(8), seededRandom('budget/guard'), budget)).toThrow(
+        /budget must be a positive integer/,
+      );
+    },
+  );
+});

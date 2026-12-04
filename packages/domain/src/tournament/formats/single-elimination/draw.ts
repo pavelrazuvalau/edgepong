@@ -188,13 +188,17 @@ function relaxed(
 /**
  * First-round draw: seeds by tier, byes against the top seeds, separation, even byes.
  * `budget`: placements per search (default max(256, 16 · n)); a parameter so the guard can be
- * exercised.
+ * exercised. Anything but a positive integer is a programming error and throws: NaN or Infinity
+ * would switch the guard off, zero would relax every level as `budget`.
  */
 export function drawBracket(
   entries: readonly SeededEntry[],
   random: RandomSource,
   budget = Math.max(MIN_BUDGET, BUDGET_PER_ENTRY * entries.length),
 ): KnockoutDraw {
+  if (!Number.isInteger(budget) || budget <= 0) {
+    throw new Error(`Knockout draw budget must be a positive integer, got ${budget}`);
+  }
   const size = bracketSize(entries.length);
   const byes = size - entries.length;
   const [picks, census] = picksOf(entries, byes);
