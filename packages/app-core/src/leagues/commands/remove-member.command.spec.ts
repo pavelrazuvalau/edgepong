@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { appError } from '../../shared/app-core-error.js';
+import { ChangeSet } from '../../shared/change-set.js';
+import { StorageError } from '../../shared/storage-error.js';
 import { ACTOR_ID, seedPlayer, setup } from '../../testing/use-case-setup.js';
 import { addMember } from './add-member.command.js';
 import { createLeague } from './create-league.command.js';
@@ -50,6 +52,29 @@ describe('removeMember', () => {
     expect(await removeMember(s.deps)(s.ctx, input)).toEqual({
       ok: false,
       error: appError('NOT_A_MEMBER', input),
+    });
+  });
+
+  it('throws STORAGE_CORRUPTED when the membership names a missing player (a dangling level-0 reference)', async () => {
+    const s = await withMember();
+    const [m] = await s.deps.store.read((tx) =>
+      tx.byIndex('membership', 'byLeaguePlayer', [s.leagueId, s.playerId]),
+    );
+    if (m === undefined) throw new Error('setup failed');
+    const { version, ...draft } = m;
+    const ghost = '00000000-0008-7000-8000-000000000008' as typeof m.playerId;
+    await s.deps.store.commit(
+      ChangeSet.empty.put('membership', { ...draft, playerId: ghost }, version),
+    );
+
+    const thrown = await removeMember(s.deps)(s.ctx, {
+      leagueId: s.leagueId,
+      playerId: ghost,
+    }).catch((e: unknown) => e);
+    expect(thrown).toBeInstanceOf(StorageError);
+    expect(thrown).toMatchObject({
+      code: 'STORAGE_CORRUPTED',
+      details: { kind: 'player', id: ghost, reason: 'dangling-reference' },
     });
   });
 });

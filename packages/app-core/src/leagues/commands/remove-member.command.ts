@@ -8,20 +8,23 @@ import { membershipReader, toMemberView } from '../membership-reader.js';
 
 /**
  * `leagues.removeMember` (LG-4): sets `removedAt`; the member's matches stay. Spec 4a §7 states no permission
- * rule, so any actor may remove.
+ * rule, so any actor may remove. A membership whose player is missing is corrupt data: `STORAGE_CORRUPTED`.
  */
 export const removeMember = defineCommand<MemberInput, MemberView>(
   'leagues.removeMember',
   MemberInput,
   async (deps, _ctx, input) => {
-    const { existing, player, meId } = await deps.store.read(async (tx) => ({
-      existing: await membershipReader.find(tx, input.leagueId, input.playerId),
-      player: await playerReader.get(tx, input.playerId),
-      meId: await playerReader.meId(tx),
-    }));
-    if (existing === undefined || existing.removedAt !== null || player === undefined) {
-      return err(appError('NOT_A_MEMBER', input));
-    }
+    const found = await deps.store.read(async (tx) => {
+      const existing = await membershipReader.find(tx, input.leagueId, input.playerId);
+      if (existing === undefined || existing.removedAt !== null) return undefined;
+      return {
+        existing,
+        player: await playerReader.referenced(tx, existing.playerId),
+        meId: await playerReader.meId(tx),
+      };
+    });
+    if (found === undefined) return err(appError('NOT_A_MEMBER', input));
+    const { existing, player, meId } = found;
     const { version, ...fields } = existing;
     const now = deps.clock.now();
     const removed = { ...fields, removedAt: now, updatedAt: now };

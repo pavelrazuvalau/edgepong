@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { appError } from '../../shared/app-core-error.js';
 import { ACTOR_ID, seedPlayer, setup } from '../../testing/use-case-setup.js';
 import { ChangeSet } from '../../shared/change-set.js';
+import { StorageError } from '../../shared/storage-error.js';
 import { addMember } from '../commands/add-member.command.js';
 import { createLeague } from '../commands/create-league.command.js';
 import { removeMember } from '../commands/remove-member.command.js';
@@ -36,7 +37,7 @@ describe('listMembers', () => {
     });
   });
 
-  it('fails loudly on a membership whose player is missing', async () => {
+  it('throws STORAGE_CORRUPTED on a membership whose player is missing (a dangling level-0 reference)', async () => {
     const s = setup();
     await seedPlayer(s.deps, 1, ACTOR_ID);
     const r = await createLeague(s.deps)(s.ctx, { name: 'L' });
@@ -53,6 +54,11 @@ describe('listMembers', () => {
         version,
       ),
     );
-    await expect(listMembers(s.deps)(s.ctx, { leagueId })).rejects.toThrow(/missing player/);
+    const thrown = await listMembers(s.deps)(s.ctx, { leagueId }).catch((e: unknown) => e);
+    expect(thrown).toBeInstanceOf(StorageError);
+    expect(thrown).toMatchObject({
+      code: 'STORAGE_CORRUPTED',
+      details: { kind: 'player', id: ghost, reason: 'dangling-reference' },
+    });
   });
 });

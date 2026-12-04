@@ -112,7 +112,7 @@ infrastructure failures are thrown as `StorageError` with the original error as 
 | `CONCURRENT_MODIFICATION` | a record changed since it was read (two tabs or requests); never retried by the core | returned |
 | `STORAGE_UNAVAILABLE` | the storage backend cannot be opened or used | thrown (`StorageError`) |
 | `STORAGE_VERSION_UNSUPPORTED` | stored data is from a newer or unknown schema version | thrown (`StorageError`) |
-| `STORAGE_CORRUPTED` | stored data fails its schema or invariants | thrown (`StorageError`) |
+| `STORAGE_CORRUPTED` | stored data fails its schema or invariants, or a level-0 record names a missing one (`reason: dangling-reference`) | thrown (`StorageError`) |
 
 ## 3. Client errors (OP-7)
 
