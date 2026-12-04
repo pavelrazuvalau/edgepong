@@ -106,8 +106,14 @@ packages/app-core/src/
   implements — the same direction as 03 §3.2.
 - **One command/query per file** (06 hard rule). Each use case is a function `(deps) => (input: unknown) =>
   Promise<Result<Output, AppCoreError>>`; the input is parsed with its Zod schema from `@edgepong/contracts` first.
-- **No account concept.** The actor is not modelled in 4a: local mode has one owner. The server wraps commands with
-  its policies in Phase 8; the core stays policy-free (a recorded consequence, revisited in the Phase 8 spec).
+- **The acting player, no account concept.** Every command receives `ctx: { actor: PlayerId }` — the player on whose
+  behalf it runs (who confirmed a result, who owns a new league). The core never resolves it itself: local mode reads it
+  from the `LocalProfile` record (§5.1); the server (Phase 8) from session → account → bound player (ADR-0012). The
+  same person is therefore "me" on the phone in local mode and "me" on every device once they use a server. Policies
+  (who may do what) are not in 4a: local mode has one owner; the server adds them around commands in Phase 8.
+- **One device in local mode.** Local data lives on one device (LM-1). Seeing the same data on a second device (phone
+  + web) is what the online mode is for; in between, the 4b export/import moves a copy. Two-way sync between local
+  devices is out of scope: it would need conflict resolution that the server makes unnecessary.
 
 ### 4.1 Contracts added to `@edgepong/contracts`
 
@@ -121,7 +127,7 @@ packages/app-core/src/
 - New catalog codes in `ErrorCode` (and `07-observability` §2 in the same commit): `PLAYER_NOT_FOUND`,
   `LEAGUE_NOT_FOUND`, `MATCH_NOT_FOUND`, `NOT_A_MEMBER`, `ALREADY_A_MEMBER`, `SAME_PLAYER`, `MATCH_NOT_LIVE`,
   `MATCH_NOT_FINISHED`, `MATCH_DELETED`, `RESULT_INVALID`, `RULES_INVALID`, `RATING_PARAMS_INVALID`, `EVENT_REJECTED`
-  (wraps a domain `ScoringErrorCode` in `details.reason`), `CONFIRMATION_REQUIRED`, `CONCURRENT_MODIFICATION`,
+  (wraps a domain `ScoringErrorCode` in `details.reason`), `CONFIRMATION_REQUIRED`, `PROFILE_EXISTS`, `CONCURRENT_MODIFICATION`,
   `STORAGE_UNAVAILABLE`, `STORAGE_VERSION_UNSUPPORTED`, `STORAGE_CORRUPTED`.
 
 ### 4.2 Errors
@@ -145,9 +151,9 @@ Every record has `id` (UUIDv7, from the `IdGenerator` port), `version` (integer,
 | Record | Fields (besides the common ones) | Owner |
 |---|---|---|
 | `Player` | `displayName` (1–40 chars, trimmed), `color`, `initials` (1–3 chars), `accountId: null` (ADR-0012; always null in 4a) | players |
-| `DeviceOwner` | singleton: `playerId` of "me" (local mode) | players |
+| `LocalProfile` | local mode only, singleton: `playerId` of "me" — the source of `ctx.actor` on the device. Not a server table: online, "me" is the account's bound player; moving local data to a server (v1.x) binds the owner's account to this player | players |
 | `League` | `name`, `defaultRules: MatchRules`, `rating: { calculator: 'elo', params: EloParams }`, `archivedAt: null` | leagues |
-| `Membership` | `leagueId`, `playerId`, `role` (`owner` \| `organizer` \| `player`; local: the device owner is `owner`, others `player`), `removedAt` | leagues |
+| `Membership` | `leagueId`, `playerId`, `role` (`owner` \| `organizer` \| `player`; local: the `LocalProfile` player is `owner`, others `player`), `removedAt` | leagues |
 | `Match` | `leagueId`, `a`, `b` (PlayerId), `rules`, `rated`, `mode` (`live` \| `after-the-fact`), `status` (`live` \| `finished` \| `abandoned`), `outcome: MatchOutcome \| null`, `playedAt`, `confirmation: { by: PlayerId, at } \| null` (MT-7), `deletedAt` | matches |
 | `MatchEvent` | `matchId`, `seq` (1…n, gapless), `eventId` (UUIDv7, unique), `event: ScoreEvent`, `recordedAt` | matches |
 | `LeagueHistory` | key `leagueId`: `version` — bumped by every change to a rated match of the league | matches |
@@ -192,7 +198,28 @@ interface Store {
 - Recomputation is full per league from the earliest match (domain `recompute`); the 10,000-match target (02 §5) is a
   benchmark of the in-memory path (`*.bench.ts`, informational), not a CI gate on IndexedDB.
 
-### 5.4 IndexedDB (`storage-indexeddb`)
+### 5.4 Source of truth, derived levels and integrity
+
+| Level | What | Kind | How it stays right |
+|---|---|---|---|
+| **0 — truth** | `Player`, `League`, `Membership`; `MatchEvent` log of a live match; `Match` rules, players, `rated`, `confirmation`, and the outcome **as entered** for an after-the-fact match | stored, authoritative | append-only event log: `seq` gapless, `eventId` unique, an event is never updated or deleted (a correction is a new `result.corrected` event); the store rejects a put over an existing event (contract test). Records are schema-checked on read (`STORAGE_CORRUPTED`) |
+| **1 — denormalized** | `Match.status` and `outcome` of a live match | stored cache of `foldMatch(rules, events)` | written in the **same commit** as the events that produce it, so it cannot lag; `matches.verify` re-folds and compares |
+| **2 — projection** | `RatingEntry`, `RatingStanding`, `RatingState` | stored cache of `recompute(level 0/1 rated matches, league params)` | watermark: `LeagueHistory.version` vs `RatingState.appliedHistoryVersion` + params hash → staleness is detected, never guessed (§5.3); fully rebuildable at any time by `rating.refresh({ full: true })` |
+| **3 — views** | query results; a client-side cache in Phase 6 | memory only | keyed by `LeagueHistory.version`: a new version invalidates them |
+
+- **Rule:** a level is computed only from the levels above it; nothing below level 0 is ever an input to a decision
+  (a command reads ratings only to show them, never to decide a match).
+- **Rebuild beats repair:** levels 1–2 can be deleted and rebuilt from level 0 with the same result (deterministic
+  fold and Elo, §8). The 4b export carries level 0 only; import rebuilds levels 1–2. Phase 8 maps
+  `rating:recompute` (03 §3) onto `rating.refresh({ full: true })`.
+- **Integrity is proven by tests:** an invariant suite runs seeded random command sequences (domain `seededRandom`,
+  fixed seeds) against both stores and asserts after every step: (1) every live match's stored outcome equals a
+  re-fold of its events; (2) after `rating.refresh`, the stored projection equals a full recompute from level 0;
+  (3) a stale projection is reported as such by queries and their in-memory result equals the full recompute.
+- `matches.verify(leagueId)` and `rating.verify(leagueId)` are queries that recompute and report mismatches (ids and
+  levels) without writing: the hook for a "check data" action in Phase 6 and for `edgepong diag` (OP-8).
+
+### 5.5 IndexedDB (`storage-indexeddb`)
 
 - One database `edgepong`, an object store per record kind, indexes for every reader query (e.g. `matches` by
   `[leagueId, playedAt]`, `matchEvents` by `[matchId, seq]` and unique `eventId`, `memberships` unique
@@ -221,11 +248,11 @@ Every row: happy path + each listed failure as its own test (06 §5).
 
 | Use case | Does | Fails with |
 |---|---|---|
-| `players.create` | new player (LG-9); first player created on an empty device may be marked as the device owner | `VALIDATION_FAILED` |
+| `players.create` | new player (LG-9) | `VALIDATION_FAILED` |
 | `players.rename` | display name, color, initials (AUTH-1b equivalent) | `PLAYER_NOT_FOUND`, `VALIDATION_FAILED`, `CONCURRENT_MODIFICATION` |
-| `players.setDeviceOwner` / `players.getDeviceOwner` | "me" on the device | `PLAYER_NOT_FOUND` |
+| `profile.setUp` / `profile.get` (local mode) | first start: creates "me" (a player) and the `LocalProfile`; `get` returns the actor for `ctx` | `VALIDATION_FAILED`, `PROFILE_EXISTS` |
 | `players.list` | all players on the device | — |
-| `leagues.create` | league + owner membership for the device owner; default rules `ittf-11` Bo5, `DEFAULT_ELO_PARAMS` (LG-1, RT-1) | `RULES_INVALID`, `RATING_PARAMS_INVALID`, `PLAYER_NOT_FOUND` (no device owner) |
+| `leagues.create` | league + owner membership for `ctx.actor`; default rules `ittf-11` Bo5, `DEFAULT_ELO_PARAMS` (LG-1, RT-1) | `RULES_INVALID`, `RATING_PARAMS_INVALID`, `PLAYER_NOT_FOUND` |
 | `leagues.updateSettings` | name, default rules, Elo params; changing params makes the rating stale (params hash) | `LEAGUE_NOT_FOUND`, `RULES_INVALID`, `RATING_PARAMS_INVALID`, `CONCURRENT_MODIFICATION` |
 | `leagues.addMember` | add a player; a removed member is **reactivated** (same membership, history and rating continue) | `LEAGUE_NOT_FOUND`, `PLAYER_NOT_FOUND`, `ALREADY_A_MEMBER` |
 | `leagues.removeMember` | sets `removedAt`; matches stay (LG-4) | `NOT_A_MEMBER` |
@@ -237,12 +264,13 @@ Every row: happy path + each listed failure as its own test (06 §5).
 | `matches.setRated` | toggle rated/friendly after the fact (MT-3) | `MATCH_DELETED` |
 | `matches.delete` | any status, incl. a live match started by mistake: `deletedAt` set, excluded from history and rating (MT-4) | `MATCH_NOT_FOUND`, `MATCH_DELETED` |
 | `matches.get` / `matches.list` | state (folded for live), history by league and by player, filters: player, rated, period (MT-5) | `MATCH_NOT_FOUND` |
-| `rating.refresh` | §5.3 | `LEAGUE_NOT_FOUND`, `CONCURRENT_MODIFICATION` |
+| `matches.verify` / `rating.verify` | §5.4: recompute levels 1 / 2 and report mismatches, no writes | `LEAGUE_NOT_FOUND` |
+| `rating.refresh` | §5.3; `{ full: true }` ignores the watermark and rebuilds | `LEAGUE_NOT_FOUND`, `CONCURRENT_MODIFICATION` |
 | `rating.leaderboard` | standings of members with ≥ 1 rated match, rating and last Δ (RT-3) | `LEAGUE_NOT_FOUND` |
 | `rating.playerHistory` | per-match entries of one player in a league (±Δ; data for the Phase 6 chart) | `LEAGUE_NOT_FOUND`, `NOT_A_MEMBER` |
 
 - **MT-7 confirmation:** in 4a every player is an offline player (`accountId: null`), so every result-producing command
-  takes `confirmation: { confirmed: true }` and stores `{ by: deviceOwner, at: clock.now() }`. The rule is written as
+  takes `confirmation: { confirmed: true }` and stores `{ by: ctx.actor, at: clock.now() }`. The rule is written as
   "required when either player has no account", so the server reuses it unchanged.
 - A live match folds through `foldMatch` on every append (the stored log is the truth, ADR-0006); `matches` stores the
   denormalized outcome for queries, as on the server (03 §4).
@@ -287,8 +315,8 @@ Each change keeps the domain's ≥ 90% coverage and vectors green.
 - **Use-case tests:** per §7 row, against the in-memory store.
 - **Journey tests** (`describeJourneys(makeStore)`, also in `testing`): J2 local (start live Bo3 → score it with events,
   incl. an undo and a let → finish with confirmation → both see Δ), J3 local (record "3:1, 11-7 9-11 11-5 11-8" →
-  counts at once → correct it → rating recomputed), J8 local (one player in two leagues → separate ratings), plus a
-  stale-projection case (refresh lost → leaderboard still right, `fresh: false`). Run against both stores.
+  counts at once → correct it → rating recomputed), J8 local (one player in two leagues → separate ratings), plus the
+  invariant suite of §5.4 and a stale-projection case (refresh lost → leaderboard still right, `fresh: false`). Run against both stores.
 - Coverage ≥ 90% for `app-core` (02 §5) and for `storage-indexeddb` (new row in 06 §5).
 
 ## 11. Left to the builder
@@ -301,7 +329,10 @@ Each change keeps the domain's ≥ 90% coverage and vectors green.
 
 1. Persistence pattern read → decide → commit one change set; the core never retries a conflict (§5.2).
 2. `LeagueHistory` as its own record; queries never write, they recompute in memory when stale (§5.3).
-3. The core has no actor/policy in 4a; the server adds policies around commands in Phase 8 (§4).
+3. Commands take `ctx.actor` (a player); local mode gets it from `LocalProfile`, the server from the account's bound
+   player. No policies in 4a; the server adds them in Phase 8. No sync between local devices (§4).
+9. Levels of truth: level 0 stored and append-only, levels 1–2 caches with a detectable staleness and a full rebuild,
+   proven by a seeded invariant suite (§5.4).
 4. A removed member is reactivated, not duplicated; deletion of a match is soft (`deletedAt`), any status (§7).
 5. Elo via a committed integer table; a changed vector stops the work for the owner's decision (§8).
 6. Storage failures throw `StorageError` with catalog codes; expected failures are `Result`s (§4.2).
