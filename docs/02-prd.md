@@ -207,6 +207,7 @@ The decision and its consequences: [ADR-0011](adr/0011-local-mode-and-shared-app
 | LM-1 | **Local mode:** the PWA and the APK work with no server and no network — leagues, players, matches (after the fact and live-scored), Elo, tournaments — with data stored on the device (IndexedDB); one device owner, no identity, invites or access model | M |
 | LM-2 | **One application core for both modes:** use cases and repository ports live in a framework-free shared package used by the client (local mode) and later by the server, so the rules and use cases behave the same in both modes | M |
 | LM-3 | **Migratable data model:** UUIDv7 ids and the same model as the server, so local data can later be exported, imported or moved to a server (export/import and moving to a server: v1.x); client storage has versioned schema migrations, so app updates keep local data | M |
+| LM-4 | **Local data safety:** the app asks the browser for persistent storage (`navigator.storage.persist()`) and says plainly, when refused, that the data may be cleared by the browser; it always shows that local data lives only on this device (lost with the app data, an uninstall or the phone) | M |
 
 ## 5. Non-functional requirements
 
@@ -219,7 +220,7 @@ The decision and its consequences: [ADR-0011](adr/0011-local-mode-and-shared-app
 | Security | nothing that grants sign-in or write access is stored in plain form (display tokens are a deliberate read-only exception); private keys never leave the device; see the threat model in 04-auth |
 | Compatibility | last 2 major versions of Chrome/Edge/Firefox/Safari; Android WebView 137+ |
 | Maintainability | small, single-purpose files (size limits are warnings, module boundaries are enforced), rules in [06-engineering-rules.md](06-engineering-rules.md) |
-| Testing | domain (`packages/domain`) ≥ 90% coverage; critical flows covered by e2e |
+| Testing | domain (`packages/domain`) and application core (`packages/app-core`) ≥ 90% coverage; critical flows covered by e2e |
 
 ## 6. Future phases
 
@@ -258,9 +259,9 @@ Each phase from 2 onward goes through its own spec (`docs/specs/`) and plan (`do
 | 1 | Requirements, stack, architecture (this set) | docs/ | — |
 | 2 | Monorepo skeleton: packages, linters, depcruise, CI, Docker, empty modules | green CI, `docker compose up` | — |
 | 3 | `packages/domain`: scoring rules, Elo, tournament formats + test vectors | ≥ 90% coverage | — |
-| 4 | Application core (`packages/app-core`): use cases, repository ports, in-memory and IndexedDB adapters ([ADR-0011](adr/0011-local-mode-and-shared-app-core.md)) | the local parts of J2, J3 and J8 (record and score matches, Elo, separate ratings per league) pass as core-level tests, no UI | — |
+| 4 | Application core (`packages/app-core`): use cases, repository ports, in-memory and IndexedDB adapters ([ADR-0011](adr/0011-local-mode-and-shared-app-core.md)) | the local parts of J2, J3 and J8 (record and score matches, Elo, separate ratings per league) pass as core-level tests, no UI; ≥ 90% coverage | — |
 | 5 | Design: research, design system, key flows, clickable mock-ups, a thin prototype on the real stack | design spec | — |
-| 6 | Local client: PWA + Android APK over the app core (LM-1…LM-3) | local mode end-to-end | **local pilot** (J9) |
+| 6 | Local client: PWA + Android APK over the app core (LM-1…LM-4) | local mode end-to-end | **local pilot** (J9) |
 | 7 | `identity`: invites, keys, sessions, devices, recovery | sign-in works on Web and APK | — |
 | 8 | Server `leagues`, `matches` (after-the-fact), `rating`, `notifications` over the same app core; online mode in the client | leagues, leaderboard online | **v0.1** — online dogfooding starts (J1–J3, J6, J8) |
 | 9 | Live: scorer, scoreboard, WS, offline queue | live match end-to-end | **v0.2** (+ J5, J7) |
@@ -277,7 +278,7 @@ Every release from the local pilot on is a real, upgradeable install: data migra
   Every **S** ("should") requirement is either implemented or moved to §6 v1.x by an explicit,
   recorded decision — never silently dropped.
 - Journeys J1–J8 pass as Playwright e2e tests against the released Docker image (J2, J7 also on the APK
-  manually); J9 passes as a Playwright e2e test on the PWA build with no server, and on the APK manually. A journey step that relies on an **S** requirement moved to v1.x is adjusted in the same decision.
+  manually); J9 passes as a Playwright e2e test on the PWA build with no server and the network emulated offline, and on the APK manually. A journey step that relies on an **S** requirement moved to v1.x is adjusted in the same decision.
 - A fresh VPS goes from nothing to a working instance by following the self-hosting guide in ≤ 15 minutes.
 - Dogfooding: one real group keeps its rating for 4 weeks and runs one tournament with no manual database edits.
 - Final security audit (security-guidance plugin + manual review of `identity`) has no open high-severity findings.

@@ -51,6 +51,15 @@ Options considered:
 - ➖ The roadmap changes: app core, design and the local client come before identity and the server
   ([02-prd §7](../02-prd.md#7-implementation-roadmap)).
 
+## Open questions (for the Phase 6 local-client spec)
+
+- **Where the web version of local mode loads from** without a server: today only the server serves the SPA (OP-1) and
+  sets its CSP. Options include a static build on a public static host or APK-only local mode; the hosting choice also
+  decides who sets the CSP and serves the service worker.
+- **Whether the local pilot needs a minimal export/backup** before v1.x: browser storage can be cleared (Safari clears
+  script-written storage after 7 days without use unless the PWA is on the home screen; best-effort storage under
+  pressure), and an uninstall or a lost phone loses everything. LM-4 makes the risk visible; it does not remove it.
+
 ## Follow-ups
 
 - The app-core phase spec defines the package layout, the ports and the adapter tests; `03-architecture` and
