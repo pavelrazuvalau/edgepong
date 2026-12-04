@@ -1,0 +1,63 @@
+import { err, ok, type Result } from '@edgepong/domain';
+import type { ZodType } from 'zod';
+import { fromZod, type AppCoreError } from './app-core-error.js';
+import type { ChangeSet } from './change-set.js';
+import type { CoreEvent } from './core-event.js';
+import type { Ctx } from './ctx.js';
+import type { CoreDeps } from './deps.js';
+import { dispatch } from './dispatch.js';
+
+/** What a command decides: the records to write, its value and the events to report once they are written. */
+export interface Decision<O> {
+  readonly changes: ChangeSet;
+  readonly value: O;
+  readonly events: readonly CoreEvent[];
+}
+
+export type CommandResult<O> = Result<
+  { readonly value: O; readonly events: readonly CoreEvent[] },
+  AppCoreError
+>;
+
+export type Command<O> = (
+  deps: CoreDeps,
+) => (ctx: Ctx, input: unknown) => Promise<CommandResult<O>>;
+export type Query<O> = (
+  deps: CoreDeps,
+) => (ctx: Ctx, input: unknown) => Promise<Result<O, AppCoreError>>;
+
+/**
+ * A command: parse the input, decide (reads through `deps.store.read`, no I/O besides), commit the change
+ * set, then return the value and the events. A commit conflict is returned as is; nothing is retried.
+ * `name` is the log key of the use case, e.g. `matches.recordResult`.
+ */
+export function defineCommand<I, O>(
+  name: string,
+  schema: ZodType<I>,
+  decide: (deps: CoreDeps, ctx: Ctx, input: I) => Promise<Result<Decision<O>, AppCoreError>>,
+): Command<O> {
+  return (deps) => (ctx, input) =>
+    dispatch(deps, name, async () => {
+      const parsed = schema.safeParse(input);
+      if (!parsed.success) return err(fromZod(parsed.error));
+      const decision = await decide(deps, ctx, parsed.data);
+      if (!decision.ok) return decision;
+      const committed = await deps.store.commit(decision.value.changes);
+      if (!committed.ok) return committed;
+      return ok({ value: decision.value.value, events: decision.value.events });
+    });
+}
+
+/** A query: parse the input and run; it never commits. */
+export function defineQuery<I, O>(
+  name: string,
+  schema: ZodType<I>,
+  run: (deps: CoreDeps, ctx: Ctx, input: I) => Promise<Result<O, AppCoreError>>,
+): Query<O> {
+  return (deps) => (ctx, input) =>
+    dispatch(deps, name, async () => {
+      const parsed = schema.safeParse(input);
+      if (!parsed.success) return err(fromZod(parsed.error));
+      return run(deps, ctx, parsed.data);
+    });
+}

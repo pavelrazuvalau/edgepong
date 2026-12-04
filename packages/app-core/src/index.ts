@@ -60,3 +60,13 @@ export type { LeagueHistoryRecord } from './matches/league-history.record.js';
 export { ratingEntryId, type RatingEntryRecord } from './rating/rating-entry.record.js';
 export { ratingStandingId, type RatingStandingRecord } from './rating/rating-standing.record.js';
 export type { RatingStateRecord } from './rating/rating-state.record.js';
+export type { CoreEvent } from './shared/core-event.js';
+export type { CoreLogger, LogEvent, LogFields } from './shared/logger.js';
+export {
+  defineCommand,
+  defineQuery,
+  type Command,
+  type CommandResult,
+  type Decision,
+  type Query,
+} from './shared/use-case.js';
