@@ -1,7 +1,7 @@
 import type { ScoreEvent } from '@edgepong/contracts';
 import type { PlayerId } from '@edgepong/domain';
 import { addMember, createLeague } from '../leagues/index.js';
-import { startMatch } from '../matches/index.js';
+import { recordResult, startMatch } from '../matches/index.js';
 import type { LeagueId } from '../shared/ids.js';
 import type { Store } from '../shared/store.js';
 import { ACTOR_ID, seedPlayer, setup } from './use-case-setup.js';
@@ -77,4 +77,31 @@ export function commitsTogether(inner: Store, n: number): Store {
         if (pending.length === n) for (const run of pending.splice(0)) run();
       }),
   };
+}
+
+/** Journey J3: "3:1, 11-7 9-11 11-5 11-8", won by A, in the league default (ITTF 11, best of five). */
+export const J3_OUTCOME = {
+  kind: 'played',
+  winner: 'A',
+  games: [
+    [11, 7],
+    [9, 11],
+    [11, 5],
+    [11, 8],
+  ],
+} as const;
+
+/** Records J3 (or `patch` over it) actor (A) vs opponent (B), confirmed; returns the match id. */
+export async function recordJ3(s: Setup, patch: Record<string, unknown> = {}): Promise<string> {
+  const r = await recordResult(s.deps)(s.ctx, {
+    leagueId: s.leagueId,
+    a: ACTOR_ID,
+    b: OPPONENT_ID,
+    rated: true,
+    outcome: J3_OUTCOME,
+    confirmation: { confirmed: true },
+    ...patch,
+  });
+  if (!r.ok) throw new Error(`recordJ3: ${r.error.code}`);
+  return r.value.value.id;
 }

@@ -49,3 +49,16 @@ export function toMatchView(m: RecordDraft<'match'>, state?: InProgressState): M
   };
   return state === undefined ? view : { ...view, state };
 }
+
+/** A match as shown, read in `tx`: a live match carries the fold of its stored log. */
+export async function readView(tx: ReadTx, m: RecordDraft<'match'>): Promise<MatchView> {
+  if (m.status !== 'live') return toMatchView(m);
+  const events = await matchReader.events(tx, m.id);
+  return toMatchView(
+    m,
+    liveState(
+      m,
+      events.map((e) => e.event),
+    ),
+  );
+}

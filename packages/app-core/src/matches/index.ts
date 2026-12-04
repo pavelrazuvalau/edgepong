@@ -1,5 +1,11 @@
 export { startMatch } from './commands/start-match.command.js';
 export { appendEvents } from './commands/append-events.command.js';
-export { matchReader, liveState, toMatchView, type MatchReader } from './match-reader.js';
+export { recordResult } from './commands/record-result.command.js';
+export { correctResult } from './commands/correct-result.command.js';
+export { setRated } from './commands/set-rated.command.js';
+export { deleteMatch } from './commands/delete-match.command.js';
+export { getMatch } from './queries/get-match.query.js';
+export { listMatches } from './queries/list-matches.query.js';
+export { matchReader, liveState, readView, toMatchView, type MatchReader } from './match-reader.js';
 export { bumpHistory } from './history.js';
 export { requireConfirmation, type Confirmation } from './confirmation.js';

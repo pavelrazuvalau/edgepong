@@ -12,6 +12,9 @@ const uuidV7 = z
   .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/, {
     message: 'expected a lower-case UUID v7',
   });
+const epochMs = z.number().int().nonnegative();
+/** MT-7: the acting player confirms the result; required while either player has no account. */
+const confirmation = z.strictObject({ confirmed: z.literal(true) }).optional();
 const bySide = <T extends z.ZodType>(value: T) => z.strictObject({ A: value, B: value }).readonly();
 
 /**
@@ -53,7 +56,7 @@ export const AppendEventsInput = z.strictObject({
         seen.add(e.eventId);
       }
     }),
-  confirmation: z.strictObject({ confirmed: z.literal(true) }).optional(),
+  confirmation,
 });
 export type AppendEventsInput = z.infer<typeof AppendEventsInput>;
 
@@ -123,3 +126,70 @@ export const AppendEventsOutput = z
   })
   .readonly();
 export type AppendEventsOutput = z.infer<typeof AppendEventsOutput>;
+
+/**
+ * A result entered after the fact (MT-2, MT-3) between two active members. `rules` default to the league's
+ * default rules; the outcome is judged against them by the domain (`RESULT_INVALID { game, problem }`).
+ * `playedAt` (epoch ms) defaults to now; `confirmation` is MT-7.
+ */
+export const RecordResultInput = z.strictObject({
+  leagueId: id,
+  a: id,
+  b: id,
+  rules: plainObject<MatchRules>().optional(),
+  rated: z.boolean(),
+  outcome: MatchOutcome,
+  playedAt: epochMs.optional(),
+  confirmation,
+});
+export type RecordResultInput = z.infer<typeof RecordResultInput>;
+
+/**
+ * Corrects the result of a finished or abandoned match (MT-4); the outcome kind may change. `reason` is kept
+ * with a live match's log (`result.corrected`), never logged.
+ */
+export const CorrectResultInput = z.strictObject({
+  matchId: id,
+  outcome: MatchOutcome,
+  reason: z.string().trim().min(1).max(200),
+  confirmation,
+});
+export type CorrectResultInput = z.infer<typeof CorrectResultInput>;
+
+/** Makes a match rated or friendly after the fact (MT-3). */
+export const SetRatedInput = z.strictObject({ matchId: id, rated: z.boolean() });
+export type SetRatedInput = z.infer<typeof SetRatedInput>;
+
+/** Deletes a match in any status (MT-4): it leaves the history and the rating. */
+export const DeleteMatchInput = z.strictObject({ matchId: id });
+export type DeleteMatchInput = z.infer<typeof DeleteMatchInput>;
+
+export const GetMatchInput = z.strictObject({ matchId: id });
+export type GetMatchInput = z.infer<typeof GetMatchInput>;
+
+/**
+ * A page of a league's match history (MT-5), deleted matches excluded, newest first (`playedAt` desc, then id
+ * desc). Filters: `playerId` (either side), `rated`, and the period `from`…`to` — both bounds inclusive, on
+ * `playedAt` (epoch ms). `before` is the cursor: the id of the last match of the previous page.
+ */
+export const ListMatchesInput = z
+  .strictObject({
+    leagueId: id,
+    playerId: id.optional(),
+    rated: z.boolean().optional(),
+    from: epochMs.optional(),
+    to: epochMs.optional(),
+    limit: z.number().int().min(1).max(200).default(50),
+    before: id.optional(),
+  })
+  .refine((i) => i.from === undefined || i.to === undefined || i.from <= i.to, {
+    path: ['from'],
+    message: 'from must not be after to',
+  });
+export type ListMatchesInput = z.infer<typeof ListMatchesInput>;
+
+/** `next`: the cursor (`before`) of the following page, or null when this page is the last. */
+export const MatchPage = z
+  .strictObject({ matches: z.array(MatchView).readonly(), next: z.string().nullable() })
+  .readonly();
+export type MatchPage = z.infer<typeof MatchPage>;

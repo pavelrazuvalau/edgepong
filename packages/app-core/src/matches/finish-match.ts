@@ -1,13 +1,13 @@
 import { ok, type PlayerId, type Result } from '@edgepong/domain';
-import { isRatable, type OverState } from '@edgepong/domain/scoring';
-import { playerReader } from '../players/index.js';
+import type { OverState } from '@edgepong/domain/scoring';
 import type { AppCoreError } from '../shared/app-core-error.js';
 import type { ChangeSet, RecordDraft } from '../shared/change-set.js';
-import { StorageError } from '../shared/storage-error.js';
 import type { ReadTx } from '../shared/store.js';
 import { requireConfirmation } from './confirmation.js';
 import { bumpHistory } from './history.js';
+import { matchPlayers } from './match-players.js';
 import type { MatchRecord } from './match.record.js';
+import { countsForRating } from './ratability.js';
 
 /** A live match whose fold is over, and what its finishing command brings. */
 export interface Finish {
@@ -28,7 +28,7 @@ export async function finishMatch(
   changes: ChangeSet,
   { match, state, confirmation: given, actor, now }: Finish,
 ): Promise<Result<{ changes: ChangeSet; match: RecordDraft<'match'> }, AppCoreError>> {
-  const players = [await playerOf(tx, match.a), await playerOf(tx, match.b)];
+  const players = await matchPlayers(tx, match);
   const confirmation = requireConfirmation(
     state,
     players,
@@ -45,21 +45,8 @@ export async function finishMatch(
     updatedAt: now,
   };
   let next = changes.put('match', finished, version);
-  if (match.rated && state.outcome !== null && isRatable(state.outcome)) {
+  if (countsForRating(finished)) {
     next = await bumpHistory(tx, next, match.leagueId, now);
   }
   return ok({ changes: next, match: finished });
-}
-
-/** A player the match names; a missing one is a dangling level-0 reference (corrupt data). */
-async function playerOf(tx: ReadTx, id: string) {
-  const player = await playerReader.get(tx, id);
-  if (player === undefined) {
-    throw new StorageError('STORAGE_CORRUPTED', {
-      kind: 'player',
-      id,
-      reason: 'dangling-reference',
-    });
-  }
-  return player;
 }
