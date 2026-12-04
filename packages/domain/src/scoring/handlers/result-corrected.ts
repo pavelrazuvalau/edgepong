@@ -23,6 +23,7 @@ export const resultCorrected: Handler<ResultCorrected> = (s, e, rules) => {
       {
         ...s,
         status: 'finished',
+        // Unreachable while suspended (the fold's gate runs first); kept so a finished state never carries one.
         suspendedBy: null,
         winner: e.outcome.winner,
         outcome: e.outcome,

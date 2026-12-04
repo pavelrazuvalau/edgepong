@@ -9,7 +9,8 @@ type PointWon = Extract<ScoreEvent, { type: 'point.won' }>;
 
 /**
  * Penalty points are derived from `card.issued`, never scored as a rally. The event type already
- * excludes 'penalty'; this check covers stored or wire events that bypassed it.
+ * excludes 'penalty'; this check rejects a stored or wire event carrying it anyway. Unknown reason strings
+ * are not checked here: they belong to the boundary schema (`@edgepong/contracts`, server phase).
  */
 const isPenalty = (reason: PointReason | undefined): boolean => reason === 'penalty';
 

@@ -21,7 +21,7 @@ const shapes: [string, SeededEntry[]][] = [
   ['22 groups × 3', entries(22, 3, 0)],
 ];
 
-describe('knockout draw (Task 19: a 128-draw with 64 keyed entries < 50 ms)', () => {
+describe('knockout draw: 128-draws of 66–100 group qualifiers (target < 50 ms per draw, TR-6)', () => {
   for (const [name, list] of shapes) {
     test(`128-draw, ${name}`, async ({ bench }) => {
       await bench(name, () => {

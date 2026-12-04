@@ -23,7 +23,7 @@ index in the log). The same function runs on the scorer (instant feedback, offli
 |---|---|---|
 | `match.started` | `firstServer: 'A' \| 'B'`, `sides: { left: Side }` | `left` = the side at the left end |
 | `point.won` | `side: 'A' \| 'B'`, `reason?: PointReason` except `penalty` | end of game/match is computed, not sent; `reason` defaults to `rally`; `penalty` is rejected (`POINT_REASON_INVALID`): penalty points are derived from cards (§1.1) |
-| `let.called` | `reason?: 'net-serve' \| 'disturbance' \| 'other'` | rally replayed: no score or serve change; a let rally is a rally (Law 2.5), so it counts for the time-out gate |
+| `let.called` | `reason?: 'net-serve' \| 'disturbance' \| 'other'` | rally replayed: no score or serve change; a let rally is a rally (Law 2.5), so it counts for the time-out gate and is the preceding rally that `expedite.started {ballInPlay: false}` takes the next server from (Law 2.15.3) |
 | `timeout.taken` | `side: 'A' \| 'B' \| 'both'` | 1 per player per match (ITTF); a second one is rejected (`TIMEOUT_ALREADY_TAKEN`); `both` needs both unused; only between rallies after the start of a game: at least one rally (`point.won` or `let.called`) must have been played in the current game, so not right after `match.started`, between games, or in a game opened at 0:1 by a carried-over penalty point: `TIMEOUT_NOT_ALLOWED` |
 | `card.issued` | `side`, `card: 'yellow' \| 'yellow-red' \| 'red'`, `note?` | see §1.1 for penalty points |
 | `expedite.started` | `ballInPlay: boolean` | expedite system from now to the end of the match; `ballInPlay` = the ball was in play when the time limit was reached (§1.1) |
@@ -35,7 +35,8 @@ index in the log). The same function runs on the scorer (instant feedback, offli
 
 `PointReason`: `rally` · `service-fault` · `obstruction` · `double-bounce` · `volley` · `penalty` ·
 `expedite-13-returns` · `other`. Reasons do not change the score logic; they make the log readable and
-feed future statistics. `penalty` labels the derived penalty points; a `point.won` never carries it.
+feed future statistics. `penalty` is reserved: penalty points are derived from `card.issued` and are not
+labelled in the state or the log, and a `point.won` carrying it is rejected.
 
 Derived (computed) facts: current server, game score, games won, `gamePoint` / `matchPoint`,
 timeouts and cards per player, expedite mode, `isFinished`, winner. Test vectors:
@@ -57,8 +58,8 @@ guarantee of correctness.
   `match.abandoned {reason: 'disqualified', winner}` or resumes play by undoing the red card. Cards to coaches or advisers (Reg 3.5.2.7) are not modelled: only player cards are recorded.
 - **Timeouts.** One per player per match, only between rallies after the start of a game (HMO 13.1.1): a rally, i.e. a scored point or a let, must have been played in the current game (penalty points are not rallies); the scorer shows a 1-minute countdown; no score change.
 - **Expedite.** Started by the scorer (the scorer suggests it when a game is unfinished after 10
-  minutes); not introduced once 18 points in total have been scored in the game (Law 2.15.2; 38 for
-  21-point games), else `EXPEDITE_NOT_ALLOWED`; starting it twice is rejected too. The next server
+  minutes); not introduced once 18 points in total have been scored in the game (Law 2.15.2; for
+  legacy 21-point games the project's own extension 2 × (21 − 2) = 38), else `EXPEDITE_NOT_ALLOWED`; starting it twice is rejected too. The next server
   (Law 2.15.3, HMO 15.2.1) is the server of the interrupted rally when `ballInPlay` is true (the scorer
   also logs `let.called` for that rally), else the receiver of the preceding rally in the game — a scored
   point (`point.won`) or a let (`let.called`, a let is a rally, Law 2.5); penalty points are not rallies —
