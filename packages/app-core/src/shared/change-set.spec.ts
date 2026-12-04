@@ -70,5 +70,13 @@ describe('ChangeSet', () => {
     const ann = f.player();
     expect(() => ChangeSet.empty.put('player', ann, v)).toThrow(RangeError);
     expect(() => ChangeSet.empty.remove('player', ann.id, v)).toThrow(RangeError);
+    expect(() => ChangeSet.empty.expect('player', ann.id, v)).toThrow(RangeError);
+  });
+
+  it('records a read check that writes nothing', () => {
+    const ann = f.player();
+    const set = ChangeSet.empty.expect('player', ann.id, 3);
+    expect(set.isEmpty).toBe(false);
+    expect(set.changes).toEqual([{ op: 'expect', kind: 'player', id: ann.id, expectedVersion: 3 }]);
   });
 });

@@ -79,6 +79,30 @@ export function commitsTogether(inner: Store, n: number): Store {
   };
 }
 
+/**
+ * A store that holds the next commit: `committing` resolves once a command has read and asks to commit, and the
+ * commit goes through only after `release()`. Another writer can commit in between, deterministically.
+ */
+export function holdNextCommit(inner: Store) {
+  let release = (): void => undefined;
+  let requested = (): void => undefined;
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const committing = new Promise<void>((resolve) => {
+    requested = resolve;
+  });
+  const store: Store = {
+    read: (fn) => inner.read(fn),
+    commit: async (changes) => {
+      requested();
+      await released;
+      return inner.commit(changes);
+    },
+  };
+  return { store, committing, release: () => release() };
+}
+
 /** Journey J3: "3:1, 11-7 9-11 11-5 11-8", won by A, in the league default (ITTF 11, best of five). */
 export const J3_OUTCOME = {
   kind: 'played',

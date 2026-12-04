@@ -1,7 +1,13 @@
 import { err, ok, type Result } from '@edgepong/domain';
 import type { z } from 'zod';
 import { appError, type RecordConflict } from '../shared/app-core-error.js';
-import type { Change, PutChange, RemoveChange, ReplaceScopeChange } from '../shared/change-set.js';
+import type {
+  Change,
+  ExpectChange,
+  PutChange,
+  RemoveChange,
+  ReplaceScopeChange,
+} from '../shared/change-set.js';
 import { indexesOf } from '../shared/indexes.js';
 import { RECORD_SCHEMAS, type AnyRecord, type RecordKind } from '../shared/records.js';
 import { StorageError } from '../shared/storage-error.js';
@@ -47,6 +53,7 @@ export function applyChanges(
     const table = tableOf(change.kind);
     if (change.op === 'put') return applyPut(table, change);
     if (change.op === 'remove') return applyRemove(table, change);
+    if (change.op === 'expect') return applyExpect(table, change);
     return applyReplaceScope(table, change);
   });
   if (conflicts.length > 0) return err(appError('CONCURRENT_MODIFICATION', { conflicts }));
@@ -67,6 +74,10 @@ function applyRemove(table: Table, { kind, id, expectedVersion }: RemoveChange):
   if (kind === 'matchEvent' || table.get(id)?.version !== expectedVersion) return [{ kind, id }];
   table.delete(id);
   return [];
+}
+
+function applyExpect(table: Table, { kind, id, expectedVersion }: ExpectChange): RecordConflict[] {
+  return table.get(id)?.version === expectedVersion ? [] : [{ kind, id }];
 }
 
 function applyReplaceScope(

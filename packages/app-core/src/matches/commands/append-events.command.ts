@@ -50,13 +50,20 @@ async function decide(
   if (!state.ok) return state;
 
   const now = deps.clock.now();
-  const appended = appendRecords(deps, { matchId: match.id, after: stored.length, fresh, now });
+  const records = { matchId: match.id, after: stored.length, fresh, now };
   const counts = { appended: fresh.length, acknowledged };
   if (state.value.status === 'in-progress') {
     const view = toMatchView(match, state.value);
-    return ok({ changes: appended, value: { ...counts, view }, events: [] });
+    // The match record is not written: a read check of it makes a delete that commits first conflict.
+    const checked = ChangeSet.empty.expect('match', match.id, match.version);
+    return ok({
+      changes: appendRecords(deps, records, checked),
+      value: { ...counts, view },
+      events: [],
+    });
   }
-  const finished = await finishMatch(tx, appended, {
+  // The batch that ends the match puts the match record (with its read version) in the same set.
+  const finished = await finishMatch(tx, appendRecords(deps, records, ChangeSet.empty), {
     match,
     state: state.value,
     confirmation: input.confirmation,
@@ -78,7 +85,7 @@ async function decide(
   });
 }
 
-/** Puts the fresh events after the stored ones: `seq` continues gapless from `after + 1`. */
+/** Adds to `start` the fresh events after the stored ones: `seq` continues gapless from `after + 1`. */
 function appendRecords(
   deps: CoreDeps,
   batch: {
@@ -87,6 +94,7 @@ function appendRecords(
     readonly fresh: readonly FreshEvent[];
     readonly now: number;
   },
+  start: ChangeSet,
 ): ChangeSet {
   const { matchId, after, fresh, now } = batch;
   return fresh.reduce(
@@ -106,6 +114,6 @@ function appendRecords(
         },
         null,
       ),
-    ChangeSet.empty,
+    start,
   );
 }

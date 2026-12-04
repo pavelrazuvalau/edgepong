@@ -87,7 +87,11 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   `Store.commit` applies the set atomically or not at all: each put/remove carries an
   `expectedVersion` (`null` = must not exist; the builder sets the new `version`), and a version mismatch, a
   unique-index clash or a write over an existing match event returns `CONCURRENT_MODIFICATION` naming the
-  records. The core never retries it. Readers are written once in the core over `ReadTx`; a store implements only
+  records. A decision that depends on a record it does not write adds a read check, `expect(kind, id, version)`:
+  it writes nothing and fails the commit the same way when the record moved on or is gone (`matches.start` and
+  `matches.recordResult` check both memberships, so a concurrent `leagues.removeMember` wins; `matches.appendEvents`
+  checks the match record of a batch that does not end it, so a concurrent `matches.delete` wins). Two commands
+  that only check a record never conflict with each other. The core never retries it. Readers are written once in the core over `ReadTx`; a store implements only
   `ReadTx` and `commit`. Storage failures throw `StorageError` (`STORAGE_*`), expected failures are `Result`s.
 - **Levels of truth** (spec §5.4): level 0 — players, leagues, memberships, the append-only match event log, the
   outcome as entered — is the only input to a decision; the stored fold of a live match (level 1) and the rating
@@ -130,7 +134,7 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   `[prefix] … [prefix, []]`. `read` runs the reader over one `readonly` transaction on every store, each `ReadTx`
   call one request; a reader that awaits anything else finds the transaction ended:
   `STORAGE_UNAVAILABLE { reason: 'transaction-inactive' }`. `commit` runs one `readwrite` transaction over the
-  touched stores; the first version mismatch, append-only violation or `ConstraintError` (taken id or unique key)
+  touched stores; the first version mismatch (of a write or a read check), append-only violation or `ConstraintError` (taken id or unique key)
   aborts it and returns `CONCURRENT_MODIFICATION`; any other request failure or a foreign abort throws
   `STORAGE_UNAVAILABLE` with the cause. A transaction that already finished cannot be aborted: its
   `InvalidStateError` never replaces the error reported, and a conflict found after it committed by itself throws

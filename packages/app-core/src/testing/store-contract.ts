@@ -1,6 +1,10 @@
 import { describe } from 'vitest';
 import type { Store } from '../shared/store.js';
-import { describeVersionContract, describeWriteContract } from './store-contract-commit.js';
+import {
+  describeExpectContract,
+  describeVersionContract,
+  describeWriteContract,
+} from './store-contract-commit.js';
 import { describeScopeContract } from './store-contract-scope.js';
 import { describeRaceContract } from './store-contract-race.js';
 import {
@@ -18,6 +22,7 @@ export function describeStoreContract(name: string, makeStore: () => Promise<Sto
   describe(`store contract: ${name}`, () => {
     describeVersionContract(makeStore);
     describeWriteContract(makeStore);
+    describeExpectContract(makeStore);
     describeScopeContract(makeStore);
     describeRaceContract(makeStore);
     describeUniqueContract(makeStore);

@@ -43,6 +43,7 @@ export {
 export {
   ChangeSet,
   type Change,
+  type ExpectChange,
   type PutChange,
   type RecordDraft,
   type RemoveChange,

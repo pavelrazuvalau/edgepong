@@ -9,3 +9,4 @@ export { membershipReader, toMemberView, type MembershipReader } from './members
 export { memberPort, type MemberPort } from './member-port.js';
 export { checkRules } from './validate-settings.js';
 export type { LeagueRecord } from './league.record.js';
+export type { MembershipRecord } from './membership.record.js';

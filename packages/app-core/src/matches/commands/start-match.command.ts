@@ -9,7 +9,8 @@ import { newEventId, newEventRecordId, newMatchId } from '../new-ids.js';
 
 /**
  * `matches.start` (MT-1): a live match between two distinct active members, with the league's default rules
- * or the given ones; its log starts with `match.started` as `seq 1`.
+ * or the given ones; its log starts with `match.started` as `seq 1`. The commit requires both memberships at
+ * the versions read (`ChangeSet.expect`), so a concurrent removal is `CONCURRENT_MODIFICATION`.
  */
 export const startMatch = defineCommand<StartMatchInput, MatchView>(
   'matches.start',
@@ -64,7 +65,12 @@ export const startMatch = defineCommand<StartMatchInput, MatchView>(
       updatedAt: now,
     };
     return ok({
-      changes: ChangeSet.empty.put('match', match, null).put('matchEvent', event, null),
+      // Both memberships are read checks: a removal that commits first makes this start conflict (MT-1).
+      changes: ChangeSet.empty
+        .expect('membership', a.id, a.version)
+        .expect('membership', b.id, b.version)
+        .put('match', match, null)
+        .put('matchEvent', event, null),
       value: toMatchView(match, liveState(match, [started])),
       events: [],
       log: [{ event: 'match.started', fields: { matchId: match.id, leagueId: league.id } }],

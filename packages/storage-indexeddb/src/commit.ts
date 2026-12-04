@@ -4,6 +4,7 @@ import {
   type AnyRecord,
   type Change,
   type ChangeSet,
+  type ExpectChange,
   type PutChange,
   type RecordConflict,
   type RecordKind,
@@ -32,8 +33,8 @@ const endingOf = (tx: IDBTransaction): Promise<Ending> =>
 
 /**
  * `Store.commit` (spec 4a §5.2): every change in order in one `readwrite` transaction over the touched stores.
- * The first conflict — a version mismatch, a write to the append-only event log, a `ConstraintError` on a key
- * or unique index — aborts the transaction and returns `CONCURRENT_MODIFICATION` with the conflicts found (a
+ * The first conflict — a version mismatch (of a write or of an `expect` read check), a write to the append-only
+ * event log, a `ConstraintError` on a key or unique index — aborts the transaction and returns `CONCURRENT_MODIFICATION` with the conflicts found (a
  * transaction that already committed by itself throws `STORAGE_UNAVAILABLE { reason: 'transaction-finished' }`:
  * part of the set may be written).
  * A record that fails its schema aborts it and throws `STORAGE_CORRUPTED`; a failed request or a transaction
@@ -94,6 +95,7 @@ export function safeAbort(tx: Pick<IDBTransaction, 'abort'>): DOMException | nul
 function apply(store: IDBObjectStore, change: Change): Promise<readonly RecordConflict[]> {
   if (change.op === 'put') return applyPut(store, change);
   if (change.op === 'remove') return applyRemove(store, change);
+  if (change.op === 'expect') return applyExpect(store, change);
   return applyReplaceScope(store, change);
 }
 
@@ -126,6 +128,13 @@ async function applyRemove(
   if (kind === 'matchEvent' || version !== expectedVersion) return [{ kind, id }];
   await request(() => store.delete(id));
   return [];
+}
+
+async function applyExpect(
+  store: IDBObjectStore,
+  { kind, id, expectedVersion }: ExpectChange,
+): Promise<readonly RecordConflict[]> {
+  return (await storedVersion(store, id)) === expectedVersion ? [] : [{ kind, id }];
 }
 
 async function applyReplaceScope(

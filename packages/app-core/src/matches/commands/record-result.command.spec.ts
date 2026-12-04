@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { appError } from '../../shared/app-core-error.js';
+import { removeMember } from '../../leagues/commands/remove-member.command.js';
 import { ChangeSet } from '../../shared/change-set.js';
 import {
   BO1,
+  holdNextCommit,
   J3_OUTCOME,
   leagueWithTwo,
   OPPONENT_ID,
@@ -170,4 +172,34 @@ describe('recordResult (MT-2, MT-3, MT-7)', () => {
       details: { kind: 'player', id: OPPONENT_ID },
     });
   });
+});
+
+describe('recordResult: races with the memberships it requires (MT-2)', () => {
+  it.each([
+    ['A', ACTOR_ID],
+    ['B', OPPONENT_ID],
+  ])(
+    'a removal of %s that commits between the read and the commit makes the result conflict',
+    async (_side, playerId) => {
+      const s = await leagueWithTwo();
+      const held = holdNextCommit(s.deps.store);
+      const recorded = recordResult({ ...s.deps, store: held.store })(s.ctx, input(s));
+      await held.committing;
+      const removed = await removeMember(s.deps)(s.ctx, { leagueId: s.leagueId, playerId });
+      expect(removed.ok).toBe(true);
+      held.release();
+      expect(await recorded).toMatchObject({
+        ok: false,
+        error: {
+          code: 'CONCURRENT_MODIFICATION',
+          details: { conflicts: [{ kind: 'membership' }] },
+        },
+      });
+      const after = await s.deps.store.read(async (tx) => ({
+        matches: await tx.all('match'),
+        history: await tx.get('leagueHistory', s.leagueId),
+      }));
+      expect(after).toEqual({ matches: [], history: undefined });
+    },
+  );
 });

@@ -30,7 +30,19 @@ export interface ReplaceScopeChange {
   readonly records: readonly AnyRecord[];
 }
 
-export type Change = PutChange | RemoveChange | ReplaceScopeChange;
+/**
+ * A read check: the commit fails with `CONCURRENT_MODIFICATION` naming the record unless its stored `version`
+ * still equals `expectedVersion` (a record that is gone fails too). It writes nothing; it makes the decision
+ * depend on a record it read but does not change, e.g. a membership a new match requires.
+ */
+export interface ExpectChange {
+  readonly op: 'expect';
+  readonly kind: RecordKind;
+  readonly id: string;
+  readonly expectedVersion: number;
+}
+
+export type Change = PutChange | RemoveChange | ReplaceScopeChange | ExpectChange;
 
 /**
  * The writes of one command, applied by `Store.commit` in order and atomically (spec 4a §5.2). Immutable:
@@ -45,7 +57,7 @@ export class ChangeSet {
     this.changes = changes;
   }
 
-  /** True when the set writes nothing. */
+  /** True when the set has no change at all (a set of read checks alone is not empty: it is still checked). */
   get isEmpty(): boolean {
     return this.changes.length === 0;
   }
@@ -65,6 +77,16 @@ export class ChangeSet {
   remove(kind: RecordKind, id: string, expectedVersion: number): ChangeSet {
     assertVersion(expectedVersion);
     return this.append({ op: 'remove', kind, id, expectedVersion });
+  }
+
+  /**
+   * Fails the commit unless the stored record `id` still has `expectedVersion` (see `ExpectChange`). Unlike a
+   * put of the unchanged record, it does not bump the version, so two commands that both only read the record
+   * do not conflict with each other.
+   */
+  expect(kind: RecordKind, id: string, expectedVersion: number): ChangeSet {
+    assertVersion(expectedVersion);
+    return this.append({ op: 'expect', kind, id, expectedVersion });
   }
 
   /** Replaces every `kind` record of `leagueId` with `records` (the rating projection of a league). */

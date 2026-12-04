@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { removeMember } from '../../leagues/commands/remove-member.command.js';
 import { appError } from '../../shared/app-core-error.js';
-import { BO1, leagueWithTwo, OPPONENT_ID } from '../../testing/match-fixtures.js';
+import {
+  BO1,
+  commitsTogether,
+  holdNextCommit,
+  leagueWithTwo,
+  OPPONENT_ID,
+} from '../../testing/match-fixtures.js';
 import { ACTOR_ID, seedPlayer } from '../../testing/use-case-setup.js';
 import { startMatch } from './start-match.command.js';
 
@@ -108,5 +114,43 @@ describe('startMatch (MT-1)', () => {
     const r = await startMatch(s.deps)(s.ctx, { ...input(s.leagueId), firstServer: 'C' });
     expect(r).toMatchObject({ ok: false, error: { code: 'VALIDATION_FAILED' } });
     expect(await s.deps.store.read((tx) => tx.all('match'))).toEqual([]);
+  });
+});
+
+describe('startMatch: races with the memberships it requires (MT-1)', () => {
+  it.each([
+    ['A', ACTOR_ID],
+    ['B', OPPONENT_ID],
+  ])(
+    'a removal of %s that commits between the read and the commit makes the start conflict',
+    async (_side, playerId) => {
+      const s = await leagueWithTwo();
+      const held = holdNextCommit(s.deps.store);
+      const started = startMatch({ ...s.deps, store: held.store })(s.ctx, input(s.leagueId));
+      await held.committing;
+      const removed = await removeMember(s.deps)(s.ctx, { leagueId: s.leagueId, playerId });
+      expect(removed.ok).toBe(true);
+      held.release();
+      expect(await started).toMatchObject({
+        ok: false,
+        error: {
+          code: 'CONCURRENT_MODIFICATION',
+          details: { conflicts: [{ kind: 'membership' }] },
+        },
+      });
+      expect(await s.deps.store.read((tx) => tx.all('match'))).toEqual([]);
+      expect(await s.deps.store.read((tx) => tx.all('matchEvent'))).toEqual([]);
+    },
+  );
+
+  it('two starts with the same players from one snapshot both commit (memberships only read)', async () => {
+    const s = await leagueWithTwo();
+    const deps = { ...s.deps, store: commitsTogether(s.deps.store, 2) };
+    const [first, second] = await Promise.all([
+      startMatch(deps)(s.ctx, input(s.leagueId)),
+      startMatch(deps)(s.ctx, input(s.leagueId)),
+    ]);
+    expect([first.ok, second.ok]).toEqual([true, true]);
+    expect(await s.deps.store.read((tx) => tx.all('match'))).toHaveLength(2);
   });
 });

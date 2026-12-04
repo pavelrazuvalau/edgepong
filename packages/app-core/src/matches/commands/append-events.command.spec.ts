@@ -8,6 +8,7 @@ import {
   batch,
   commitsTogether,
   eventIdOf,
+  holdNextCommit,
   leagueWithTwo,
   OPPONENT_ID,
   points,
@@ -15,6 +16,7 @@ import {
 } from '../../testing/match-fixtures.js';
 import { ACTOR_ID } from '../../testing/use-case-setup.js';
 import { appendEvents } from './append-events.command.js';
+import { deleteMatch } from './delete-match.command.js';
 
 type Setup = Awaited<ReturnType<typeof leagueWithTwo>>;
 
@@ -381,5 +383,25 @@ describe('appendEvents: concurrent writers (no retry in the core)', () => {
       ok: false,
       error: { code: 'CONCURRENT_MODIFICATION', details: { conflicts: [{ kind: 'matchEvent' }] } },
     });
+  });
+});
+
+describe('appendEvents: races with a delete (LV-2, MT-4)', () => {
+  it('a delete that commits between the read and the commit makes an in-progress batch conflict', async () => {
+    const s = await leagueWithTwo();
+    const matchId = await startBo1(s);
+    const held = holdNextCommit(s.deps.store);
+    const appended = appendEvents({ ...s.deps, store: held.store })(s.ctx, {
+      matchId,
+      events: batch(1, points('A', 2)),
+    });
+    await held.committing;
+    expect((await deleteMatch(s.deps)(s.ctx, { matchId })).ok).toBe(true);
+    held.release();
+    expect(await appended).toEqual({
+      ok: false,
+      error: appError('CONCURRENT_MODIFICATION', { conflicts: [{ kind: 'match', id: matchId }] }),
+    });
+    expect((await stored(s, matchId)).events).toHaveLength(1);
   });
 });

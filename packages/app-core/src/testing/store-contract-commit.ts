@@ -107,3 +107,55 @@ export function describeWriteContract(makeStore: () => Promise<Store>): void {
     });
   });
 }
+
+/** `ChangeSet.expect`: a read check that commits only while the record still has the version read. */
+export function describeExpectContract(makeStore: () => Promise<Store>): void {
+  describe('commit: expect (read checks)', () => {
+    it('commits the set when the checked record still has the expected version', async () => {
+      const store = await makeStore();
+      const f = contractFixtures();
+      const [ann, bob] = [f.player('Ann'), f.player('Bob')];
+      expectCommitted(await store.commit(ChangeSet.empty.put('player', ann, null)));
+      const set = ChangeSet.empty.expect('player', ann.id, 1).put('player', bob, null);
+      expectCommitted(await store.commit(set));
+      const after = await store.read((tx) => tx.all('player'));
+      expect(after).toEqual([
+        { ...ann, version: 1 },
+        { ...bob, version: 1 },
+      ]);
+    });
+
+    it('rejects the whole set when the checked record moved on, writing nothing', async () => {
+      const store = await makeStore();
+      const f = contractFixtures();
+      const [ann, bob] = [f.player('Ann'), f.player('Bob')];
+      expectCommitted(await store.commit(ChangeSet.empty.put('player', ann, null)));
+      const renamed = { ...ann, displayName: 'Anna' };
+      expectCommitted(await store.commit(ChangeSet.empty.put('player', renamed, 1)));
+      const set = ChangeSet.empty.put('player', bob, null).expect('player', ann.id, 1);
+      expect(conflictsOf(await store.commit(set))).toEqual([{ kind: 'player', id: ann.id }]);
+      const after = await store.read((tx) => tx.all('player'));
+      expect(after).toEqual([{ ...renamed, version: 2 }]);
+    });
+
+    it('rejects a check of a record that is gone', async () => {
+      const store = await makeStore();
+      const f = contractFixtures();
+      const [ann, bob] = [f.player('Ann'), f.player('Bob')];
+      expectCommitted(await store.commit(ChangeSet.empty.put('player', ann, null)));
+      expectCommitted(await store.commit(ChangeSet.empty.remove('player', ann.id, 1)));
+      const set = ChangeSet.empty.expect('player', ann.id, 1).put('player', bob, null);
+      expect(conflictsOf(await store.commit(set))).toEqual([{ kind: 'player', id: ann.id }]);
+      expect(await store.read((tx) => tx.all('player'))).toEqual([]);
+    });
+
+    it('commits a set of checks alone and writes nothing', async () => {
+      const store = await makeStore();
+      const f = contractFixtures();
+      const ann = f.player('Ann');
+      expectCommitted(await store.commit(ChangeSet.empty.put('player', ann, null)));
+      expectCommitted(await store.commit(ChangeSet.empty.expect('player', ann.id, 1)));
+      expect(await store.read((tx) => tx.all('player'))).toEqual([{ ...ann, version: 1 }]);
+    });
+  });
+}
