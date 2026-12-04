@@ -20,6 +20,11 @@ describe('ChangeSet', () => {
     expect(change).toMatchObject({ record: { version: 3 } });
   });
 
+  it('is empty only without changes', () => {
+    expect(ChangeSet.empty.isEmpty).toBe(true);
+    expect(ChangeSet.empty.put('player', f.player(), null).isEmpty).toBe(false);
+  });
+
   it('is immutable: every call returns a new set', () => {
     const ann = f.player();
     const one = ChangeSet.empty.put('player', ann, null);

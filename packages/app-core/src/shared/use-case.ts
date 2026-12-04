@@ -36,7 +36,8 @@ export type Query<O> = (
 /**
  * A command: parse the input, decide (reads through `deps.store.read`, no I/O besides), commit the change
  * set (skipped when it is empty), then return the value and the events. A commit conflict is returned as
- * is; nothing is retried.
+ * is; nothing is retried. An empty change set with events or business log lines is a programming error:
+ * it throws (logged as `usecase.failed`).
  * `name` is the log key of the use case, e.g. `matches.recordResult`.
  */
 export function defineCommand<I, O>(
@@ -50,15 +51,23 @@ export function defineCommand<I, O>(
       if (!parsed.success) return err(fromZod(parsed.error));
       const decision = await decide(deps, ctx, parsed.data);
       if (!decision.ok) return decision;
-      // A decision that writes nothing (e.g. a batch of already stored events) is not committed at all.
-      if (decision.value.changes.changes.length > 0) {
-        const committed = await deps.store.commit(decision.value.changes);
+      const { changes, events, log = [] } = decision.value;
+      if (changes.isEmpty) {
+        // A decision that writes nothing (e.g. a batch of already stored events) is not committed at all,
+        // and so it has nothing to report: an event or a log line here would describe a change never made.
+        if (events.length > 0 || log.length > 0) {
+          throw new Error(
+            `${name}: a decision with an empty change set must not report events or log lines`,
+          );
+        }
+      } else {
+        const committed = await deps.store.commit(changes);
         if (!committed.ok) return committed;
       }
-      for (const line of decision.value.log ?? []) {
+      for (const line of log) {
         logSafely((l) => l.info(line.event, line.fields), deps);
       }
-      return ok({ value: decision.value.value, events: decision.value.events });
+      return ok({ value: decision.value.value, events });
     });
 }
 

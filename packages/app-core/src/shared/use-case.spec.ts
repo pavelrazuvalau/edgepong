@@ -108,12 +108,37 @@ describe('defineCommand', () => {
   it('does not commit an empty change set and still returns the value', async () => {
     const { deps, store } = setup();
     const commit = vi.spyOn(store, 'commit');
-    const run = defineCommand('matches.appendEvents', schema, () =>
+    const run = defineCommand('things.touch', schema, () =>
       Promise.resolve(ok({ changes: ChangeSet.empty, value: 7, events: [] })),
     )(deps);
     expect(await run(ctx, { displayName: 'Annabelle' })).toEqual(ok({ value: 7, events: [] }));
     expect(commit).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['events', { events: [event] }],
+    ['log lines', { events: [], log: [{ event: 'match.deleted', fields: { matchId: 'm' } }] }],
+  ] as const)(
+    'throws for a decision that changes nothing but reports %s, logged as failed',
+    async (_what, extra) => {
+      const { deps, store, logger } = setup();
+      const commit = vi.spyOn(store, 'commit');
+      const run = defineCommand('things.touch', schema, () =>
+        Promise.resolve(ok({ changes: ChangeSet.empty, value: 7, ...extra })),
+      )(deps);
+      await expect(run(ctx, { displayName: 'Annabelle' })).rejects.toThrow(
+        'things.touch: a decision with an empty change set must not report events or log lines',
+      );
+      expect(commit).not.toHaveBeenCalled();
+      expect(logger.lines).toEqual([
+        {
+          level: 'error',
+          event: 'usecase.failed',
+          fields: { useCase: 'things.touch', durationMs: 0, errorCode: 'INTERNAL_ERROR' },
+        },
+      ]);
+    },
+  );
 
   it('returns a commit conflict unchanged and no events, logged as rejected', async () => {
     const { deps, store, logger } = setup();

@@ -45,6 +45,11 @@ export class ChangeSet {
     this.changes = changes;
   }
 
+  /** True when the set writes nothing. */
+  get isEmpty(): boolean {
+    return this.changes.length === 0;
+  }
+
   /** Writes `record` with `version` = 1 when `expectedVersion` is null, else `expectedVersion + 1`. */
   put<K extends RecordKind>(
     kind: K,
