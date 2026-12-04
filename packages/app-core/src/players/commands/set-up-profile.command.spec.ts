@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { appError } from '../../shared/app-core-error.js';
 import { LOCAL_PROFILE_ID } from '../local-profile.record.js';
 import { setUpProfile } from './set-up-profile.command.js';
+import { commitsTogether } from '../../testing/match-fixtures.js';
 import { ann, setup } from '../../testing/players-fixture.js';
 
 describe('setUpProfile', () => {
@@ -44,5 +45,23 @@ describe('setUpProfile', () => {
       ok: false,
       error: { code: 'VALIDATION_FAILED' },
     });
+  });
+
+  it('of two setups from one snapshot, one wins and the other is CONCURRENT_MODIFICATION', async () => {
+    const s = setup();
+    const deps = { ...s.deps, store: commitsTogether(s.deps.store, 2) };
+    const [first, second] = await Promise.all([
+      setUpProfile(deps)(s.ctx, ann),
+      setUpProfile(deps)(s.ctx, { ...ann, displayName: 'Bob' }),
+    ]);
+    expect(first.ok).toBe(true);
+    expect(second).toEqual({
+      ok: false,
+      error: appError('CONCURRENT_MODIFICATION', {
+        conflicts: [{ kind: 'localProfile', id: LOCAL_PROFILE_ID }],
+      }),
+    });
+    const players = await s.deps.store.read((tx) => tx.all('player'));
+    expect(players.map((p) => p.displayName)).toEqual(['Ann']);
   });
 });

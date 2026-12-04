@@ -1,7 +1,7 @@
 import type { MatchId } from '@edgepong/domain';
 import { DEFAULT_ELO_PARAMS, eloCalculator } from '@edgepong/domain/rating';
 import { describe, expect, it } from 'vitest';
-import { removeMember, updateLeagueSettings } from '../../leagues/index.js';
+import { addMember, removeMember, updateLeagueSettings } from '../../leagues/index.js';
 import { renamePlayer } from '../../players/index.js';
 import { appError } from '../../shared/app-core-error.js';
 import {
@@ -92,6 +92,24 @@ describe('rating.leaderboard (RT-3)', () => {
     expect((await board(s)).rows.map((r) => r.player.id)).toEqual([ACTOR_ID]);
     const { entries } = await storedRating(s);
     expect(entries.filter((e) => e.playerId === OPPONENT_ID)).toHaveLength(1);
+  });
+
+  it('a member removed and added back keeps the rating; the watermark does not move', async () => {
+    const s = await leagueWithTwo();
+    await recordJ3(s);
+    await refresh(s);
+    const before = await board(s);
+    const { state } = await storedRating(s);
+    const history = () => s.deps.store.read((tx) => tx.get('leagueHistory', s.leagueId));
+    const version = (await history())?.version;
+    const member = { leagueId: s.leagueId, playerId: OPPONENT_ID };
+    expect((await removeMember(s.deps)(s.ctx, member)).ok).toBe(true);
+    expect((await addMember(s.deps)(s.ctx, member)).ok).toBe(true);
+
+    expect(await board(s)).toEqual(before);
+    expect(before).toMatchObject({ fresh: true });
+    expect((await history())?.version).toBe(version);
+    expect((await storedRating(s)).state).toEqual(state);
   });
 
   it('a stale projection (history bumped, no refresh) is fresh: false with the rows of a full recompute', async () => {

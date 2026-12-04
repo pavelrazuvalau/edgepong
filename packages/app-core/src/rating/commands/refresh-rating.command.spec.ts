@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { updateLeagueSettings } from '../../leagues/index.js';
 import { deleteMatch, ratedHistory } from '../../matches/index.js';
 import { appError } from '../../shared/app-core-error.js';
-import { commitsTogether, leagueWithTwo, recordJ3 } from '../../testing/match-fixtures.js';
+import {
+  commitsTogether,
+  holdNextCommit,
+  leagueWithTwo,
+  recordJ3,
+} from '../../testing/match-fixtures.js';
+import { touchRatingState } from '../../testing/racing-store.js';
 import { refresh, storedRating } from '../../testing/rating-fixtures.js';
 import { entryFields, paramsHash, project, standingFields } from '../project.js';
 import { refreshRating } from './refresh-rating.command.js';
@@ -143,6 +149,30 @@ describe('rating.refresh (RT-2)', () => {
       }),
     });
     expect((await storedRating(s)).state).toMatchObject({ version: 1 });
+  });
+
+  it('a refresh that loses its race to another ratingState write keeps the old entries and standings', async () => {
+    const s = await leagueWithTwo();
+    await recordJ3(s, { playedAt: 1000 });
+    await refresh(s);
+    const before = await storedRating(s);
+    expect(before.entries).toHaveLength(2);
+    await recordJ3(s, { playedAt: 2000 });
+    const held = holdNextCommit(s.deps.store);
+    const lost = refreshRating({ ...s.deps, store: held.store })(s.ctx, { leagueId: s.leagueId });
+    await held.committing;
+    expect(await touchRatingState(s.deps.store, s.leagueId)).toBe(true);
+    held.release();
+
+    expect(await lost).toEqual({
+      ok: false,
+      error: appError('CONCURRENT_MODIFICATION', {
+        conflicts: [{ kind: 'ratingState', id: s.leagueId }],
+      }),
+    });
+    const after = await storedRating(s);
+    expect(after.entries).toEqual(before.entries);
+    expect(after.standings).toEqual(before.standings);
   });
 
   it('rejects an unknown league and a malformed input', async () => {
