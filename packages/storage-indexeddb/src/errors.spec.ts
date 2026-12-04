@@ -1,7 +1,7 @@
 import { ChangeSet, StorageError, type RecordDraft } from '@edgepong/app-core';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { safeAbort } from './commit.js';
-import { openIndexedDbStore } from './index.js';
+import { openIndexedDbStore, type IndexedDbStore } from './index.js';
 import { request, transaction } from './request.js';
 
 const id = (n: number) => `00000000-000${n}-7000-8000-000000000000`;
@@ -54,9 +54,19 @@ function afterAdd(then: (req: IDBRequest<IDBValidKey>, store: IDBObjectStore) =>
   });
 }
 
+// Deterministic database names (06 §5: no randomness); every store is closed after its test.
+let named = 0;
+const nextName = () => `errors-${++named}`;
+const opened: IndexedDbStore[] = [];
+afterEach(() => {
+  for (const store of opened.splice(0)) store.close();
+});
+
 async function newStore() {
-  const name = crypto.randomUUID();
-  return { name, store: await openIndexedDbStore({ name }) };
+  const name = nextName();
+  const store = await openIndexedDbStore({ name });
+  opened.push(store);
+  return { name, store };
 }
 
 describe('reading stored records', () => {
@@ -150,7 +160,7 @@ describe('reading stored records', () => {
 
   it('reports a transaction that cannot start, with the cause', async () => {
     const db = await new Promise<IDBDatabase>((resolve) => {
-      const open = indexedDB.open(crypto.randomUUID(), 1);
+      const open = indexedDB.open(nextName(), 1);
       open.onsuccess = () => resolve(open.result);
     });
     const failure = (() => {

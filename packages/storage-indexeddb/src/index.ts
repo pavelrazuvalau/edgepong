@@ -9,7 +9,11 @@ export { DB_VERSION, MIGRATIONS, type Migration } from './migrations.js';
 export interface OpenIndexedDbStoreOptions {
   /** The database name; `'edgepong'` by default. */
   readonly name?: string;
-  /** The IndexedDB to use; the host's `indexedDB` by default. */
+  /**
+   * The IndexedDB to use; the host's `indexedDB` by default. Compound-index lookups build their key ranges with
+   * the host's global `IDBKeyRange`, so a foreign factory must accept those ranges (e.g. both from the same
+   * IndexedDB implementation).
+   */
   readonly factory?: IDBFactory;
 }
 

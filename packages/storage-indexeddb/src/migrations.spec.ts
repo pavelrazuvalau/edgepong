@@ -58,6 +58,10 @@ function expectedLayout() {
   );
 }
 
+// Deterministic database names (06 §5: no randomness).
+let named = 0;
+const nextName = () => `migrations-${++named}`;
+
 const failureOf = (p: Promise<unknown>): Promise<unknown> =>
   p.then(
     () => undefined,
@@ -71,7 +75,7 @@ describe('migrations', () => {
   });
 
   it('upgrades a new database (version 0, no stores) to v1 with every store and index', async () => {
-    const name = crypto.randomUUID();
+    const name = nextName();
     const store = await openIndexedDbStore({ name });
     store.close();
     const db = await rawOpen(name, 1);
@@ -83,7 +87,7 @@ describe('migrations', () => {
 
 describe('the migration runner', () => {
   it('applies the migrations above the stored version, in order, each once', async () => {
-    const name = crypto.randomUUID();
+    const name = nextName();
     const ran: string[] = [];
     const step =
       (label: string, store: string): Migration =>
@@ -101,7 +105,7 @@ describe('the migration runner', () => {
   });
 
   it('fails the open with the cause when a migration throws, leaving the old version', async () => {
-    const name = crypto.randomUUID();
+    const name = nextName();
     const broken = new Error('migration bug');
     const bad: Migration = () => {
       throw broken;
@@ -121,7 +125,7 @@ describe('the migration runner', () => {
 
 describe('opening the store', () => {
   it('reopens v1 with its data', async () => {
-    const name = crypto.randomUUID();
+    const name = nextName();
     const first = await openIndexedDbStore({ name });
     const ann: RecordDraft<'player'> = {
       id: '00000000-0001-7000-8000-000000000000' as RecordDraft<'player'>['id'],
@@ -143,7 +147,7 @@ describe('opening the store', () => {
   });
 
   it('opens through the factory it is given', async () => {
-    const name = crypto.randomUUID();
+    const name = nextName();
     const open = vi.spyOn(indexedDB, 'open');
     const store = await openIndexedDbStore({ name, factory: indexedDB });
     expect(open).toHaveBeenCalledWith(name, DB_VERSION);
@@ -167,7 +171,7 @@ describe('opening the store', () => {
   });
 
   it('refuses a database newer than the code', async () => {
-    const name = crypto.randomUUID();
+    const name = nextName();
     (await rawOpen(name, DB_VERSION + 1)).close();
     const failure = await failureOf(openIndexedDbStore({ name }));
     expect(failure).toBeInstanceOf(StorageError);
@@ -179,7 +183,7 @@ describe('opening the store', () => {
   });
 
   it('reports an upgrade blocked by another connection, and closes the late connection', async () => {
-    const name = crypto.randomUUID();
+    const name = nextName();
     const holder = await rawOpen(name, 1); // another tab: no versionchange handler
     const upgrade = [...MIGRATIONS, () => undefined];
     const failure = await failureOf(openDatabase(indexedDB, name, upgrade));
@@ -198,7 +202,7 @@ describe('opening the store', () => {
   });
 
   it('closes its connection when another one upgrades the database', async () => {
-    const name = crypto.randomUUID();
+    const name = nextName();
     const store = await openIndexedDbStore({ name });
     const newer = await rawOpen(name, DB_VERSION + 1);
     expect(newer.version).toBe(DB_VERSION + 1);
