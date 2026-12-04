@@ -1,12 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { ok } from '@edgepong/domain';
-import { appError } from './app-core-error.js';
+import type { CoreDeps } from './deps.js';
+import { appError, type AppCoreError } from './app-core-error.js';
 import { StorageError } from './storage-error.js';
 import { dispatch, logFieldsOf } from './dispatch.js';
 import { FakeClock } from '../testing/fake-clock.js';
 import { RecordingLogger } from '../testing/recording-logger.js';
 import { SequentialIds } from '../testing/sequential-ids.js';
 import { createInMemoryStore } from '../testing/in-memory-store.js';
+
+const throwingDeps = (deps: CoreDeps): CoreDeps => {
+  const boom = (): never => {
+    throw new Error('logger down');
+  };
+  return { ...deps, logger: { debug: boom, info: boom, warn: boom, error: boom } };
+};
 
 const setup = () => {
   const logger = new RecordingLogger();
@@ -19,7 +27,7 @@ const setup = () => {
 };
 
 describe('logFieldsOf', () => {
-  it('flattens scalar details and drops nothing', () => {
+  it('maps scalar details to fields next to the code', () => {
     expect(logFieldsOf(appError('NOT_A_MEMBER', { leagueId: 'l', playerId: 'p' }))).toEqual({
       errorCode: 'NOT_A_MEMBER',
       leagueId: 'l',
@@ -61,6 +69,47 @@ describe('logFieldsOf', () => {
 });
 
 describe('dispatch', () => {
+  it('lets no details key overwrite the base fields', async () => {
+    const { deps, clock, logger } = setup();
+    const hostile = {
+      code: 'SAME_PLAYER',
+      details: { playerId: 'p', useCase: 'evil', durationMs: 99, errorCode: 'X' },
+    } as unknown as AppCoreError;
+    await dispatch(deps, 'x.y', () => {
+      clock.advance(4);
+      return Promise.resolve({ ok: false as const, error: hostile });
+    });
+    expect(logger.lines[0]?.fields).toEqual({
+      useCase: 'x.y',
+      durationMs: 4,
+      errorCode: 'SAME_PLAYER',
+      playerId: 'p',
+    });
+  });
+
+  it('keeps the result when the logger throws on the ok path', async () => {
+    const { deps } = setup();
+    const result = await dispatch(throwingDeps(deps), 'x.y', () => Promise.resolve(ok(1)));
+    expect(result).toEqual(ok(1));
+  });
+
+  it('keeps the error value when the logger throws on the rejected path', async () => {
+    const { deps } = setup();
+    const error = appError('SAME_PLAYER', { playerId: 'p' });
+    const result = await dispatch(throwingDeps(deps), 'x.y', () =>
+      Promise.resolve({ ok: false as const, error }),
+    );
+    expect(result).toEqual({ ok: false, error });
+  });
+
+  it('rethrows the original error when the logger throws on the failed path', async () => {
+    const { deps } = setup();
+    const thrown = new StorageError('STORAGE_UNAVAILABLE', {});
+    await expect(dispatch(throwingDeps(deps), 'x.y', () => Promise.reject(thrown))).rejects.toBe(
+      thrown,
+    );
+  });
+
   it('logs usecase.completed at debug with the duration and returns the result', async () => {
     const { deps, clock, logger } = setup();
     const result = await dispatch(deps, 'x.y', () => {

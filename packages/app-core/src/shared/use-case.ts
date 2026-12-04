@@ -5,19 +5,26 @@ import type { ChangeSet } from './change-set.js';
 import type { CoreEvent } from './core-event.js';
 import type { Ctx } from './ctx.js';
 import type { CoreDeps } from './deps.js';
-import { dispatch } from './dispatch.js';
+import { dispatch, logSafely } from './dispatch.js';
+import type { BusinessLog } from './logger.js';
+import type { Store } from './store.js';
 
 /** What a command decides: the records to write, its value and the events to report once they are written. */
 export interface Decision<O> {
   readonly changes: ChangeSet;
   readonly value: O;
   readonly events: readonly CoreEvent[];
+  /** Business log lines (`info`), written only after the change set is committed. */
+  readonly log?: readonly BusinessLog[];
 }
 
 export type CommandResult<O> = Result<
   { readonly value: O; readonly events: readonly CoreEvent[] },
   AppCoreError
 >;
+
+/** What a query sees: the store can be read, never committed to. */
+export type QueryDeps = Omit<CoreDeps, 'store'> & { readonly store: Pick<Store, 'read'> };
 
 export type Command<O> = (
   deps: CoreDeps,
@@ -44,6 +51,9 @@ export function defineCommand<I, O>(
       if (!decision.ok) return decision;
       const committed = await deps.store.commit(decision.value.changes);
       if (!committed.ok) return committed;
+      for (const line of decision.value.log ?? []) {
+        logSafely((l) => l.info(line.event, line.fields), deps);
+      }
       return ok({ value: decision.value.value, events: decision.value.events });
     });
 }
@@ -52,7 +62,7 @@ export function defineCommand<I, O>(
 export function defineQuery<I, O>(
   name: string,
   schema: ZodType<I>,
-  run: (deps: CoreDeps, ctx: Ctx, input: I) => Promise<Result<O, AppCoreError>>,
+  run: (deps: QueryDeps, ctx: Ctx, input: I) => Promise<Result<O, AppCoreError>>,
 ): Query<O> {
   return (deps) => (ctx, input) =>
     dispatch(deps, name, async () => {

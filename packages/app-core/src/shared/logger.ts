@@ -1,8 +1,8 @@
 /** Log event keys of the core (spec 4a §4.3); they follow the 07 §2 key shape `^[a-z]+(\.[a-z][a-z_]*)+$`. */
-export type LogEvent =
-  | 'usecase.completed'
-  | 'usecase.rejected'
-  | 'usecase.failed'
+export type UseCaseLogEvent = 'usecase.completed' | 'usecase.rejected' | 'usecase.failed';
+
+/** Business state changes a command reports in `Decision.log`; never a `usecase.*` key. */
+export type BusinessLogEvent =
   | 'match.started'
   | 'match.finished'
   | 'match.corrected'
@@ -11,10 +11,21 @@ export type LogEvent =
   | 'rating.refreshed'
   | 'rating.refresh.conflict';
 
+export type LogEvent = UseCaseLogEvent | BusinessLogEvent;
+
+/** One business log line a command asks the runner to write once its change set is committed. */
+export interface BusinessLog {
+  readonly event: BusinessLogEvent;
+  readonly fields: LogFields;
+}
+
 /** Flat ids, codes, counts and durations only: no display names, notes or other free text (07 §4). */
 export type LogFields = Readonly<Record<string, string | number | boolean | null>>;
 
-/** The logging port: the server binds it to pino (Phase 8), the client to its diagnostics (Phase 6). */
+/**
+ * The logging port: the server binds it to pino (Phase 8), the client to its diagnostics (Phase 6).
+ * Implementations must not throw; the runner still guards every call so a logger can never change a result.
+ */
 export interface CoreLogger {
   debug(event: LogEvent, fields: LogFields): void;
   info(event: LogEvent, fields: LogFields): void;

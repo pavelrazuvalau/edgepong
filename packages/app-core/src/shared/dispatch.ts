@@ -1,7 +1,7 @@
 import type { Result } from '@edgepong/domain';
 import type { AppCoreError } from './app-core-error.js';
 import type { CoreDeps } from './deps.js';
-import type { LogFields } from './logger.js';
+import type { CoreLogger, LogFields } from './logger.js';
 import { StorageError } from './storage-error.js';
 
 type Scalar = string | number | boolean | null;
@@ -20,14 +20,25 @@ const compact = (item: unknown): string =>
  * codes); a list becomes `a:b,a:b`. Details carry ids and codes only, never input values.
  */
 export function logFieldsOf(error: AppCoreError): LogFields {
-  const fields: Record<string, Scalar> = { errorCode: error.code };
+  const fields: Record<string, Scalar> = {};
   const details: unknown = 'details' in error ? error.details : undefined;
-  if (typeof details !== 'object' || details === null) return fields;
-  for (const [key, value] of Object.entries(details)) {
-    if (isScalar(value)) fields[key] = value;
-    else if (Array.isArray(value)) fields[key] = value.map(compact).join(',');
+  if (typeof details === 'object' && details !== null) {
+    for (const [key, value] of Object.entries(details)) {
+      if (isScalar(value)) fields[key] = value;
+      else if (Array.isArray(value)) fields[key] = value.map(compact).join(',');
+    }
   }
-  return fields;
+  // Last, so a details key can never overwrite it.
+  return { ...fields, errorCode: error.code };
+}
+
+/** Writes one log line; a failing logger never changes the outcome of the use case (it must not throw). */
+export function logSafely(write: (logger: CoreLogger) => void, deps: CoreDeps): void {
+  try {
+    write(deps.logger);
+  } catch {
+    // Logging is best effort: a committed write or the original error must reach the caller as is.
+  }
 }
 
 /**
@@ -46,10 +57,13 @@ export async function dispatch<O>(
     result = await work();
   } catch (thrown) {
     const errorCode = thrown instanceof StorageError ? thrown.code : 'INTERNAL_ERROR';
-    deps.logger.error('usecase.failed', { ...base(), errorCode });
+    logSafely((l) => l.error('usecase.failed', { ...base(), errorCode }), deps);
     throw thrown;
   }
-  if (result.ok) deps.logger.debug('usecase.completed', base());
-  else deps.logger.warn('usecase.rejected', { ...base(), ...logFieldsOf(result.error) });
+  if (result.ok) logSafely((l) => l.debug('usecase.completed', base()), deps);
+  else {
+    const fields = { ...logFieldsOf(result.error), ...base() };
+    logSafely((l) => l.warn('usecase.rejected', fields), deps);
+  }
   return result;
 }

@@ -151,6 +151,55 @@ describe('defineCommand', () => {
   });
 });
 
+describe('Decision.log', () => {
+  const line = { event: 'match.finished', fields: { matchId: 'm' } } as const;
+  const logged = (logger: RecordingLogger) => logger.lines.filter((l) => l.level === 'info');
+
+  it('writes the business lines at info after a successful commit, before the use-case line', async () => {
+    const { deps, logger } = setup();
+    const run = defineCommand('players.create', schema, () =>
+      Promise.resolve(ok({ changes: addPlayer, value: 1, events: [], log: [line] })),
+    )(deps);
+    await run(ctx, { displayName: 'Annabelle' });
+    expect(logger.lines.map((l) => [l.level, l.event])).toEqual([
+      ['info', 'match.finished'],
+      ['debug', 'usecase.completed'],
+    ]);
+    expect(logger.lines[0]?.fields).toEqual({ matchId: 'm' });
+  });
+
+  it('writes none on a validation failure, a decide error, a conflict or a throw', async () => {
+    const { deps, store, logger } = setup();
+    const withLog = { changes: addPlayer, value: 1, events: [], log: [line] };
+    await defineCommand('a.b', schema, () => Promise.resolve(ok(withLog)))(deps)(ctx, {});
+    await defineCommand('a.b', schema, () =>
+      Promise.resolve(err(appError('SAME_PLAYER', { playerId: 'p' }))),
+    )(deps)(ctx, { displayName: 'Annabelle' });
+    await store.commit(addPlayer);
+    await defineCommand('a.b', schema, () => Promise.resolve(ok(withLog)))(deps)(ctx, {
+      displayName: 'Annabelle',
+    });
+    await expect(
+      defineCommand('a.b', schema, () => Promise.reject(new Error('x')))(deps)(ctx, {
+        displayName: 'Annabelle',
+      }),
+    ).rejects.toThrow();
+    expect(logged(logger)).toEqual([]);
+  });
+
+  it('does not change the result when the logger throws', async () => {
+    const { deps, store } = setup();
+    const boom = (): never => {
+      throw new Error('logger down');
+    };
+    const run = defineCommand('a.b', schema, () =>
+      Promise.resolve(ok({ changes: addPlayer, value: 1, events: [event], log: [line] })),
+    )({ ...deps, logger: { debug: boom, info: boom, warn: boom, error: boom } });
+    expect(await run(ctx, { displayName: 'Annabelle' })).toEqual(ok({ value: 1, events: [event] }));
+    expect(await store.read((tx) => tx.get('player', player.id))).toBeDefined();
+  });
+});
+
 describe('defineQuery', () => {
   it('parses, runs, never commits and logs one completed line', async () => {
     const { deps, store, logger, clock } = setup();
