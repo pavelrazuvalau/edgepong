@@ -1,3 +1,5 @@
+/** Re-exported for stores that must tell a well-formed id from corrupt text (they import only the core). */
+export { isUuidV7 } from '@edgepong/domain';
 export {
   parseEventId,
   parseLeagueId,

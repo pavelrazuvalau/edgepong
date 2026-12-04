@@ -3,6 +3,7 @@ import { commit } from './commit.js';
 import { MIGRATIONS } from './migrations.js';
 import { openDatabase } from './open-database.js';
 import { read } from './read-tx.js';
+import type { ClosedReason } from './request.js';
 
 export { DB_VERSION, MIGRATIONS, type Migration } from './migrations.js';
 
@@ -25,8 +26,9 @@ export interface IndexedDbStore extends Store {
 /**
  * Opens the local-mode store (spec 4a §5.5, LM-1, LM-3): database `name`, migrated to `DB_VERSION`. Fails with
  * `StorageError` (see `openDatabase`); a host without IndexedDB is `STORAGE_UNAVAILABLE`,
- * `reason: 'no-indexeddb'`. After `close()`, or once another connection upgrades the database, every call
- * throws `STORAGE_UNAVAILABLE`, `reason: 'closed'`.
+ * `reason: 'no-indexeddb'`. Once the connection is closed every call throws `STORAGE_UNAVAILABLE` with the
+ * reason it closed: `closed` after `close()`, `version-change` once another connection upgrades the database,
+ * `closed-by-browser` when the browser closed it (e.g. the database was deleted or the disk failed).
  */
 export async function openIndexedDbStore(
   opts: OpenIndexedDbStoreOptions = {},
@@ -36,9 +38,22 @@ export async function openIndexedDbStore(
     throw new StorageError('STORAGE_UNAVAILABLE', { reason: 'no-indexeddb' });
   }
   const db = await openDatabase(factory, opts.name ?? 'edgepong', MIGRATIONS);
+  // The first reason wins: `close()` from `onversionchange` must not report itself as an app close.
+  let closedBy: ClosedReason | undefined;
+  const closedReason = () => closedBy;
+  db.onversionchange = () => {
+    closedBy ??= 'version-change';
+    db.close();
+  };
+  db.onclose = () => {
+    closedBy ??= 'closed-by-browser';
+  };
   return {
-    read: (fn) => read(db, fn),
-    commit: (changes) => commit(db, changes),
-    close: () => db.close(),
+    read: (fn) => read(db, fn, closedReason),
+    commit: (changes) => commit(db, changes, closedReason),
+    close: () => {
+      closedBy ??= 'closed';
+      db.close();
+    },
   };
 }

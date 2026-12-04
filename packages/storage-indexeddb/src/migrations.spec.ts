@@ -209,6 +209,9 @@ describe('opening the store', () => {
     newer.close();
     const failure = await failureOf(store.read((tx) => tx.all('player')));
     expect(failure).toBeInstanceOf(StorageError);
-    expect(failure).toMatchObject({ code: 'STORAGE_UNAVAILABLE', details: { reason: 'closed' } });
+    expect(failure).toMatchObject({
+      code: 'STORAGE_UNAVAILABLE',
+      details: { reason: 'version-change' },
+    });
   });
 });

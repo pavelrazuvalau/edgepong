@@ -139,14 +139,22 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   call one request; a reader that awaits anything else finds the transaction ended:
   `STORAGE_UNAVAILABLE { reason: 'transaction-inactive' }`. `commit` runs one `readwrite` transaction over the
   touched stores; the first version mismatch (of a write or a read check), append-only violation or `ConstraintError` (taken id or unique key)
-  aborts it and returns `CONCURRENT_MODIFICATION`; any other request failure or a foreign abort throws
-  `STORAGE_UNAVAILABLE` with the cause. A transaction that already finished cannot be aborted: its
-  `InvalidStateError` never replaces the error reported, and a conflict found after it committed by itself throws
-  `STORAGE_UNAVAILABLE { reason: 'transaction-finished' }`. Every record is parsed with `RECORD_SCHEMAS` when read and when written
-  (`STORAGE_CORRUPTED { kind, id }`, never skipped). Versioned migrations (`MIGRATIONS`, `DB_VERSION` = their count,
+  aborts it and returns `CONCURRENT_MODIFICATION`. Failures are mapped by kind: an infrastructure `DOMException`
+  (`UnknownError`, `QuotaExceededError`, `AbortError`, `InvalidStateError`, `TransactionInactiveError`,
+  `ReadOnlyError`, `VersionError`) is `STORAGE_UNAVAILABLE` with the cause (`request-failed`, a foreign abort
+  `transaction-aborted` with the transaction's own error); a `NotFoundError` (a store or index the code expects is
+  missing) is `STORAGE_CORRUPTED { reason: 'schema-mismatch' }`; anything else (`DataError`, `TypeError`, …) is a
+  bug and is thrown unchanged (`INTERNAL_ERROR` in the logs). A transaction that already finished cannot be
+  aborted: its `InvalidStateError` never replaces the error reported, and a conflict or failure found after it
+  committed by itself throws `STORAGE_UNAVAILABLE { reason: 'transaction-finished' }`; any other abort failure is
+  `abort-failed`. Every record is parsed with `RECORD_SCHEMAS` when read, when written and before its stored
+  version is compared (`STORAGE_CORRUPTED { kind, id }`, never skipped or taken for a conflict; a malformed id is
+  reported as `'<invalid>'`). Versioned migrations (`MIGRATIONS`, `DB_VERSION` = their count,
   LM-3) run in `onupgradeneeded` from the stored version; a shipped migration is written out, never derived from
   `INDEXES`. A newer database is `STORAGE_VERSION_UNSUPPORTED`; an upgrade blocked by another tab is
-  `STORAGE_UNAVAILABLE { reason: 'blocked' }`; a connection closes itself on `versionchange`.
+  `STORAGE_UNAVAILABLE { reason: 'blocked' }` (a migration that fails after that surfaces on the next open). A
+  connection closes itself on `versionchange`; a call on a closed connection is `STORAGE_UNAVAILABLE` with the
+  reason it closed: `closed` (`close()`), `version-change` (another connection upgraded) or `closed-by-browser`.
 
 ## 3. Server (`apps/server`)
 

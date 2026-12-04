@@ -12,8 +12,12 @@ interface FailedMigration {
  * stored version, in order (spec 4a §5.5, LM-3). The connection closes itself on `versionchange`, so another
  * tab can upgrade. Fails with `StorageError`: a newer stored version → `STORAGE_VERSION_UNSUPPORTED`;
  * `blocked` (another connection holds an older version) → `STORAGE_UNAVAILABLE` `reason: 'blocked'`; a
- * throwing migration → `reason: 'migration-failed'` (the upgrade is rolled back); anything else →
- * `reason: 'open-failed'`.
+ * throwing migration → `reason: 'migration-failed'` with the `version` it was upgrading to (the upgrade is
+ * rolled back); anything else → `reason: 'open-failed'`.
+ *
+ * Once `blocked` has been reported the open stays pending in the browser: if the other connection closes later,
+ * the upgrade runs then. A migration that fails at that point has no caller left to tell (the promise has
+ * already rejected) and is rolled back; it surfaces on the next open, which runs the same migration again.
  */
 export function openDatabase(
   factory: IDBFactory,

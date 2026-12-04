@@ -141,24 +141,52 @@ describe('reading stored records', () => {
     },
   );
 
-  it('passes any other refused request on unchanged', async () => {
-    const refused = new DOMException('bad key', 'DataError');
+  it.each([
+    ['DataError', new DOMException('bad key', 'DataError')],
+    ['a TypeError', new TypeError('bad argument')],
+    ['a non-error', 'not an error'],
+  ])(
+    'passes a request refused with %s (a bug, not the backend) on unchanged',
+    async (_n, refused) => {
+      const failure = await failureOf(
+        request(() => {
+          throw refused; // eslint-disable-line @typescript-eslint/only-throw-error -- a non-Error is a case under test
+        }),
+      );
+      expect(failure).toBe(refused);
+    },
+  );
+
+  it('maps a request refused for a missing store or index to STORAGE_CORRUPTED schema-mismatch', async () => {
+    const missing = new DOMException('no such store', 'NotFoundError');
     const failure = await failureOf(
       request(() => {
-        throw refused;
+        throw missing;
       }),
     );
-    expect(failure).toBe(refused);
-    const odd = await failureOf(
-      request(() => {
-        throw 'not an error'; // eslint-disable-line @typescript-eslint/only-throw-error -- the case under test
-      }),
-    );
-    expect(odd).toEqual(new Error('The request could not start'));
-    expect((odd as Error).cause).toBe('not an error');
+    expect(failure).toBeInstanceOf(StorageError);
+    expect(failure).toMatchObject({
+      code: 'STORAGE_CORRUPTED',
+      details: { reason: 'schema-mismatch' },
+      cause: missing,
+    });
   });
 
-  it('reports a transaction that cannot start, with the cause', async () => {
+  it('maps a request refused by the backend (QuotaExceededError) to request-failed', async () => {
+    const full = new DOMException('full', 'QuotaExceededError');
+    const failure = await failureOf(
+      request(() => {
+        throw full;
+      }),
+    );
+    expect(failure).toMatchObject({
+      code: 'STORAGE_UNAVAILABLE',
+      details: { reason: 'request-failed' },
+      cause: full,
+    });
+  });
+
+  it('reports a transaction over a store the database lacks as STORAGE_CORRUPTED schema-mismatch', async () => {
     const db = await new Promise<IDBDatabase>((resolve) => {
       const open = indexedDB.open(nextName(), 1);
       open.onsuccess = () => resolve(open.result);
@@ -173,26 +201,73 @@ describe('reading stored records', () => {
     db.close();
     expect(failure).toBeInstanceOf(StorageError);
     expect(failure).toMatchObject({
-      code: 'STORAGE_UNAVAILABLE',
-      details: { reason: 'transaction-failed' },
+      code: 'STORAGE_CORRUPTED',
+      details: { reason: 'schema-mismatch' },
       cause: { name: 'NotFoundError' },
     });
   });
 
-  it('fails a read whose lookup key is refused, with the cause', async () => {
+  it('passes a transaction refused for a bad argument (a bug) on unchanged', async () => {
+    const db = await new Promise<IDBDatabase>((resolve) => {
+      const open = indexedDB.open(nextName(), 1);
+      open.onsuccess = () => resolve(open.result);
+    });
+    const failure = (() => {
+      try {
+        return transaction(db, [], 'readonly');
+      } catch (e) {
+        return e;
+      }
+    })();
+    db.close();
+    expect(failure).not.toBeInstanceOf(StorageError);
+    expect(failure).toMatchObject({ name: 'InvalidAccessError' });
+  });
+
+  it('passes a lookup key IndexedDB refuses (DataError: a bug in the caller) on unchanged', async () => {
     const { store } = await newStore();
     const failure = await failureOf(
       store.read((tx) => tx.byIndex('match', 'byLeague', Number.NaN)),
     );
-    expect(failure).toBeInstanceOf(StorageError);
-    expect(failure).toMatchObject({
-      code: 'STORAGE_UNAVAILABLE',
-      details: { reason: 'request-failed' },
-    });
-    expect((failure as StorageError).cause).toMatchObject({ name: 'DataError' });
+    expect(failure).not.toBeInstanceOf(StorageError);
+    expect(failure).toMatchObject({ name: 'DataError' });
   });
 
-  it('fails every call after close', async () => {
+  it('reports a read of a store the database lacks as STORAGE_CORRUPTED schema-mismatch', async () => {
+    const { store } = await newStore();
+    const failure = await failureOf(store.read((tx) => tx.get('noSuchKind' as 'player', id(1))));
+    expect(failure).toBeInstanceOf(StorageError);
+    expect(failure).toMatchObject({
+      code: 'STORAGE_CORRUPTED',
+      details: { reason: 'schema-mismatch' },
+      cause: { name: 'NotFoundError' },
+    });
+  });
+
+  it('names a corrupt record by its id only when the id is well-formed', async () => {
+    const { name, store } = await newStore();
+    const typed = { ...player(1, 'Ann'), version: 1, id: 'Ann typed this' };
+    await rawPut(name, 'player', typed);
+    const failure = await failureOf(store.read((tx) => tx.all('player')));
+    expect(failure).toMatchObject({
+      code: 'STORAGE_CORRUPTED',
+      details: { kind: 'player', id: '<invalid>' },
+    });
+    const entry = { id: `${id(1)}:${id(2)}`, version: 1 };
+    await rawPut(name, 'ratingEntry', entry);
+    const profile = { id: 'local-profile', version: 0 };
+    await rawPut(name, 'localProfile', profile);
+    const failures = await Promise.all([
+      failureOf(store.read((tx) => tx.all('ratingEntry'))),
+      failureOf(store.read((tx) => tx.all('localProfile'))),
+    ]);
+    expect(failures).toMatchObject([
+      { code: 'STORAGE_CORRUPTED', details: { kind: 'ratingEntry', id: entry.id } },
+      { code: 'STORAGE_CORRUPTED', details: { kind: 'localProfile', id: 'local-profile' } },
+    ]);
+  });
+
+  it('fails every call after close with reason closed', async () => {
     const { store } = await newStore();
     store.close();
     const failures = await Promise.all([
@@ -241,7 +316,7 @@ describe('committing', () => {
     expect(failure).toBeInstanceOf(StorageError);
     expect(failure).toMatchObject({
       code: 'STORAGE_UNAVAILABLE',
-      details: { reason: 'request-failed' },
+      details: { reason: 'transaction-aborted' },
     });
     expect((failure as StorageError).cause).toMatchObject({ name: 'AbortError' });
     vi.restoreAllMocks();
@@ -266,7 +341,7 @@ describe('committing', () => {
     expect(await store.read((tx) => tx.all('player'))).toEqual([]);
   });
 
-  it('keeps the StorageError when the transaction has already finished and cannot be aborted', async () => {
+  it('reports transaction-finished when a request fails after the transaction committed by itself', async () => {
     const { store } = await newStore();
     // eslint-disable-next-line @typescript-eslint/unbound-method -- re-applied below with the store as `this`
     const add = IDBObjectStore.prototype.add;
@@ -283,7 +358,8 @@ describe('committing', () => {
     expect(failure).toBeInstanceOf(StorageError);
     expect(failure).toMatchObject({
       code: 'STORAGE_UNAVAILABLE',
-      details: { reason: 'transaction-inactive' },
+      details: { reason: 'transaction-finished' },
+      cause: { code: 'STORAGE_UNAVAILABLE', details: { reason: 'transaction-inactive' } },
     });
     vi.restoreAllMocks();
     expect(await store.read((tx) => tx.all('player'))).toEqual([]);
@@ -327,14 +403,154 @@ describe('safeAbort', () => {
     expect(safeAbort({ abort: () => undefined })).toBeNull();
   });
 
-  it('lets any other error through', () => {
+  it('reports any other abort failure as STORAGE_UNAVAILABLE abort-failed with the abort error', () => {
     const other = new TypeError('boom');
-    expect(() =>
-      safeAbort({
-        abort: () => {
-          throw other;
-        },
-      }),
-    ).toThrow(other);
+    const failure = (() => {
+      try {
+        return safeAbort({
+          abort: () => {
+            throw other;
+          },
+        });
+      } catch (e) {
+        return e;
+      }
+    })();
+    expect(failure).toBeInstanceOf(StorageError);
+    expect(failure).toMatchObject({
+      code: 'STORAGE_UNAVAILABLE',
+      details: { reason: 'abort-failed' },
+      cause: other,
+    });
+  });
+
+  it('keeps the failure that led to the abort next to the abort error', () => {
+    const [original, other] = [
+      new DOMException('full', 'QuotaExceededError'),
+      new TypeError('boom'),
+    ];
+    const failure = (() => {
+      try {
+        return safeAbort(
+          {
+            abort: () => {
+              throw other;
+            },
+          },
+          original,
+        );
+      } catch (e) {
+        return e;
+      }
+    })();
+    expect(failure).toMatchObject({ details: { reason: 'abort-failed' } });
+    const { cause } = failure as StorageError;
+    expect(cause).toBeInstanceOf(AggregateError);
+    expect((cause as AggregateError).errors).toEqual([original, other]);
+  });
+});
+
+/** Makes the `n`-th `IDBObjectStore.add` (1-based) of the test throw `failure` instead of placing its request. */
+function failNthAdd(n: number, failure: unknown): void {
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- re-applied below with the store as `this`
+  const add = IDBObjectStore.prototype.add;
+  let calls = 0;
+  vi.spyOn(IDBObjectStore.prototype, 'add').mockImplementation(function (
+    this: IDBObjectStore,
+    ...args: Parameters<IDBObjectStore['add']>
+  ) {
+    calls += 1;
+    if (calls === n) throw failure;
+    return add.apply(this, args);
+  });
+}
+
+describe('committing: request failures mid-commit', () => {
+  it('rolls back the first change when the second write fails on the backend (QuotaExceededError)', async () => {
+    const { store } = await newStore();
+    const full = new DOMException('full', 'QuotaExceededError');
+    failNthAdd(2, full);
+    const set = ChangeSet.empty
+      .put('player', player(1, 'Ann'), null)
+      .put('player', player(2, 'Bob'), null);
+    const failure = await failureOf(store.commit(set));
+    vi.restoreAllMocks();
+    expect(failure).toBeInstanceOf(StorageError);
+    expect(failure).toMatchObject({
+      code: 'STORAGE_UNAVAILABLE',
+      details: { reason: 'request-failed' },
+      cause: full,
+    });
+    expect(await store.read((tx) => tx.all('player'))).toEqual([]);
+  });
+
+  it('rolls back the first change and passes a DataError (a bug) on unchanged', async () => {
+    const { store } = await newStore();
+    const bad = new DOMException('bad key', 'DataError');
+    failNthAdd(2, bad);
+    const set = ChangeSet.empty
+      .put('player', player(1, 'Ann'), null)
+      .put('player', player(2, 'Bob'), null);
+    const failure = await failureOf(store.commit(set));
+    vi.restoreAllMocks();
+    expect(failure).toBe(bad);
+    expect(await store.read((tx) => tx.all('player'))).toEqual([]);
+  });
+
+  it('reports the transaction error (not AbortError) of a transaction the backend aborted', async () => {
+    const { store } = await newStore();
+    const full = new DOMException('full', 'QuotaExceededError');
+    afterAdd((_, objectStore) => {
+      const tx = objectStore.transaction;
+      Object.defineProperty(tx, 'error', { value: full });
+      tx.abort();
+    });
+    const failure = await failureOf(
+      store.commit(ChangeSet.empty.put('player', player(1, 'A'), null)),
+    );
+    vi.restoreAllMocks();
+    expect(failure).toMatchObject({
+      code: 'STORAGE_UNAVAILABLE',
+      details: { reason: 'transaction-aborted' },
+      cause: full,
+    });
+  });
+
+  it('reports a stored record that fails its schema as STORAGE_CORRUPTED, not as a conflict', async () => {
+    const { name, store } = await newStore();
+    const ann = player(1, 'Ann');
+    await rawPut(name, 'player', { ...ann, version: 1, displayName: ' padded ' });
+    const failure = await failureOf(store.commit(ChangeSet.empty.put('player', ann, 1)));
+    expect(failure).toBeInstanceOf(StorageError);
+    expect(failure).toMatchObject({
+      code: 'STORAGE_CORRUPTED',
+      details: { kind: 'player', id: ann.id },
+    });
+  });
+});
+
+// A close by another connection's upgrade (`version-change`) is covered in migrations.spec.ts.
+describe('closed connections', () => {
+  it('fails every call with closed-by-browser once the browser closed the connection', async () => {
+    let db: IDBDatabase | undefined;
+    const factory = {
+      open: (name: string, version?: number) => {
+        const req = indexedDB.open(name, version);
+        req.addEventListener('success', () => {
+          db = req.result;
+        });
+        return req;
+      },
+    } as IDBFactory;
+    const store = await openIndexedDbStore({ name: nextName(), factory });
+    opened.push(store);
+    if (db === undefined) throw new Error('no connection captured');
+    db.close();
+    db.onclose?.call(db, new Event('close'));
+    const failure = await failureOf(store.read((tx) => tx.all('player')));
+    expect(failure).toMatchObject({
+      code: 'STORAGE_UNAVAILABLE',
+      details: { reason: 'closed-by-browser' },
+    });
   });
 });

@@ -1,5 +1,7 @@
 import {
   indexesOf,
+  isUuidV7,
+  LOCAL_PROFILE_ID,
   RECORD_KINDS,
   RECORD_SCHEMAS,
   StorageError,
@@ -11,15 +13,26 @@ import {
   type RecordMap,
   type StorageErrorDetails,
 } from '@edgepong/app-core';
-import { request, toStorageError, transaction } from './request.js';
+import { request, toStorageError, transaction, type ClosedReason } from './request.js';
 
 /** The part of a Zod schema used here (the package parses with app-core's schemas, never builds one). */
 interface Schema<T> {
   safeParse(value: unknown): { success: true; data: T } | { success: false; error: unknown };
 }
 
-const idOf = (raw: unknown): string =>
-  typeof raw === 'object' && raw !== null ? String((raw as { readonly id?: unknown }).id) : '';
+/** A well-formed record id: a UUID v7, UUID v7s joined by `:` (rating rows), or the local profile's id. */
+const isRecordId = (id: unknown): id is string =>
+  typeof id === 'string' && (id === LOCAL_PROFILE_ID || id.split(':').every(isUuidV7));
+
+/**
+ * The id of a raw stored value for the error details, or `'<invalid>'`: a corrupt id may be any text, and error
+ * details reach the logs, which carry ids only (07 §4).
+ */
+const idOf = (raw: unknown): string => {
+  const id: unknown =
+    typeof raw === 'object' && raw !== null ? (raw as { readonly id?: unknown }).id : undefined;
+  return isRecordId(id) ? id : '<invalid>';
+};
 
 /**
  * `raw` parsed with the schema of `kind`. A record that fails it is never skipped: `STORAGE_CORRUPTED` with
@@ -38,7 +51,7 @@ export function parseRecord<K extends RecordKind>(
   throw new StorageError('STORAGE_CORRUPTED', at, { cause: parsed.error });
 }
 
-/** A request of a read; any failure is a `StorageError`. */
+/** A request of a read; a failure is mapped by `toStorageError` (a bug's own error passes unchanged). */
 const lookup = <T>(start: () => IDBRequest<T>): Promise<T> =>
   request(start).catch((cause: unknown) => {
     throw toStorageError(cause, 'request-failed');
@@ -87,6 +100,10 @@ export function readTx(tx: IDBTransaction): ReadTx {
  * `Store.read`: `fn` runs over one `readonly` transaction on every store, a consistent snapshot. It may await
  * only `ReadTx` calls: IndexedDB commits the transaction at any other await.
  */
-export async function read<T>(db: IDBDatabase, fn: (tx: ReadTx) => Promise<T>): Promise<T> {
-  return fn(readTx(transaction(db, RECORD_KINDS, 'readonly')));
+export async function read<T>(
+  db: IDBDatabase,
+  fn: (tx: ReadTx) => Promise<T>,
+  closedBy?: () => ClosedReason | undefined,
+): Promise<T> {
+  return fn(readTx(transaction(db, RECORD_KINDS, 'readonly', closedBy)));
 }
