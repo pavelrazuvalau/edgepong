@@ -9,12 +9,16 @@ export const GameScore = z
 export type GameScore = z.infer<typeof GameScore>;
 
 export const MatchOutcome = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('played'), winner: Side, games: z.array(GameScore).readonly() }),
-  z.strictObject({
-    kind: z.enum(['retired', 'disqualified']),
-    winner: Side,
-    games: z.array(GameScore).readonly(),
-  }),
-  z.strictObject({ kind: z.literal('walkover'), winner: Side }),
+  z
+    .strictObject({ kind: z.literal('played'), winner: Side, games: z.array(GameScore).readonly() })
+    .readonly(),
+  z
+    .strictObject({
+      kind: z.enum(['retired', 'disqualified']),
+      winner: Side,
+      games: z.array(GameScore).readonly(),
+    })
+    .readonly(),
+  z.strictObject({ kind: z.literal('walkover'), winner: Side }).readonly(),
 ]);
 export type MatchOutcome = z.infer<typeof MatchOutcome>;
