@@ -10,7 +10,7 @@ export interface Confirmation {
 
 /**
  * The confirmation to store with a result (spec 4a §7, MT-7). Required when either player has no account
- * (in 4a every player), so the server reuses the rule unchanged. A match without an outcome (abandoned with
+ * (in 4a every player, since `PlayerRecord.accountId` is always null), so the server reuses the rule unchanged. A match without an outcome (abandoned with
  * reason `other`) has no result to confirm: `null`. `stamp` is the acting player and the current time.
  */
 export function requireConfirmation(

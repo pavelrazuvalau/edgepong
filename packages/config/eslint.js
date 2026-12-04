@@ -20,8 +20,9 @@ const sizeRules = {
 };
 
 /**
- * The app core runs in the browser, on Android and in Node: no host globals, no own clock, timers or randomness
- * (time and ids come through the Clock / IdGenerator ports). Spec files may use them.
+ * The app core runs in the browser, on Android and in Node: no own clock, timers or randomness (time and ids come
+ * through the Clock / IdGenerator ports). This is a fixed list of the host globals most likely to slip in, not
+ * every host global (`fetch`, `location`, `console` are not on it); spec and bench files are exempt.
  */
 const APP_CORE_HOST_GLOBALS = [
   'window',
@@ -44,18 +45,25 @@ const appCoreRules = {
     'error',
     ...APP_CORE_HOST_GLOBALS.map((name) => ({
       name,
-      message: 'The app core uses no host globals: inject a port (Clock, IdGenerator, Store).',
+      message:
+        'The app core uses no host globals: inject a port (Clock, IdGenerator, Store, CoreLogger).',
     })),
   ],
   'no-restricted-properties': [
     'error',
-    { object: 'Math', property: 'random', message: 'Use a RandomSource port or a seeded random.' },
+    {
+      object: 'Math',
+      property: 'random',
+      message:
+        'No unseeded randomness: ids come from the IdGenerator port, draws from a domain RandomSource (seededRandom in tests).',
+    },
   ],
 };
 
 /**
  * The IndexedDB store runs where the app core does and keeps its determinism: no clock, randomness or
- * timers (an await on a timer would also end an IndexedDB transaction). `indexedDB` itself is its default.
+ * timers (an await on a timer would also end an IndexedDB transaction). The app core's list minus `indexedDB` (its
+ * default backend) plus `setImmediate`; the IndexedDB API types it uses (`IDBKeyRange`, `DOMException`) are allowed.
  */
 const STORAGE_IDB_HOST_GLOBALS = [
   ...APP_CORE_HOST_GLOBALS.filter((name) => name !== 'indexedDB'),
@@ -66,7 +74,7 @@ const storageIndexedDbRules = {
     'error',
     ...STORAGE_IDB_HOST_GLOBALS.map((name) => ({
       name,
-      message: 'The IndexedDB store uses no host globals besides indexedDB (spec 4a §3).',
+      message: 'The IndexedDB store uses no clock, timers or randomness of the host (spec 4a §3).',
     })),
   ],
   'no-restricted-properties': appCoreRules['no-restricted-properties'],

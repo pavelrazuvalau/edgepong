@@ -10,8 +10,8 @@ import { newMembershipId } from '../new-ids.js';
 
 /**
  * `leagues.addMember` (LG-4): adds a player with role `player`; a removed member is reactivated (same
- * membership, so history and rating continue) and keeps the role they had before removal. Spec 4a §7 states no
- * permission rule, so any actor may add.
+ * membership, so history and rating continue) and keeps the role they had before removal. Any actor may add:
+ * league roles (LG-3, ADR-0009) are enforced from Phase 8, when policies arrive.
  */
 export const addMember = defineCommand<MemberInput, MemberView>(
   'leagues.addMember',

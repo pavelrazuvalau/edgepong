@@ -10,8 +10,8 @@ import { membershipReader } from '../membership-reader.js';
 import { checkEloParams, checkRules } from '../validate-settings.js';
 
 /**
- * `leagues.updateSettings` (LG-1, RT-1): name, default rules, Elo params. Spec 4a §7 states no permission
- * rule for it, so any actor may change them. A params change emits `LeagueRatingParamsChanged`.
+ * `leagues.updateSettings` (LG-1, RT-1): name, default rules, Elo params. Any actor may change them:
+ * league roles (LG-3, ADR-0009) are enforced from Phase 8, when policies arrive. A params change emits `LeagueRatingParamsChanged`.
  */
 export const updateLeagueSettings = defineCommand<UpdateLeagueSettingsInput, LeagueView>(
   'leagues.updateSettings',

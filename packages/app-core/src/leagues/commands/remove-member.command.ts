@@ -7,8 +7,8 @@ import { defineCommand } from '../../shared/use-case.js';
 import { membershipReader, toMemberView } from '../membership-reader.js';
 
 /**
- * `leagues.removeMember` (LG-4): sets `removedAt`; the member's matches stay. Spec 4a §7 states no permission
- * rule, so any actor may remove. A membership whose player is missing is corrupt data: `STORAGE_CORRUPTED`.
+ * `leagues.removeMember` (LG-4): sets `removedAt`; the member's matches stay. Any actor may remove: league
+ * roles (LG-3, ADR-0009) are enforced from Phase 8, when policies arrive. A membership whose player is missing is corrupt data: `STORAGE_CORRUPTED`.
  */
 export const removeMember = defineCommand<MemberInput, MemberView>(
   'leagues.removeMember',

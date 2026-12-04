@@ -69,9 +69,9 @@ export function logSafely(write: (logger: CoreLogger) => void, deps: CoreDeps): 
 }
 
 /**
- * Runs `work` and writes the one log line of the use case (spec 4a §4.3): `usecase.completed`,
+ * Runs `work` and writes the outcome line of the use case (spec 4a §4.3): `usecase.completed`,
  * `usecase.rejected` for an error value, or `usecase.failed` for a throw (`failureFieldsOf`), which is then
- * rethrown unchanged.
+ * rethrown unchanged. Business lines (`match.finished`, …) are written by `defineCommand` after its commit.
  */
 export async function dispatch<O>(
   deps: CoreDeps,

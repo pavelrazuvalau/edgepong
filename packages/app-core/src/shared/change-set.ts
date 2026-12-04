@@ -113,7 +113,8 @@ export class ChangeSet {
   }
 
   // TypeScript-private, not `#append`: with an ES private method, tsc 6.0.3 compiles `empty` to `new _a(…)`
-  // before it assigns `_a = ChangeSet`, and the built package throws on load.
+  // before it assigns `_a = ChangeSet`, and the built package throws on load. The storage-indexeddb tests run
+  // against the built package (`dist/`), so they catch a regression; revisit on a TypeScript upgrade.
   private append(change: Change): ChangeSet {
     return new ChangeSet(Object.freeze([...this.changes, change]));
   }

@@ -51,8 +51,8 @@ async function decide(
   if (match.status === 'live') {
     return err(appError('MATCH_NOT_FINISHED', { matchId: match.id, status: match.status }));
   }
-  // The reason lives only in a live match's log (`result.corrected`); a match entered after the fact has no
-  // place to keep one (`null`), so the contract leaves it optional and it is required here.
+  // The reason is kept only in a live match's log (`result.corrected`), so it is required for a live match:
+  // the contract leaves it optional because a match entered after the fact has no place to keep it (`null`).
   const logReason = match.mode === 'live' ? input.reason : null;
   if (logReason === undefined) {
     return err(

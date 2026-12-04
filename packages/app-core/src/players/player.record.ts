@@ -12,7 +12,7 @@ export const PlayerRecord = z
       .refine((s) => s.trim() === s, 'must be trimmed'),
     color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
     initials: z.string().min(1).max(3),
-    /** The bound account (ADR-0012); always null in local mode. */
+    /** The bound account (ADR-0012). Always null in Phase 4a; widen when accounts bind (Phase 7/8). */
     accountId: z.null(),
   })
   .readonly();

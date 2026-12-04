@@ -83,7 +83,7 @@ Business lines are written after the commit, so a line never claims a change tha
 | `event` | Level | When |
 |---|---|---|
 | `usecase.completed` | `debug` | a command or query succeeded (`useCase`, `durationMs`) |
-| `usecase.rejected` | `warn` | an expected failure was returned (`errorCode`, the ids of the error details) |
+| `usecase.rejected` | `warn` | an expected failure was returned (`errorCode` plus the scalar fields of the error details: ids, codes, indexes; lists as `a:b,a:b`) |
 | `usecase.failed` | `error` | a throw: a `StorageError` with its `STORAGE_*` code plus its `kind`, `id`, `reason`, `version`, `supported` details; anything else `INTERNAL_ERROR` plus `errorName` (the error's `name`, never its message); either adds `causeName` (the `name` of an `Error` cause, never its message); the error is rethrown unchanged |
 | `match.started` / `match.finished` / `match.corrected` / `match.deleted` | `info` | the match changed state and the change committed |
 | `league.created` | `info` | a league was created |
@@ -98,6 +98,7 @@ infrastructure failures are thrown as `StorageError` with the original error as 
 
 | Code | When | Kind |
 |---|---|---|
+| `VALIDATION_FAILED` | the input fails its contracts schema (`issues`: path and Zod code, never the value), or a use case's own input check (e.g. `matches.appendEvents`: an `eventId` stored for another match, `duplicate`, or resent with another event, `conflicting-resend`) | returned |
 | `PLAYER_NOT_FOUND` | a referenced player does not exist | returned |
 | `LEAGUE_NOT_FOUND` | a referenced league does not exist | returned |
 | `MATCH_NOT_FOUND` | a referenced match does not exist | returned |

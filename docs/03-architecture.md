@@ -65,8 +65,8 @@ graph LR
   authp --> contracts
 ```
 
-`packages/domain` depends on nothing, not even `zod`. `packages/app-core` uses no browser, DOM or Node API and
-holds no clock or randomness of its own, so the same code runs on the APK, the local web server and (Phase 8) the
+`packages/domain` depends on nothing, not even `zod`. The production code of `packages/app-core` uses no browser,
+DOM or Node API and holds no clock or randomness of its own (its spec and bench files may), so the same code runs on the APK, the local web server and (Phase 8) the
 server; only its `src/testing/**` (the `@edgepong/app-core/testing` entry) imports `vitest`, an optional peer
 dependency.
 

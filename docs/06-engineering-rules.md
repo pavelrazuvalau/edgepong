@@ -56,13 +56,15 @@ Packages:
 - `packages/auth-protocol` → `contracts`; no Node- or DOM-specific APIs (encodings implemented by hand) (`pkg-auth-protocol-contracts-only`).
 - `packages/app-core` → `domain`, `contracts`, `zod` (`pkg-app-core-deps`); only `src/testing/**` may import `vitest`
   (`app-core-vitest-only-in-testing`), and production code never imports `src/testing/**` — test wiring lives
-  there and only test files use it (`app-core-testing-only-in-tests`). No Node built-ins; no browser/DOM
-  globals, `Date`, `performance`, timers (`setTimeout`, `setInterval`, their `clear*`, `queueMicrotask`),
-  `crypto` or `Math.random` outside spec files (ESLint `no-restricted-globals` / `no-restricted-properties`):
-  time, ids and storage come through ports.
+  there and only test files use it (`app-core-testing-only-in-tests`). No Node built-ins. Outside spec and bench
+  files (`*.spec.ts`, `*.bench.ts`) ESLint forbids a fixed list of host globals — `window`, `document`,
+  `indexedDB`, `navigator`, `localStorage`, `sessionStorage`, `crypto`, `Date`, `performance`, `setTimeout`,
+  `setInterval`, `clearTimeout`, `clearInterval`, `queueMicrotask` — and `Math.random` (`no-restricted-globals` /
+  `no-restricted-properties`); globals off that list (e.g. `fetch`, `location`, `console`) are not caught by the
+  rule but are just as off-limits: time, ids and storage come through ports.
 - `packages/storage-indexeddb` → `app-core`, `contracts`, `zod`; no Node built-ins (`pkg-storage-indexeddb-deps`).
-  Outside spec files no host globals but `indexedDB`: no `Date`, `performance`, `crypto`, `Math.random` or timers (ESLint
-  `no-restricted-globals` / `no-restricted-properties`).
+  Outside spec and bench files the same list applies minus `indexedDB` (its default backend) plus `setImmediate`;
+  the IndexedDB API types it works with (`IDBKeyRange`, `DOMException`, …) are allowed.
 - `pkg-no-node-builtins` covers `domain`, `contracts`, `auth-protocol`, `app-core`, `storage-indexeddb`. Package rules
   exempt test code (`*.spec.ts`, `*.bench.ts`).
 

@@ -15,8 +15,8 @@ import { expectedRows, ratingRows } from './rating-oracle.js';
 const STEPS = 200;
 
 /**
- * The time budget of one seed: about 0.5 s alone on the in-memory store and 2 s on fake-indexeddb, several
- * times that while every package's tests run at once (vitest's default of 5 s was exceeded there).
+ * The time budget of one seed. A seed runs well within vitest's default 5 s alone, but took longer than that
+ * while every package's tests ran at once; 60 s leaves room on a slow machine without hiding a hang.
  */
 const SEED_TIMEOUT_MS = 60_000;
 

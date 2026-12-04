@@ -10,7 +10,7 @@ export const LeagueRecord = z
     defaultRules: MatchRules,
     /** `params` is the contracts' `EloParams` (its ranges mirror `validateEloParams` of the domain). */
     rating: z.strictObject({ calculator: z.literal('elo'), params: EloParams }).readonly(),
-    /** Archiving is not part of Phase 4a. */
+    /** Archiving (PRD §2.1, "deleting a league") is not implemented yet: always null until it is. */
     archivedAt: z.null(),
   })
   .readonly();
