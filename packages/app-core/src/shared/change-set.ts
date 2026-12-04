@@ -58,13 +58,13 @@ export class ChangeSet {
   ): ChangeSet {
     if (expectedVersion !== null) assertVersion(expectedVersion);
     const version = expectedVersion === null ? 1 : expectedVersion + 1;
-    return this.#with({ op: 'put', kind, record: withVersion(record, version), expectedVersion });
+    return this.append({ op: 'put', kind, record: withVersion(record, version), expectedVersion });
   }
 
   /** Deletes the record `id`, whose stored `version` must equal `expectedVersion`. */
   remove(kind: RecordKind, id: string, expectedVersion: number): ChangeSet {
     assertVersion(expectedVersion);
-    return this.#with({ op: 'remove', kind, id, expectedVersion });
+    return this.append({ op: 'remove', kind, id, expectedVersion });
   }
 
   /** Replaces every `kind` record of `leagueId` with `records` (the rating projection of a league). */
@@ -87,10 +87,12 @@ export class ChangeSet {
       seen.add(id);
     }
     const versioned = Object.freeze(records.map((r) => withVersion(r, 1)));
-    return this.#with({ op: 'replaceScope', kind, leagueId, records: versioned });
+    return this.append({ op: 'replaceScope', kind, leagueId, records: versioned });
   }
 
-  #with(change: Change): ChangeSet {
+  // TypeScript-private, not `#append`: with an ES private method, tsc 6.0.3 compiles `empty` to `new _a(…)`
+  // before it assigns `_a = ChangeSet`, and the built package throws on load.
+  private append(change: Change): ChangeSet {
     return new ChangeSet(Object.freeze([...this.changes, change]));
   }
 }
