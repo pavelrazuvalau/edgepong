@@ -1,0 +1,46 @@
+{
+  "name": "@edgepong/app-core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./testing": {
+      "types": "./dist/testing/index.d.ts",
+      "default": "./dist/testing/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage",
+    "bench": "vitest bench --run --reporter=verbose"
+  },
+  "dependencies": {
+    "@edgepong/contracts": "workspace:*",
+    "@edgepong/domain": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "vitest": "^5.1.2"
+  },
+  "peerDependenciesMeta": {
+    "vitest": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@edgepong/config": "workspace:*",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.16.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

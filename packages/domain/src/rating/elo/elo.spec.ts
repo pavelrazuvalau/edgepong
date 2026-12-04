@@ -1,8 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { MatchId, PlayerId } from '../../shared/ids.js';
-import type { PlayerRating, RatedMatch } from '../calculator.js';
+import type {
+  PlayerRating,
+  RatedMatch,
+  RatingError,
+  RatingErrorDetails,
+  StartingRating,
+} from '../calculator.js';
 import { ratingCalculators } from '../registry.js';
-import { expectedScore } from './expected.js';
 import { kFactor } from './k-factor.js';
 import { DEFAULT_ELO_PARAMS, type EloParams } from './params.js';
 import { eloCalculator } from './elo.calculator.js';
@@ -16,10 +21,6 @@ const match = (a: string, b: string, winner: 'A' | 'B' = 'A', id = 'm1'): RatedM
   a: p(a),
   b: p(b),
   winner,
-});
-
-describe('expectedScore', () => {
-  it('is 0.5 for equal ratings', () => expect(expectedScore(1500, 1500)).toBe(0.5));
 });
 
 describe('roundHalfAwayFromZero', () => {
@@ -82,11 +83,16 @@ describe('validateParams', () => {
   });
 });
 
+const standing = (list: readonly StartingRating[], id: string): PlayerRating | undefined => {
+  const found = list.find((x) => x.playerId === id);
+  return found && { rating: found.rating, ratedMatches: found.ratedMatches };
+};
+
 describe('recompute (single match)', () => {
   const run = (params: EloParams, start: [string, PlayerRating][], ms: RatedMatch[]) =>
     eloCalculator.recompute({
       params,
-      start: new Map(start.map(([k, x]) => [p(k), x])),
+      start: start.map(([k, x]) => ({ playerId: p(k), ...x })),
       matches: ms,
     });
 
@@ -97,8 +103,8 @@ describe('recompute (single match)', () => {
       { matchId: m('m1'), playerId: p('a'), before: 1500, after: 1520, delta: 20, k: 40 },
       { matchId: m('m1'), playerId: p('b'), before: 1500, after: 1480, delta: -20, k: 40 },
     ]);
-    expect(r.value.standings.get(p('a'))).toEqual({ rating: 1520, ratedMatches: 1 });
-    expect(r.value.standings.get(p('b'))).toEqual({ rating: 1480, ratedMatches: 1 });
+    expect(standing(r.value.standings, 'a')).toEqual({ rating: 1520, ratedMatches: 1 });
+    expect(standing(r.value.standings, 'b')).toEqual({ rating: 1480, ratedMatches: 1 });
   });
 
   it('uses the established K for a 1400 vs 1600 upset', () => {
@@ -157,7 +163,7 @@ describe('recompute (single match)', () => {
       [1520, 18, 1538, 40],
       [1480, -18, 1462, 40],
     ]);
-    expect(r.value.standings.get(p('a'))).toEqual({ rating: 1538, ratedMatches: 2 });
+    expect(standing(r.value.standings, 'a')).toEqual({ rating: 1538, ratedMatches: 2 });
   });
 
   it('switches to the established K once ratedMatches reaches 9 -> 10 inside recompute', () => {
@@ -178,7 +184,7 @@ describe('recompute (single match)', () => {
 
   it('applies initialRating to missing players only and does not mutate start', () => {
     const bRating: PlayerRating = { rating: 1300, ratedMatches: 5 };
-    const start = new Map<PlayerId, PlayerRating>([[p('b'), bRating]]);
+    const start: StartingRating[] = [{ playerId: p('b'), ...bRating }];
     const r = eloCalculator.recompute({
       params: { ...DEFAULT_ELO_PARAMS, initialRating: 1200 },
       start,
@@ -189,15 +195,82 @@ describe('recompute (single match)', () => {
       [1200, 26, 40],
       [1300, -26, 40],
     ]);
-    expect(r.value.standings.get(p('a'))).toEqual({ rating: 1226, ratedMatches: 1 });
-    expect(r.value.standings.get(p('b'))).toEqual({ rating: 1274, ratedMatches: 6 });
-    expect(start.size).toBe(1);
-    expect(start.get(p('b'))).toBe(bRating);
+    expect(standing(r.value.standings, 'a')).toEqual({ rating: 1226, ratedMatches: 1 });
+    expect(standing(r.value.standings, 'b')).toEqual({ rating: 1274, ratedMatches: 6 });
+    expect(start).toEqual([{ playerId: p('b'), rating: 1300, ratedMatches: 5 }]);
     expect(bRating).toEqual({ rating: 1300, ratedMatches: 5 });
     expect(r.value.standings).not.toBe(start);
   });
 
-  it('is registered as elo', () => {
-    expect(ratingCalculators.get('elo')).toEqual({ ok: true, value: eloCalculator });
+  it('returns standings sorted by playerId in code-unit order', () => {
+    const r = run(DEFAULT_ELO_PARAMS, [], [match('b', 'a'), match('c', 'B', 'A', 'm2')]);
+    if (!r.ok) throw new Error('expected ok');
+    expect(r.value.standings.map((x) => x.playerId)).toEqual(['B', 'a', 'b', 'c']);
+  });
+
+  it('is registered as elo and accepts validated params', () => {
+    const calc = ratingCalculators.get('elo');
+    if (!calc.ok) throw new Error('expected ok');
+    const input = { params: DEFAULT_ELO_PARAMS, start: [], matches: [match('a', 'b')] };
+    expect(calc.value.id).toBe('elo');
+    expect(calc.value.recompute(input)).toEqual(eloCalculator.recompute(input));
+    expect(calc.value.validateParams(DEFAULT_ELO_PARAMS)).toEqual({
+      ok: true,
+      value: DEFAULT_ELO_PARAMS,
+    });
+  });
+
+  it('re-validates unknown params before recompute', () => {
+    const calc = ratingCalculators.get('elo');
+    if (!calc.ok) throw new Error('expected ok');
+    expect(calc.value.recompute({ params: { k: 0 }, start: [], matches: [] })).toEqual({
+      ok: false,
+      error: { code: 'RATING_PARAMS_INVALID', details: { field: 'initialRating' } },
+    });
+  });
+});
+
+describe('recompute: the starting ratings', () => {
+  const at = (rating: number, ratedMatches = 0) => ({ rating, ratedMatches });
+
+  it('rejects a player listed twice instead of keeping the last one', () => {
+    const start = [
+      { playerId: p('a'), ...at(1500) },
+      { playerId: p('a'), ...at(1700) },
+    ];
+    const r = eloCalculator.recompute({ params: DEFAULT_ELO_PARAMS, start, matches: [] });
+    expect(r).toEqual({
+      ok: false,
+      error: { code: 'START_INVALID', details: { playerId: 'a', field: 'playerId' } },
+    });
+  });
+
+  it.each([
+    ['a fractional rating', at(1500.5), 'rating'],
+    ['a NaN rating', at(Number.NaN), 'rating'],
+    ['a fractional match count', at(1500, 1.5), 'ratedMatches'],
+    ['a negative match count', at(1500, -1), 'ratedMatches'],
+  ])('rejects %s', (_name, rating, field) => {
+    const start = [{ playerId: p('a'), ...rating }];
+    const r = eloCalculator.recompute({
+      params: DEFAULT_ELO_PARAMS,
+      start,
+      matches: [match('a', 'b')],
+    });
+    expect(r).toEqual({
+      ok: false,
+      error: { code: 'START_INVALID', details: { playerId: 'a', field } },
+    });
+  });
+});
+
+describe('RatingError details (types)', () => {
+  it('types rating details per code', () => {
+    expectTypeOf<Extract<RatingError, { code: 'SAME_PLAYER' }>['details']>().toEqualTypeOf<
+      RatingErrorDetails['SAME_PLAYER']
+    >();
+    expectTypeOf<RatingErrorDetails['RATING_PARAMS_INVALID']>().toEqualTypeOf<{
+      readonly field: string;
+    }>();
   });
 });

@@ -71,6 +71,54 @@ Rules:
   (never the raw path or query string: paths can contain share tokens), `status` and `durationMs`.
 - `X-Trace-Id` is logged (as `traceId`) only if it validates as a `TraceId`; invalid values are dropped, never logged.
 
+### Log events from the application core
+
+The core logs through the injected `CoreLogger` port (never `console`); a failing logger never changes a result.
+Business lines are written after the commit, so a line never claims a change that did not commit. No user text
+(names, correction reasons, error messages) and no score data goes into fields: only ids, `useCase`, `durationMs`,
+`errorCode` and other non-free-text values — codes, kinds and flags such as `status`, `rated`, `appended`,
+`outcomeKind`, `matches`, `full`, `conflicts`, `issues` (paths and Zod codes) and, on `usecase.failed`, `kind`,
+`reason` (a closed set, `StorageFailureReason`), `version`, `supported`, `errorName`, `causeName`.
+
+| `event` | Level | When |
+|---|---|---|
+| `usecase.completed` | `debug` | a command or query succeeded (`useCase`, `durationMs`) |
+| `usecase.rejected` | `warn` | an expected failure was returned (`errorCode` plus the scalar fields of the error details: ids, codes, indexes; lists as `a:b,a:b`) |
+| `usecase.failed` | `error` | a throw: a `StorageError` with its `STORAGE_*` code plus its `kind`, `id`, `reason`, `version`, `supported` details; anything else `INTERNAL_ERROR` plus `errorName` (the error's `name`, never its message); either adds `causeName` (the `name` of an `Error` cause, never its message); the error is rethrown unchanged |
+| `match.started` / `match.finished` / `match.corrected` / `match.deleted` | `info` | the match changed state and the change committed |
+| `league.created` | `info` | a league was created |
+| `rating.refreshed` | `info` | a league's rating projection was rewritten |
+| `rating.refresh.conflict` | `warn` | a refresh after a command lost a race (`CONCURRENT_MODIFICATION`, `leagueId`); not retried, the projection may stay stale (queries recompute, `fresh: false`) until the next refresh |
+| `rating.refresh.failed` | `error` | a refresh after a command returned any other error value (`leagueId`, `errorCode`): a bug; the committed result is still returned and the projection stays stale |
+
+### Error codes from the application core
+
+Added by the shared app core (`packages/app-core`, Phase 4a). Expected failures are returned as `Result` values;
+infrastructure failures are thrown as `StorageError` with the original error as `cause`.
+
+| Code | When | Kind |
+|---|---|---|
+| `VALIDATION_FAILED` | the input fails its contracts schema (`issues`: path and Zod code, never the value), or a use case's own input check (e.g. `matches.appendEvents`: an `eventId` stored for another match, `duplicate`, or resent with another event, `conflicting-resend`) | returned |
+| `PLAYER_NOT_FOUND` | a referenced player does not exist | returned |
+| `LEAGUE_NOT_FOUND` | a referenced league does not exist | returned |
+| `MATCH_NOT_FOUND` | a referenced match does not exist | returned |
+| `NOT_A_MEMBER` | the player is not an active member of the league | returned |
+| `ALREADY_A_MEMBER` | the player is already an active member of the league | returned |
+| `SAME_PLAYER` | both sides of a match are the same player | returned |
+| `MATCH_NOT_LIVE` | a live-scoring command targets a match that is not live | returned |
+| `MATCH_NOT_FINISHED` | a command needs a finished or abandoned match (`matches.correctResult` on a live one) | returned |
+| `MATCH_DELETED` | the match was deleted: "gone", not "never existed" (`MATCH_NOT_FOUND`); also from `matches.get` and `matches.appendEvents` | returned |
+| `RESULT_INVALID` | a recorded outcome violates the rules of the match | returned |
+| `RULES_INVALID` | match rules fail validation | returned |
+| `RATING_PARAMS_INVALID` | rating parameters fail validation | returned |
+| `EVENT_REJECTED` | the domain fold rejected a score event; the domain code is in `details.reason` | returned |
+| `CONFIRMATION_REQUIRED` | a result needs the MT-7 confirmation; in 4a the acting player confirms it in the input (`confirmation: { confirmed: true }`) | returned |
+| `PROFILE_EXISTS` | the local profile is already set | returned |
+| `CONCURRENT_MODIFICATION` | a record changed since it was read (two tabs or requests); never retried by the core | returned |
+| `STORAGE_UNAVAILABLE` | the storage backend cannot be opened or used | thrown (`StorageError`) |
+| `STORAGE_VERSION_UNSUPPORTED` | stored data is from a newer or unknown schema version | thrown (`StorageError`) |
+| `STORAGE_CORRUPTED` | stored data fails its schema or invariants, or a level-0 record names a missing one (`reason: dangling-reference`), or the database lacks a store or index the code expects (`reason: schema-mismatch`) | thrown (`StorageError`) |
+
 ## 3. Client errors (OP-7)
 
 - Web and APK generate a `traceId` per user action and send it as the `X-Trace-Id` header / WS envelope field.

@@ -1,6 +1,7 @@
-import type { DomainError } from '../shared/domain-error.js';
+import type { DomainErrorOf } from '../shared/domain-error.js';
 import type { Side } from '../shared/side.js';
 import type { MatchOutcome } from './outcome.js';
+import type { ResultErrorDetails } from './validate-result.js';
 
 export type PointReason =
   | 'rally'
@@ -58,5 +59,20 @@ export type ScoringErrorCode =
   | 'WINNER_REQUIRED'
   | 'RESULT_INVALID';
 
+/** Codes with `details`; every other code carries none. */
+interface DetailedScoringErrors {
+  readonly POINT_REASON_INVALID: { readonly reason: string };
+  readonly RESULT_INVALID: ResultErrorDetails;
+}
+
+export type ScoringErrorDetails = {
+  readonly [C in ScoringErrorCode]: C extends keyof DetailedScoringErrors
+    ? DetailedScoringErrors[C]
+    : undefined;
+};
+
+/** A rejected event as a handler reports it, before the fold adds `atIndex`. */
+export type ScoringFailure = DomainErrorOf<ScoringErrorDetails>;
+
 /** `atIndex` = index of the first rejected event in the input log. */
-export type ScoringError = DomainError<ScoringErrorCode> & { readonly atIndex: number };
+export type ScoringError = ScoringFailure & { readonly atIndex: number };

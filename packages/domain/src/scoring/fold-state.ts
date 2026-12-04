@@ -1,12 +1,26 @@
 import type { Side } from '../shared/side.js';
 import type { MatchRules } from './rules.js';
-import type { CardStatus, MatchState } from './state.js';
+import type { MatchOutcome } from './outcome.js';
+import type { CardStatus, MatchState, MatchStatus, OverState } from './state.js';
+
+/** `MatchState` fields that do not depend on `status`. */
+type SharedFields = Omit<
+  MatchState,
+  'status' | 'server' | 'receiver' | 'leftEnd' | 'winner' | 'outcome'
+>;
 
 /**
- * Internal fold state: the public `MatchState` plus bookkeeping that later rules need.
- * `toMatchState` strips the bookkeeping.
+ * Internal fold state: the fields of `MatchState` without the per-status narrowing (handlers
+ * update them one by one), plus bookkeeping that later rules need. `toMatchState` checks the
+ * per-status invariants and strips the bookkeeping.
  */
-export interface FoldState extends MatchState {
+export interface FoldState extends SharedFields {
+  readonly status: MatchStatus;
+  readonly server: Side | null;
+  readonly receiver: Side | null;
+  readonly leftEnd: Side | null;
+  readonly winner: Side | null;
+  readonly outcome: MatchOutcome | null;
   /** First server of the match, as given by `match.started`. */
   readonly firstServer: Side | null;
   /** The serving sequence was flipped by `server.corrected` (Law 2.14). */
@@ -72,24 +86,54 @@ export function initialFoldState(rules: MatchRules): FoldState {
   };
 }
 
+/** A fold state that breaks its status invariants is a programming error in a handler. */
+function invariant(condition: boolean, message: string): asserts condition {
+  if (!condition) throw new Error(`Invalid fold state: ${message}`);
+}
+
+const sharedFields = (s: FoldState): SharedFields => ({
+  rules: s.rules,
+  games: s.games,
+  current: s.current,
+  gamesWon: s.gamesWon,
+  gamePoint: s.gamePoint,
+  matchPoint: s.matchPoint,
+  isDecidingGame: s.isDecidingGame,
+  timeoutsUsed: s.timeoutsUsed,
+  cards: s.cards,
+  suspendedBy: s.suspendedBy,
+  expedite: s.expedite,
+});
+
+/** Finished: winner and outcome; abandoned: both, or neither (reason `other`). Nobody serves. */
+function toOverState(s: FoldState, status: OverState['status']): OverState {
+  const { server, receiver, leftEnd, winner, outcome } = s;
+  invariant(server === null && receiver === null, 'over with a server');
+  const over = { ...sharedFields(s), server, receiver, leftEnd };
+  if (status === 'finished') {
+    invariant(winner !== null && outcome !== null, 'finished without a winner or an outcome');
+    return { ...over, status, winner, outcome };
+  }
+  if (winner !== null && outcome !== null) return { ...over, status, winner, outcome };
+  invariant(winner === null && outcome === null, 'abandoned with only one of winner and outcome');
+  return { ...over, status, winner, outcome };
+}
+
+/** Projects the fold state onto the `MatchState` variant of its status, checking its invariants. */
 export function toMatchState(s: FoldState): MatchState {
-  return {
-    rules: s.rules,
-    status: s.status,
-    games: s.games,
-    current: s.current,
-    gamesWon: s.gamesWon,
-    server: s.server,
-    receiver: s.receiver,
-    leftEnd: s.leftEnd,
-    gamePoint: s.gamePoint,
-    matchPoint: s.matchPoint,
-    isDecidingGame: s.isDecidingGame,
-    timeoutsUsed: s.timeoutsUsed,
-    cards: s.cards,
-    suspendedBy: s.suspendedBy,
-    expedite: s.expedite,
-    winner: s.winner,
-    outcome: s.outcome,
-  };
+  const { status, server, receiver, leftEnd, winner, outcome } = s;
+  if (status === 'finished' || status === 'abandoned') return toOverState(s, status);
+  invariant(winner === null && outcome === null, `${status} with a result`);
+  if (status === 'not-started') {
+    invariant(
+      server === null && receiver === null && leftEnd === null,
+      'not-started with a server or an end',
+    );
+    return { ...sharedFields(s), status, server, receiver, leftEnd, winner, outcome };
+  }
+  invariant(
+    server !== null && receiver !== null && leftEnd !== null,
+    'in-progress without server, receiver or left end',
+  );
+  return { ...sharedFields(s), status, server, receiver, leftEnd, winner, outcome };
 }

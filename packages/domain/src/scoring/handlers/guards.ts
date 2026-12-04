@@ -1,7 +1,6 @@
-import type { DomainError } from '../../shared/domain-error.js';
 import { domainError } from '../../shared/domain-error.js';
 import { err, ok, type Result } from '../../shared/result.js';
-import type { ScoreEvent, ScoringErrorCode } from '../events.js';
+import type { ScoreEvent, ScoringFailure } from '../events.js';
 import type { FoldState } from '../fold-state.js';
 
 /** The match has ended (won on points or abandoned). */
@@ -9,7 +8,7 @@ export const isOver = (s: FoldState): boolean =>
   s.status === 'finished' || s.status === 'abandoned';
 
 /** Guard for events that need a match in play. */
-export function requireInPlay(s: FoldState): Result<FoldState, DomainError<ScoringErrorCode>> {
+export function requireInPlay(s: FoldState): Result<FoldState, ScoringFailure> {
   if (s.status === 'not-started') return err(domainError('MATCH_NOT_STARTED'));
   if (isOver(s)) return err(domainError('MATCH_FINISHED'));
   return ok(s);
@@ -22,7 +21,7 @@ export function requireInPlay(s: FoldState): Result<FoldState, DomainError<Scori
 export function requireNotSuspended(
   s: FoldState,
   type: ScoreEvent['type'],
-): Result<FoldState, DomainError<ScoringErrorCode>> {
+): Result<FoldState, ScoringFailure> {
   if (s.suspendedBy !== null && type !== 'match.abandoned') {
     return err(domainError('MATCH_SUSPENDED'));
   }

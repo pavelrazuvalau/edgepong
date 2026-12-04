@@ -9,7 +9,8 @@
 const SERVER = '(?:^|/)apps/server/src';
 const MODULES = `${SERVER}/modules`;
 const WEB = '(?:^|/)apps/web/src';
-const NOT_SPEC = '\\.spec\\.tsx?$';
+/** Test code (specs, benchmarks) may use test tooling and Node APIs. */
+const NOT_TEST = '\\.(?:spec|bench)\\.tsx?$';
 
 /** import-name or resolved-path pattern for npm packages (alternatives like `zod|drizzle-orm`). */
 const npm = (names) => `(?:^|(?:^|/)node_modules/)(?:${names})(?:/|$)`;
@@ -20,6 +21,8 @@ const SERVER_SHARED = `${SERVER}/shared/`;
 const PLATFORM_DATABASE = `${SERVER}/platform/database/`;
 const EDGEPONG_DOMAIN = `(?:^@edgepong/domain(?:/|$)|(?:^|/)packages/domain/)`;
 const EDGEPONG_CONTRACTS = `(?:^@edgepong/contracts(?:/|$)|(?:^|/)packages/contracts/)`;
+const EDGEPONG_APP_CORE = `(?:^@edgepong/app-core(?:/|$)|(?:^|/)packages/app-core/)`;
+const VITEST = npm('vitest');
 
 /** FSD layers, highest first. A layer may import only layers after it. */
 const FSD = ['app', 'pages', 'widgets', 'features', 'entities', 'shared'];
@@ -36,7 +39,7 @@ const packageRule = (name, pkg, comment, allowed) => ({
   name,
   comment,
   severity: 'error',
-  from: { path: `(?:^|/)packages/${pkg}/src/`, pathNot: NOT_SPEC },
+  from: { path: `(?:^|/)packages/${pkg}/src/`, pathNot: NOT_TEST },
   to: { pathNot: allowed },
 });
 
@@ -65,7 +68,7 @@ module.exports = {
       comment:
         'modules/*/domain imports only @edgepong/domain and its own domain/ (no frameworks, no Node).',
       severity: 'error',
-      from: { path: `${MODULES}/([^/]+)/domain/`, pathNot: NOT_SPEC },
+      from: { path: `${MODULES}/([^/]+)/domain/`, pathNot: NOT_TEST },
       to: { pathNot: [`${MODULES}/$1/domain/`, EDGEPONG_DOMAIN] },
     },
     {
@@ -73,7 +76,7 @@ module.exports = {
       comment:
         'modules/*/application is an allow-list: own domain/, application/ (incl. ports/), server shared/, @edgepong/domain, @edgepong/contracts. Nothing else.',
       severity: 'error',
-      from: { path: `${MODULES}/([^/]+)/application/`, pathNot: NOT_SPEC },
+      from: { path: `${MODULES}/([^/]+)/application/`, pathNot: NOT_TEST },
       to: {
         pathNot: [
           `${MODULES}/$1/(?:domain|application|ports)/`,
@@ -88,7 +91,7 @@ module.exports = {
       comment:
         'modules/*/infrastructure is an allow-list: own application/, domain/, ports/, infrastructure/, server shared/, other modules via their index.ts only, platform/database, drizzle-orm, @nestjs/*, @edgepong/domain, @edgepong/contracts.',
       severity: 'error',
-      from: { path: `${MODULES}/([^/]+)/infrastructure/`, pathNot: NOT_SPEC },
+      from: { path: `${MODULES}/([^/]+)/infrastructure/`, pathNot: NOT_TEST },
       to: {
         pathNot: [
           `${MODULES}/$1/(?:application|domain|ports|infrastructure)/`,
@@ -107,7 +110,7 @@ module.exports = {
       comment:
         'modules/*/interface is an allow-list: own application/, interface/, server shared/, @edgepong/contracts, @edgepong/domain, @nestjs/*, nestjs-zod.',
       severity: 'error',
-      from: { path: `${MODULES}/([^/]+)/interface/`, pathNot: NOT_SPEC },
+      from: { path: `${MODULES}/([^/]+)/interface/`, pathNot: NOT_TEST },
       to: {
         pathNot: [
           `${MODULES}/$1/(?:application|interface)/`,
@@ -131,7 +134,7 @@ module.exports = {
       comment:
         'apps/server/src/shared is the framework-free kernel: no @nestjs/*, drizzle-orm, platform/** or modules/**.',
       severity: 'error',
-      from: { path: SERVER_SHARED, pathNot: NOT_SPEC },
+      from: { path: SERVER_SHARED, pathNot: NOT_TEST },
       to: { path: [NEST, DRIZZLE, `${SERVER}/platform/`, `${MODULES}/`] },
     },
     packageRule(
@@ -150,13 +153,48 @@ module.exports = {
       'packages/auth-protocol depends on contracts only.',
       ['(?:^|/)packages/auth-protocol/src/', EDGEPONG_CONTRACTS],
     ),
+    packageRule(
+      'pkg-app-core-deps',
+      'app-core',
+      'packages/app-core depends on domain, contracts and zod only; vitest is allowed for src/testing/** (see app-core-vitest-only-in-testing).',
+      ['(?:^|/)packages/app-core/src/', EDGEPONG_DOMAIN, EDGEPONG_CONTRACTS, npm('zod'), VITEST],
+    ),
+    packageRule(
+      'pkg-storage-indexeddb-deps',
+      'storage-indexeddb',
+      'packages/storage-indexeddb depends on app-core, contracts and zod only.',
+      ['(?:^|/)packages/storage-indexeddb/src/', EDGEPONG_APP_CORE, EDGEPONG_CONTRACTS, npm('zod')],
+    ),
     {
-      name: 'pkg-no-node-builtins',
-      comment: 'domain, contracts and auth-protocol must not use Node built-ins (spec files may).',
+      name: 'app-core-vitest-only-in-testing',
+      comment:
+        'Only packages/app-core/src/testing/** (the @edgepong/app-core/testing entry) may import vitest; the production entry never loads it.',
       severity: 'error',
       from: {
-        path: '(?:^|/)packages/(?:domain|contracts|auth-protocol)/src/',
-        pathNot: NOT_SPEC,
+        path: '(?:^|/)packages/app-core/src/',
+        pathNot: ['(?:^|/)packages/app-core/src/testing/', NOT_TEST],
+      },
+      to: { path: VITEST },
+    },
+    {
+      name: 'app-core-testing-only-in-tests',
+      comment:
+        'Production code of packages/app-core never imports its src/testing/** (test wiring must not ship in dist); only test files and testing/** itself may.',
+      severity: 'error',
+      from: {
+        path: '(?:^|/)packages/app-core/src/',
+        pathNot: ['(?:^|/)packages/app-core/src/testing/', NOT_TEST],
+      },
+      to: { path: '(?:^|/)packages/app-core/src/testing/' },
+    },
+    {
+      name: 'pkg-no-node-builtins',
+      comment:
+        'domain, contracts, auth-protocol, app-core and storage-indexeddb must not use Node built-ins (test files may).',
+      severity: 'error',
+      from: {
+        path: '(?:^|/)packages/(?:domain|contracts|auth-protocol|app-core|storage-indexeddb)/src/',
+        pathNot: NOT_TEST,
       },
       to: { dependencyTypes: ['core'] },
     },
@@ -205,8 +243,12 @@ module.exports = {
     },
   ],
   options: {
-    // tools/arch-tests/fixtures hold deliberate violations; never part of the real run.
-    exclude: { path: '(?:^|/)(?:tools/arch-tests/fixtures|dist)/' },
+    // tools/arch-tests/fixtures hold deliberate violations; never part of the real run. Only our own build
+    // output (<workspace package>/dist/) is skipped, not a dist/ inside node_modules: npm packages such as
+    // vitest resolve there, and excluding them would drop the dependency before any rule sees it.
+    exclude: {
+      path: ['(?:^|/)tools/arch-tests/fixtures/', '^(?:apps|packages|tools|e2e)/[^/]+/dist/'],
+    },
     doNotFollow: { path: '(?:^|/)node_modules/' },
     tsPreCompilationDeps: true,
     moduleSystems: ['es6', 'cjs'],

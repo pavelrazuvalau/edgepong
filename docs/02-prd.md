@@ -78,15 +78,19 @@ Access has **two levels** ([ADR-0009](adr/0009-two-level-access.md)):
    - **Deleting a league** in MVP means **archiving**: hidden from the catalog, read-only, history kept;
      an admin can restore it. Invite grants pointing to an archived league are skipped. Hard purge is v1.x.
 
-That is the whole model: **one account per person** on the server, and in each league a
-**membership with one role** (owner, organizer or player). Every member can play and be picked as an
-opponent. The leaderboard lists members who have played at least one rated match, so a non-playing
-organizer simply does not appear. Players without an account ("guests") are a v1.x feature.
+That is the whole model: **one account per person** on the server, bound to that person's **player**, and in each
+league a **membership with one role** (owner, organizer or player). A player does not need an account
+([ADR-0012](adr/0012-players-separate-from-accounts.md)): owners and organizers add **offline players** for people who
+will not install the app, and bind them to an account later with history kept (LG-9, LG-10). Every member can play
+and be picked as an opponent. The leaderboard lists members who have played at least one rated match, so a
+non-playing organizer simply does not appear.
 
 ## 3. Glossary
 
 - **League** — an isolated space: its own members, rating, tournaments, tables.
-- **Member** — an account's membership in a league, with one role (owner / organizer / player).
+- **Player** — a person who plays: display name, color/initials. Bound to at most one account; a player without one
+  is an **offline player**. Matches, ratings and memberships belong to players.
+- **Member** — a player's membership in a league, with one role (owner / organizer / player).
 - **Match** — a singles encounter under given rules (`MatchRules`), made of games.
 - **Scorer** — the mode for keeping score at the table (phone/tablet).
 - **Scoreboard** — the mode for displaying the score (TV, monitor, spectator's browser).
@@ -128,6 +132,8 @@ Details: [04-auth.md](04-auth.md).
 | LG-6 | League tables: name; permanent "Table N scoreboard" link | S |
 | LG-7 | Public display tokens (per league/table/tournament), re-showable, revocable | M |
 | LG-8 | League visibility: private (hidden, invitation only) or open (catalog; join instantly or by request) | M |
+| LG-9 | **Offline players:** the owner/organizer adds a player without an account to the league (display name, color/initials), edits them, records and scores their matches; their rating and history work as for any member ([ADR-0012](adr/0012-players-separate-from-accounts.md)) | M |
+| LG-10 | **Binding an offline player:** a personal instance invite issued for an offline player makes the person who registers with it that player — matches, ratings and memberships kept; merging two players that both have history is v1.x | M |
 
 ### 4.3 Matches and rating (`matches`, `rating`)
 
@@ -139,6 +145,7 @@ Details: [04-auth.md](04-auth.md).
 | MT-4 | Organizer corrects/deletes a result, with audit and Elo recomputation (tournament matches: see TR-11) | M |
 | MT-5 | League and player match history, filters | M |
 | MT-6 | A result entered after the fact counts immediately; the opponent is notified and can flag it as disputed for organizers | S |
+| MT-7 | **Result confirmation for offline players:** a result (entered after the fact or finished in the scorer) of a match with an offline player (LG-9) is saved only when the person entering it ticks "the opponent agreed to this result"; who confirmed and when is stored with the match and shown in its history. Applies in both modes — in local mode every player is offline, so the device owner ticks it. Players with accounts are not asked: they can flag a dispute after the match (MT-6); requiring the opponent's own confirmation is an optional league setting in v1.x ([ADR-0012](adr/0012-players-separate-from-accounts.md)) | M |
 | NT-1 | In-app notification inbox: league invitations and join requests, results entered against you and disputes, handed-over scorer events, security alerts (new device, recovery key changed). Stored on the server so nothing is missed while offline, pushed live over the `user:{id}` channel, unread badge | M |
 | RT-1 | Per-league Elo, singles only; starting rating and K-factor are configurable (provisional K for the first N matches) | M |
 | RT-2 | Rating is a projection of history: deterministic recomputation when past matches change | M |
@@ -146,6 +153,10 @@ Details: [04-auth.md](04-auth.md).
 
 Defaults: start at 1500, K = 40 for the first 10 matches, then K = 20.
 Formula: `E = 1 / (1 + 10^((Rb − Ra)/400))`, `R' = R + K·(S − E)`.
+Ratings are integers, and so that every engine computes the same history (RT-2), `E` is not evaluated with
+floating-point powers at runtime: it is read from a committed table of `E × 10^9` (integers, rounded half away
+from zero) for rating differences 0…2000, the lower-rated side taking `10^9 − E`. A difference beyond ±2000 is
+clamped to ±2000. The change `K·(S − E)` is computed on those integers and rounded half away from zero.
 
 ### 4.4 Tournaments (`tournaments`)
 
@@ -239,7 +250,7 @@ The decision and its consequences: [ADR-0011](adr/0011-local-mode-and-shared-app
 - Scoring from a Bluetooth clicker / volume buttons.
 - Data export/import (JSON/CSV) on the server, and moving local-mode data to a server (LM-3).
 - Request to the admin to invite an outside person into the instance; optionally let users issue instance invites.
-- Guest players without an account, added by an organizer, and claiming a guest's history when the person joins later.
+- Merging two players that both have history (e.g. an offline player and an account that has already played).
 - More UI languages
 
 ### v2 — "expansion"
@@ -261,7 +272,7 @@ Each phase from 2 onward goes through its own spec (`docs/specs/`) and plan (`do
 | 1 | Requirements, stack, architecture (this set) | docs/ | — |
 | 2 | Monorepo skeleton: packages, linters, depcruise, CI, Docker, empty modules | green CI, `docker compose up` | — |
 | 3 | `packages/domain`: scoring rules, Elo, tournament formats + test vectors | ≥ 90% coverage | — |
-| 4 | Application core (`packages/app-core`): use cases, repository ports, in-memory and IndexedDB adapters ([ADR-0011](adr/0011-local-mode-and-shared-app-core.md)) | the local parts of J2, J3 and J8 (record and score matches, Elo, separate ratings per league) pass as core-level tests, no UI; ≥ 90% coverage | — |
+| 4 | Application core (`packages/app-core`): use cases, repository ports, in-memory and IndexedDB adapters ([ADR-0011](adr/0011-local-mode-and-shared-app-core.md)). **4a (done):** players, leagues, matches (after the fact and live events), rating projection, in-memory and IndexedDB stores (LM-2, LM-3 migrations, LM-1 without tournaments). **4b:** tournaments, export/import (LM-1 tournaments, LM-3 export, LM-5) | the local parts of J2, J3 and J8 (record and score matches, Elo, separate ratings per league) pass as core-level tests, no UI; ≥ 90% coverage | — |
 | 5 | Design: research, design system, key flows, clickable mock-ups, a thin prototype on the real stack | design spec | — |
 | 6 | Local client: PWA + Android APK over the app core (LM-1…LM-6) | local mode end-to-end | **local pilot** (J9) |
 | 7 | `identity`: invites, keys, sessions, devices, recovery | sign-in works on Web and APK | — |

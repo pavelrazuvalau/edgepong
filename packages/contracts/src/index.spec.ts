@@ -5,6 +5,11 @@ describe('public surface', () => {
   it('exports every schema', () => {
     for (const k of [
       'ErrorCode',
+      'MatchRules',
+      'GameScore',
+      'MatchOutcome',
+      'ScoreEvent',
+      'PointReason',
       'ErrorResponse',
       'HealthResponse',
       'CheckResult',
@@ -16,6 +21,8 @@ describe('public surface', () => {
       'RequestId',
       'ConnectionId',
       'CORRELATION_ID_MAX_LENGTH',
+      'EmptyInput',
+      'ProfileView',
     ]) {
       expect(contracts).toHaveProperty(k);
     }

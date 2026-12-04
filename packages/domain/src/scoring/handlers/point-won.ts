@@ -19,8 +19,8 @@ export const pointWon: Handler<PointWon> = (s, e, rules) => {
   if (!inPlay.ok) return inPlay;
   const expediteReturnsMisused =
     e.reason === 'expedite-13-returns' && !(s.expedite && e.side === s.receiver);
-  if (isPenalty(e.reason) || expediteReturnsMisused) {
-    return err(domainError('POINT_REASON_INVALID'));
+  if (e.reason !== undefined && (isPenalty(e.reason) || expediteReturnsMisused)) {
+    return err(domainError('POINT_REASON_INVALID', { reason: e.reason }));
   }
   const next = awardPoint(s, e.side, rules);
   // A closed game resets the counter inside `awardPoint`; otherwise this point was one more rally.

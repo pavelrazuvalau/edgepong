@@ -23,6 +23,8 @@ edgepong/
 │  └─ web/                    React + Vite (PWA); Capacitor `android/` arrives in Phase 6, `ios/` later
 ├─ packages/
 │  ├─ domain/                 pure TS: scoring, rating, tournament, shared
+│  ├─ app-core/               framework-free use cases + ports (players, leagues, matches, rating); `/testing` entry
+│  ├─ storage-indexeddb/      the app core's IndexedDB store (local mode)
 │  ├─ contracts/              Zod schemas: REST DTOs, WS protocol, error codes
 │  ├─ auth-protocol/          canonical payloads for signatures, base64url, protocol versions
 │  └─ config/                 shared tsconfig, eslint, vitest presets
@@ -47,14 +49,112 @@ graph LR
   web[apps/web] --> contracts
   web --> domain
   web --> authp[auth-protocol]
+  web -. Phase 6 .-> core
+  web -. Phase 6 .-> idb
   server[apps/server] --> contracts
   server --> domain
   server --> authp
+  server -. Phase 8 .-> core
+  core[app-core] --> domain
+  core --> contracts
+  core --> zod
+  idb[storage-indexeddb] --> core
+  idb --> contracts
+  idb --> zod
   contracts --> zod((zod))
   authp --> contracts
 ```
 
-`packages/domain` depends on nothing, not even `zod`.
+`packages/domain` depends on nothing, not even `zod`. The production code of `packages/app-core` uses no browser,
+DOM or Node API and holds no clock or randomness of its own (its spec and bench files may), so the same code runs on the APK, the local web server and (Phase 8) the
+server; only its `src/testing/**` (the `@edgepong/app-core/testing` entry) imports `vitest`, an optional peer
+dependency.
+
+### 2.1 Application core (`packages/app-core`)
+
+The use cases of local mode and, from Phase 8, of the server ([ADR-0011](adr/0011-local-mode-and-shared-app-core.md);
+design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
+
+- **Contexts** `players`, `leagues`, `matches`, `rating` mirror the future server modules (§3); `shared/` is the
+  kernel: branded ids (`LeagueId`, `MembershipId`, `EventId`), the `Clock` / `IdGenerator` ports, `AppCoreError`
+  (typed details per catalog code), `StorageError`, the record catalog and the store port. Every record schema lives
+  in the context that owns it and is collected in `shared/records.ts` (`RECORD_SCHEMAS`); `shared/indexes.ts`
+  (`INDEXES`) is the one index catalog every store builds.
+- **Read → decide → commit.** A use case reads a consistent snapshot through `Store.read(tx => …)` (awaiting nothing
+  but `ReadTx` inside it: an IndexedDB transaction ends at any other await), decides with pure code, and commits one
+  immutable `ChangeSet` (an empty one is not committed: e.g. a resent batch of already stored match events; a
+  decision with an empty set that still reports events or business log lines is a programming error and throws).
+  `Store.commit` applies the set atomically or not at all: each put/remove carries an
+  `expectedVersion` (`null` = must not exist; the builder sets the new `version`), and a version mismatch, a
+  unique-index clash or a write over an existing match event returns `CONCURRENT_MODIFICATION` naming at least
+  the first conflicting record (IndexedDB stops there; callers must not depend on the count). A decision that depends on a record it does not write adds a read check, `expect(kind, id, version)`:
+  it writes nothing and fails the commit the same way when the record moved on or is gone (`matches.start` and
+  `matches.recordResult` check both memberships, so a concurrent `leagues.removeMember` wins; `matches.appendEvents`
+  checks the match record of a batch that does not end it, so a concurrent `matches.delete` wins). Two commands
+  that only check a record never conflict with each other. The core never retries it. Readers are written once in the core over `ReadTx`; a store implements only
+  `ReadTx` and `commit`. Storage failures throw `StorageError` (`STORAGE_*`), expected failures are `Result`s.
+- **Levels of truth** (spec §5.4): level 0 — players, leagues, memberships, the append-only match event log, the
+  outcome as entered — is the only input to a decision; the stored fold of a live match (level 1) and the rating
+  projection (level 2: entries, standings, `ratingState` watermark against `leagueHistory.version`) are caches,
+  rebuilt rather than repaired.
+- **Match history** (`matches/`): `matches.list` reads one league through `match.byLeague`, or one player across
+  every league through the multi-entry `match.byPlayer` (`players: [a, b]`) when only `playerId` is given (MT-5);
+  deleted matches are excluded, newest first (`playedAt`, then id, desc), and the cursor is the last match id.
+  `matches.correctResult` keeps its `reason` only in a live match's log (`result.corrected`), where it is
+  required; a match entered after the fact has no place for it, so there it is optional and not stored.
+  `matches.appendEvents` is idempotent on `eventId`: an id stored for the match with the same event (canonical
+  JSON) is acknowledged; resent with another event (`conflicting-resend`) or stored for another match (looked up
+  in `matchEvent.byEventId`, `duplicate`) it is `VALIDATION_FAILED`, so a scorer never loops on a conflict.
+  A deleted match stays a record (`deletedAt`): `matches.get` and every command on it (`appendEvents`,
+  `correctResult`, `setRated`, `delete`) return `MATCH_DELETED` ("gone"), never `MATCH_NOT_FOUND` ("never
+  existed"); as a `matches.list` cursor it keeps its place.
+- **Rating projection** (`rating/`): `rating` reads match history only through `RatedHistoryPort`, which `matches`
+  implements (rated, not deleted, ratable matches in `playedAt`, id order, plus `leagueHistory.version`).
+  `project(league, history)` is a pure full recompute (`ratingCalculators`); the params hash is the canonical JSON
+  of `{ calculator, params }`. `rating.refresh` replaces the league's entries and standings and writes
+  `ratingState` with its read version expected (a lost race is `CONCURRENT_MODIFICATION`); when current and not
+  `full` it writes nothing. `rating.leaderboard` / `rating.playerHistory` never write: a stale projection is
+  recomputed in memory and flagged `fresh: false`. `matches.verify` (level 1: re-fold of live matches) and
+  `rating.verify` (level 2: stored projection vs recompute) report mismatches by record kind and id, never write;
+  a stale projection is `fresh: false` with only its `ratingState` watermark reported, so staleness never looks
+  like corruption (`matches.verify` is always `fresh: true`).
+- **Composition** (`composition.ts`): `createAppCore(deps)` binds every use case to one `CoreDeps` and groups them
+  by context (`players`, `profile`, `leagues`, `matches`, `rating`). A member returns the command's value; the events
+  stay inside: after a successful command with events it runs `rating.refresh` once per league named in them. A
+  command's result reflects its commit, so a caller never retries — and duplicates — a committed write: no refresh
+  failure fails the command. A throw (`StorageError` or any other) is logged by the refresh's dispatch as
+  `error usecase.failed`; a lost race (`CONCURRENT_MODIFICATION`) is logged `warn rating.refresh.conflict` and not
+  retried (the winner may have read an older history); any other error value is a bug, logged `error
+  rating.refresh.failed`. The remaining leagues are still refreshed, and the projection stays detectably stale
+  (queries recompute, `rating.verify` → `fresh: false`) until the next refresh.
+- **Stores:** `createInMemoryStore()` (in `@edgepong/app-core/testing`, copy-on-write, used by the core's own tests)
+  and `openIndexedDbStore({ name?, factory? })` in `packages/storage-indexeddb` (local mode; database `edgepong`);
+  both pass the same `describeStoreContract` suite, journeys and invariants. The testing entry has
+  `describeJourneys` (J2, J3, J8, a lost refresh, MT-5 paging) and `describeInvariants` (seeded random commands; the
+  levels-of-truth checks of spec §5.4 after every step; an error thrown by a step or a check names the seed, step
+  and command), each taking a store factory.
+- **IndexedDB store** (`storage-indexeddb`, spec §5.5): one object store per record kind (key path `id`) with the
+  `INDEXES` catalog (`multiEntry`, `unique` as marked); a compound-index prefix is looked up as the key range
+  `[prefix] … [prefix, []]`. `read` runs the reader over one `readonly` transaction on every store, each `ReadTx`
+  call one request; a reader that awaits anything else finds the transaction ended:
+  `STORAGE_UNAVAILABLE { reason: 'transaction-inactive' }`. `commit` runs one `readwrite` transaction over the
+  touched stores; the first version mismatch (of a write or a read check), append-only violation or `ConstraintError` (taken id or unique key)
+  aborts it and returns `CONCURRENT_MODIFICATION`. Failures are mapped by kind: an infrastructure `DOMException`
+  (`UnknownError`, `QuotaExceededError`, `AbortError`, `InvalidStateError`, `TransactionInactiveError`,
+  `ReadOnlyError`, `VersionError`) is `STORAGE_UNAVAILABLE` with the cause (`request-failed`, a foreign abort
+  `transaction-aborted` with the transaction's own error); a `NotFoundError` (a store or index the code expects is
+  missing) is `STORAGE_CORRUPTED { reason: 'schema-mismatch' }`; anything else (`DataError`, `TypeError`, …) is a
+  bug and is thrown unchanged (`INTERNAL_ERROR` in the logs). A transaction that already finished cannot be
+  aborted: its `InvalidStateError` never replaces the error reported, and a conflict or failure found after it
+  committed by itself throws `STORAGE_UNAVAILABLE { reason: 'transaction-finished' }`; any other abort failure is
+  `abort-failed`. Every record is parsed with `RECORD_SCHEMAS` when read, when written and before its stored
+  version is compared (`STORAGE_CORRUPTED { kind, id }`, never skipped or taken for a conflict; a malformed id is
+  reported as `'<invalid>'`). Versioned migrations (`MIGRATIONS`, `DB_VERSION` = their count,
+  LM-3) run in `onupgradeneeded` from the stored version; a shipped migration is written out, never derived from
+  `INDEXES`. A newer database is `STORAGE_VERSION_UNSUPPORTED`; an upgrade blocked by another tab is
+  `STORAGE_UNAVAILABLE { reason: 'blocked' }` (a migration that fails after that surfaces on the next open). A
+  connection closes itself on `versionchange`; a call on a closed connection is `STORAGE_UNAVAILABLE` with the
+  reason it closed: `closed` (`close()`), `version-change` (another connection upgraded) or `closed-by-browser`.
 
 ## 3. Server (`apps/server`)
 
@@ -80,6 +180,7 @@ apps/server/src/
 ├─ shared/                        framework-free server kernel (no Nest, no Drizzle): AppError; later the AppLogger port
 ├─ modules/
 │  ├─ identity/                   accounts, devices, invites, sessions, challenges, recovery
+│  ├─ players/                    players (with or without an account, ADR-0012), offline players
 │  ├─ leagues/                    leagues, members and roles, invitations, access policies, tables, display tokens
 │  ├─ matches/                    match aggregate, event log, scorer lease, live
 │  ├─ rating/                     Elo projection, recomputation, leaderboard
@@ -196,7 +297,8 @@ facades/queries). IDs are UUIDv7 (time-sortable, generated by the app).
 
 | Module | Tables |
 |---|---|
-| identity | `identity_users` (incl. `is_admin`), `identity_devices`, `identity_invites`, `identity_sessions`, `identity_challenges`, `identity_recovery_keys`, `identity_instance_settings` (e.g. who may create leagues) |
+| identity | `identity_users` (incl. `is_admin`, bound `player_id`), `identity_devices`, `identity_invites`, `identity_sessions`, `identity_challenges`, `identity_recovery_keys`, `identity_instance_settings` (e.g. who may create leagues) |
+| players | `players` (display name, color/initials; the account binding is stored by `identity`) |
 | leagues | `leagues` (incl. `visibility`, `join_mode`), `league_members`, `league_invitations`, `league_join_requests`, `league_share_links`, `league_tables`, `league_display_tokens` |
 | matches | `matches` (status incl. `voided`, `disputed` flag), `match_events`, `match_scorer_leases`, `match_suggestions` |
 | rating | `rating_entries` (per match×player: before/after/Δ/K), `rating_standings` (current rating) |

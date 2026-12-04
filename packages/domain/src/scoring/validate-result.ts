@@ -6,11 +6,14 @@ import type { MatchRules, PointsPerGame } from './rules.js';
 
 export type ResultErrorCode = 'RESULT_INVALID';
 
-type Problem =
+export type ResultProblem =
   'score' | 'incomplete' | 'margin' | 'after-decided' | 'not-decided' | 'winner-mismatch';
-type Validation = Result<MatchOutcome, DomainError<ResultErrorCode>>;
+/** `game` = index of the offending game in the submitted list. */
+export type ResultErrorDetails = { readonly game: number; readonly problem: ResultProblem };
+export type ResultError = DomainError<ResultErrorCode, ResultErrorDetails>;
+type Validation = Result<MatchOutcome, ResultError>;
 
-const invalid = (game: number, problem: Problem): DomainError<ResultErrorCode> =>
+const invalid = (game: number, problem: ResultProblem): ResultError =>
   domainError('RESULT_INVALID', { game, problem });
 
 const isScore = (x: number): boolean => Number.isInteger(x) && x >= 0;
@@ -49,7 +52,7 @@ function tally(
   rules: MatchRules,
   games: readonly GameScore[],
   lastMayBePartial: boolean,
-): Result<Tally, DomainError<ResultErrorCode>> {
+): Result<Tally, ResultError> {
   const wins: Record<Side, number> = { A: 0, B: 0 };
   let winner: Side | null = null;
   for (const [index, game] of games.entries()) {

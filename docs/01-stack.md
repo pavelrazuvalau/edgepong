@@ -29,7 +29,8 @@ in any language; scoring rules by shared test vectors. So shared code is a bonus
 In a TS monorepo it comes for free: `@edgepong/domain` is used by both server and client.
 **Update (2026-11-30, [ADR-0011](adr/0011-local-mode-and-shared-app-core.md)):** the permanent local mode moves the
 use cases into a shared application core as well, so far more than ~5% is now shared; this only strengthens the
-TypeScript choice above.
+TypeScript choice above. That core is `@edgepong/app-core` (framework-free use cases and ports over `domain` and
+`contracts`), with its IndexedDB store in `@edgepong/storage-indexeddb` ([03 §2.1](03-architecture.md#21-application-core-packagesapp-core)).
 
 **Decision:** TypeScript full-stack. Its weaknesses are mitigated by engineering: pinned versions +
 Renovate, `dependency-cruiser` in CI, only boring, mature libraries. Vulnerabilities: GitHub Dependabot
@@ -148,7 +149,7 @@ Pub/sub is in-memory behind an `EventBus` port; a Redis adapter only if multiple
 | Forms | react-hook-form + Zod | schemas from `@edgepong/contracts` |
 | UI | Tailwind CSS + shadcn/ui (Radix) | components live in the repo |
 | PWA | `vite-plugin-pwa` (Workbox) | |
-| IndexedDB | `idb` | keys, offline outbox |
+| IndexedDB | `idb` | keys, offline outbox; the app core's store (`storage-indexeddb`) uses the raw API, tested on `fake-indexeddb` |
 | Recovery file KDF | Argon2id via `hash-wasm` | AES-GCM via WebCrypto |
 | Native shells | Capacitor | Android now, iOS later |
 | i18n | i18next | English only in MVP |
