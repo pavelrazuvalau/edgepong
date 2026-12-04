@@ -1,11 +1,12 @@
 import type { LiveMatchState, MatchOutcome, MatchRules, ScoreEvent } from '@edgepong/contracts';
-import type { EloParams } from '@edgepong/domain/rating';
+import { eloCalculator, type EloParams } from '@edgepong/domain/rating';
+import { EloParams as ContractEloParams } from '@edgepong/contracts';
 import type * as Domain from '@edgepong/domain/scoring';
-import { describe, expectTypeOf, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { z } from 'zod';
 import type { EloParams as ContractEloParamsSchema } from '@edgepong/contracts';
 import type { RecordKind as ContractRecordKind } from '@edgepong/contracts';
-import { EloParamsField } from '../leagues/league.record.js';
+import type { LeagueRecord } from '../leagues/league.record.js';
 import type { RecordKind } from './records.js';
 
 // Compile-time proof that the zod-only contracts and the domain types describe the same values
@@ -28,7 +29,7 @@ describe('contracts ↔ domain types', () => {
   });
 
   it('EloParams of the league record', () => {
-    expectTypeOf<z.infer<typeof EloParamsField>>().toEqualTypeOf<EloParams>();
+    expectTypeOf<LeagueRecord['rating']['params']>().toEqualTypeOf<EloParams>();
   });
 
   it('EloParams of the league contract', () => {
@@ -37,5 +38,27 @@ describe('contracts ↔ domain types', () => {
 
   it('RecordKind of the verify view is the record catalog', () => {
     expectTypeOf<ContractRecordKind>().toEqualTypeOf<RecordKind>();
+  });
+});
+
+// The contracts cannot import the domain, so their Elo ranges are a copy: prove both judge the bounds alike.
+describe('EloParams ranges: contracts ↔ domain', () => {
+  const base = { initialRating: 1500, provisionalK: 40, provisionalMatches: 10, k: 20 };
+  it.each([
+    ['initialRating', 100, 3000],
+    ['provisionalK', 1, 100],
+    ['provisionalMatches', 0, 100],
+    ['k', 1, 100],
+  ] as const)('%s accepts %i…%i and nothing outside', (field, min, max) => {
+    for (const [value, valid] of [
+      [min - 1, false],
+      [min, true],
+      [max, true],
+      [max + 1, false],
+    ] as const) {
+      const input = { ...base, [field]: value };
+      expect(ContractEloParams.safeParse(input).success).toBe(valid);
+      expect(eloCalculator.validateParams(input).ok).toBe(valid);
+    }
   });
 });

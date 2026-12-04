@@ -1,6 +1,7 @@
 import { UpdateLeagueSettingsInput, type LeagueView } from '@edgepong/contracts';
 import { err, ok } from '@edgepong/domain';
 import { appError } from '../../shared/app-core-error.js';
+import { canonicalJson } from '../../shared/canonical-json.js';
 import { ChangeSet } from '../../shared/change-set.js';
 import type { CoreEvent } from '../../shared/core-event.js';
 import { defineCommand } from '../../shared/use-case.js';
@@ -36,12 +37,8 @@ export const updateLeagueSettings = defineCommand<UpdateLeagueSettingsInput, Lea
       rating: { calculator: current.rating.calculator, params: params.value },
       updatedAt: deps.clock.now(),
     };
-    const p = current.rating.params;
-    const paramsChanged =
-      p.initialRating !== params.value.initialRating ||
-      p.provisionalK !== params.value.provisionalK ||
-      p.provisionalMatches !== params.value.provisionalMatches ||
-      p.k !== params.value.k;
+    // The same comparison as the rating's params hash: canonical JSON, whatever the key order.
+    const paramsChanged = canonicalJson(current.rating.params) !== canonicalJson(params.value);
     const events: readonly CoreEvent[] = paramsChanged
       ? [{ type: 'LeagueRatingParamsChanged', leagueId: current.id }]
       : [];
