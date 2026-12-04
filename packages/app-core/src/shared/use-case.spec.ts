@@ -105,6 +105,16 @@ describe('defineCommand', () => {
     ]);
   });
 
+  it('does not commit an empty change set and still returns the value', async () => {
+    const { deps, store } = setup();
+    const commit = vi.spyOn(store, 'commit');
+    const run = defineCommand('matches.appendEvents', schema, () =>
+      Promise.resolve(ok({ changes: ChangeSet.empty, value: 7, events: [] })),
+    )(deps);
+    expect(await run(ctx, { displayName: 'Annabelle' })).toEqual(ok({ value: 7, events: [] }));
+    expect(commit).not.toHaveBeenCalled();
+  });
+
   it('returns a commit conflict unchanged and no events, logged as rejected', async () => {
     const { deps, store, logger } = setup();
     await store.commit(addPlayer);

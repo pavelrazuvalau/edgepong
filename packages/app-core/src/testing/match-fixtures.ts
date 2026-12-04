@@ -1,0 +1,80 @@
+import type { ScoreEvent } from '@edgepong/contracts';
+import type { PlayerId } from '@edgepong/domain';
+import { addMember, createLeague } from '../leagues/index.js';
+import { startMatch } from '../matches/index.js';
+import type { LeagueId } from '../shared/ids.js';
+import type { Store } from '../shared/store.js';
+import { ACTOR_ID, seedPlayer, setup } from './use-case-setup.js';
+
+/** The second member of `leagueWithTwo()`. */
+export const OPPONENT_ID = '00000000-0002-7000-8000-000000000001' as PlayerId;
+
+/** ITTF 11-point rules, best of one: a match is over after one game. */
+export const BO1 = {
+  gamesToWin: 1,
+  pointsPerGame: 11,
+  winBy: 2,
+  servesPerTurn: 2,
+  deuceServesPerTurn: 1,
+  swapEndsInDecider: true,
+} as const;
+
+/** Test wiring with a league whose members are the actor (owner) and `OPPONENT_ID` (spec files only). */
+export async function leagueWithTwo(name = 'Office') {
+  const s = setup();
+  await seedPlayer(s.deps, 1, ACTOR_ID);
+  await seedPlayer(s.deps, 2, OPPONENT_ID);
+  const league = await createLeague(s.deps)(s.ctx, { name });
+  if (!league.ok) throw new Error('leagueWithTwo: createLeague failed');
+  const leagueId = league.value.value.id as LeagueId;
+  const member = await addMember(s.deps)(s.ctx, { leagueId, playerId: OPPONENT_ID });
+  if (!member.ok) throw new Error('leagueWithTwo: addMember failed');
+  return { ...s, leagueId };
+}
+
+type Setup = Awaited<ReturnType<typeof leagueWithTwo>>;
+
+/** Starts a live Bo1 match actor (A) vs opponent (B), A serving first; returns its id. */
+export async function startBo1(s: Setup, leagueId = s.leagueId, rated = true): Promise<string> {
+  const r = await startMatch(s.deps)(s.ctx, {
+    leagueId,
+    a: ACTOR_ID,
+    b: OPPONENT_ID,
+    rules: BO1,
+    rated,
+    firstServer: 'A',
+    leftSide: 'A',
+  });
+  if (!r.ok) throw new Error(`startBo1: ${r.error.code}`);
+  return r.value.value.id;
+}
+
+/** A deterministic scorer event id (UUID v7 shape), distinct from `SequentialIds` output. */
+export const eventIdOf = (n: number): string =>
+  `00000000-ffff-7000-8000-${n.toString(16).padStart(12, '0')}`;
+
+/** Gives `events` the ids `eventIdOf(from)`, `eventIdOf(from + 1)`, … */
+export const batch = (from: number, events: readonly ScoreEvent[]) =>
+  events.map((event, i) => ({ eventId: eventIdOf(from + i), event }));
+
+/** `n` points won by `side`. */
+export const points = (side: 'A' | 'B', n: number): ScoreEvent[] =>
+  Array.from({ length: n }, () => ({ type: 'point.won', side }));
+
+/**
+ * A store whose commits wait until `n` are pending, then run in arrival order: every command's read sees the
+ * same snapshot, without relying on timing (deterministic races).
+ */
+export function commitsTogether(inner: Store, n: number): Store {
+  const pending: (() => void)[] = [];
+  return {
+    read: (fn) => inner.read(fn),
+    commit: (changes) =>
+      new Promise((resolve, reject) => {
+        pending.push(() => {
+          inner.commit(changes).then(resolve, reject);
+        });
+        if (pending.length === n) for (const run of pending.splice(0)) run();
+      }),
+  };
+}

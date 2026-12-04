@@ -1,4 +1,4 @@
-import type { MatchOutcome, MatchRules, ScoreEvent } from '@edgepong/contracts';
+import type { LiveMatchState, MatchOutcome, MatchRules, ScoreEvent } from '@edgepong/contracts';
 import type { EloParams } from '@edgepong/domain/rating';
 import type * as Domain from '@edgepong/domain/scoring';
 import { describe, expectTypeOf, it } from 'vitest';
@@ -19,6 +19,10 @@ describe('contracts ↔ domain types', () => {
 
   it('MatchOutcome', () => {
     expectTypeOf<z.infer<typeof MatchOutcome>>().toEqualTypeOf<Domain.MatchOutcome>();
+  });
+
+  it('LiveMatchState', () => {
+    expectTypeOf<LiveMatchState>().toEqualTypeOf<Domain.InProgressState>();
   });
 
   it('EloParams of the league record', () => {

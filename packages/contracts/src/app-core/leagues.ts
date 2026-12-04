@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { MatchRules } from '../matches/match-rules.js';
+import { plainObject } from './plain-object.js';
 import { PlayerView } from './players.js';
 
 const name = z.string().trim().min(1).max(60);
@@ -15,16 +16,6 @@ export const EloParams = z
   })
   .readonly();
 export type EloParams = z.infer<typeof EloParams>;
-
-/**
- * Rules and Elo parameters arrive as plain objects whose values the domain judges (`validateRules`,
- * `validateEloParams`), so a bad value is `RULES_INVALID` / `RATING_PARAMS_INVALID { field }` and not a
- * generic `VALIDATION_FAILED`. Only "is an object" is checked here.
- */
-const plainObject = <T>() =>
-  z.custom<T>((v) => typeof v === 'object' && v !== null && !Array.isArray(v), {
-    message: 'expected an object',
-  });
 
 const rulesInput = plainObject<MatchRules>();
 const eloParamsInput = plainObject<EloParams>();

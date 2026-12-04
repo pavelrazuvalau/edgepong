@@ -35,7 +35,8 @@ export type Query<O> = (
 
 /**
  * A command: parse the input, decide (reads through `deps.store.read`, no I/O besides), commit the change
- * set, then return the value and the events. A commit conflict is returned as is; nothing is retried.
+ * set (skipped when it is empty), then return the value and the events. A commit conflict is returned as
+ * is; nothing is retried.
  * `name` is the log key of the use case, e.g. `matches.recordResult`.
  */
 export function defineCommand<I, O>(
@@ -49,8 +50,11 @@ export function defineCommand<I, O>(
       if (!parsed.success) return err(fromZod(parsed.error));
       const decision = await decide(deps, ctx, parsed.data);
       if (!decision.ok) return decision;
-      const committed = await deps.store.commit(decision.value.changes);
-      if (!committed.ok) return committed;
+      // A decision that writes nothing (e.g. a batch of already stored events) is not committed at all.
+      if (decision.value.changes.changes.length > 0) {
+        const committed = await deps.store.commit(decision.value.changes);
+        if (!committed.ok) return committed;
+      }
       for (const line of decision.value.log ?? []) {
         logSafely((l) => l.info(line.event, line.fields), deps);
       }

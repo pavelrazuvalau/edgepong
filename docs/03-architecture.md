@@ -82,7 +82,8 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   (`INDEXES`) is the one index catalog every store builds.
 - **Read → decide → commit.** A use case reads a consistent snapshot through `Store.read(tx => …)` (awaiting nothing
   but `ReadTx` inside it: an IndexedDB transaction ends at any other await), decides with pure code, and commits one
-  immutable `ChangeSet`. `Store.commit` applies the set atomically or not at all: each put/remove carries an
+  immutable `ChangeSet` (an empty one is not committed: e.g. a resent batch of already stored match events).
+  `Store.commit` applies the set atomically or not at all: each put/remove carries an
   `expectedVersion` (`null` = must not exist; the builder sets the new `version`), and a version mismatch, a
   unique-index clash or a write over an existing match event returns `CONCURRENT_MODIFICATION` naming the
   records. The core never retries it. Readers are written once in the core over `ReadTx`; a store implements only

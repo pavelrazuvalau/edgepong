@@ -83,6 +83,7 @@ export {
 } from './players/index.js';
 export {
   addMember,
+  checkRules,
   createLeague,
   leagueReader,
   listLeagues,
@@ -97,3 +98,14 @@ export {
   type MemberPort,
   type MembershipReader,
 } from './leagues/index.js';
+export {
+  appendEvents,
+  bumpHistory,
+  liveState,
+  matchReader,
+  requireConfirmation,
+  startMatch,
+  toMatchView,
+  type Confirmation,
+  type MatchReader,
+} from './matches/index.js';
