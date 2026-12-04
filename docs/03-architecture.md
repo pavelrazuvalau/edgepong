@@ -93,6 +93,14 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   outcome as entered — is the only input to a decision; the stored fold of a live match (level 1) and the rating
   projection (level 2: entries, standings, `ratingState` watermark against `leagueHistory.version`) are caches,
   rebuilt rather than repaired.
+- **Rating projection** (`rating/`): `rating` reads match history only through `RatedHistoryPort`, which `matches`
+  implements (rated, not deleted, ratable matches in `playedAt`, id order, plus `leagueHistory.version`).
+  `project(league, history)` is a pure full recompute (`ratingCalculators`); the params hash is the canonical JSON
+  of `{ calculator, params }`. `rating.refresh` replaces the league's entries and standings and writes
+  `ratingState` with its read version expected (a lost race is `CONCURRENT_MODIFICATION`); when current and not
+  `full` it writes nothing. `rating.leaderboard` / `rating.playerHistory` never write: a stale projection is
+  recomputed in memory and flagged `fresh: false`. `matches.verify` (level 1: re-fold of live matches) and
+  `rating.verify` (level 2: stored projection vs recompute) report mismatches by record kind and id, never write.
 - **Stores:** `createInMemoryStore()` (in `@edgepong/app-core/testing`, copy-on-write, used by the core's own tests)
   and the IndexedDB store in `packages/storage-indexeddb`; both pass the same `describeStoreContract` suite.
 

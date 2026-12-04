@@ -11,3 +11,4 @@ export * from './matches/score-event.js';
 export * from './app-core/players.js';
 export * from './app-core/leagues.js';
 export * from './app-core/matches.js';
+export * from './app-core/rating.js';

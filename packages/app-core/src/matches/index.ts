@@ -9,3 +9,5 @@ export { listMatches } from './queries/list-matches.query.js';
 export { matchReader, liveState, readView, toMatchView, type MatchReader } from './match-reader.js';
 export { bumpHistory } from './history.js';
 export { requireConfirmation, type Confirmation } from './confirmation.js';
+export { ratedHistory, type RatedHistory, type RatedHistoryPort } from './rated-history.js';
+export { verifyMatches } from './queries/verify-matches.query.js';
