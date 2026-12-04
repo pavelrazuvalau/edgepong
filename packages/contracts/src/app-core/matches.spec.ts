@@ -169,6 +169,10 @@ describe('MatchView', () => {
     expect(MatchView.safeParse({ ...view, mode: 'x' }).success).toBe(false);
     expect(MatchView.safeParse({ ...view, status: 'paused' }).success).toBe(false);
   });
+
+  it('rejects an empty league id', () => {
+    expect(MatchView.safeParse({ ...view, leagueId: '' }).success).toBe(false);
+  });
 });
 
 describe('AppendEventsOutput', () => {

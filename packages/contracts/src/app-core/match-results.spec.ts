@@ -37,8 +37,13 @@ describe('RecordResultInput', () => {
     expect(RecordResultInput.parse(full)).toEqual(full);
   });
 
+  it('defaults rated to true, as StartMatchInput does (R13)', () => {
+    const { rated: _rated, ...unrated } = input;
+    expect(RecordResultInput.parse(unrated)).toEqual({ ...unrated, rated: true });
+  });
+
   it.each([
-    ['a missing rated', { rated: undefined }, 'rated'],
+    ['a non-boolean rated', { rated: 'yes' }, 'rated'],
     ['an unknown outcome kind', { outcome: { kind: 'draw', winner: 'A' } }, 'outcome'],
     ['a negative game score', { outcome: { ...played, games: [[-1, 11]] } }, 'outcome'],
     ['a fractional playedAt', { playedAt: 1.5 }, 'playedAt'],

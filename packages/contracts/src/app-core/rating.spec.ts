@@ -70,6 +70,10 @@ describe('LeaderboardView', () => {
     const r = LeaderboardView.safeParse({ leagueId, fresh: false, rows: [{ ...row, ...patch }] });
     expect(r.error?.issues[0]?.path).toEqual(['rows', 0, field]);
   });
+
+  it('rejects an empty league id', () => {
+    expect(LeaderboardView.safeParse({ leagueId: '', fresh: true, rows: [] }).success).toBe(false);
+  });
 });
 
 describe('PlayerRatingHistoryView', () => {
@@ -104,6 +108,11 @@ describe('VerifyView', () => {
     expect(VerifyView.parse({ leagueId, ok: false, fresh: false, mismatches: [] }).fresh).toBe(
       false,
     );
+  });
+
+  it('rejects an empty league id', () => {
+    const r = VerifyView.safeParse({ leagueId: '', ok: true, fresh: true, mismatches: [] });
+    expect(r.success).toBe(false);
   });
 
   it('rejects level 3 and an unknown record kind', () => {

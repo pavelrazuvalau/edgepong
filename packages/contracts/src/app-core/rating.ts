@@ -37,7 +37,7 @@ export type LeaderboardRow = z.infer<typeof LeaderboardRow>;
  */
 export const LeaderboardView = z
   .strictObject({
-    leagueId: z.string(),
+    leagueId: id,
     fresh: z.boolean(),
     rows: z.array(LeaderboardRow).readonly(),
   })
@@ -100,7 +100,7 @@ export type VerifyMismatch = z.infer<typeof VerifyMismatch>;
  */
 export const VerifyView = z
   .strictObject({
-    leagueId: z.string(),
+    leagueId: id,
     ok: z.boolean(),
     fresh: z.boolean(),
     mismatches: z.array(VerifyMismatch).readonly(),

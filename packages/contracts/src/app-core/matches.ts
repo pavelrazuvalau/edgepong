@@ -99,7 +99,7 @@ export type LiveMatchState = z.infer<typeof LiveMatchState>;
 export const MatchView = z
   .strictObject({
     id: z.string(),
-    leagueId: z.string(),
+    leagueId: id,
     a: z.string(),
     b: z.string(),
     rules: MatchRules,
@@ -130,14 +130,15 @@ export type AppendEventsOutput = z.infer<typeof AppendEventsOutput>;
 /**
  * A result entered after the fact (MT-2, MT-3) between two active members. `rules` default to the league's
  * default rules; the outcome is judged against them by the domain (`RESULT_INVALID { game, problem }`).
- * `playedAt` (epoch ms) defaults to now; `confirmation` is MT-7.
+ * `rated` defaults to true (a friendly match says `rated: false`), `playedAt` (epoch ms) to now; `confirmation`
+ * is MT-7.
  */
 export const RecordResultInput = z.strictObject({
   leagueId: id,
   a: id,
   b: id,
   rules: plainObject<MatchRules>().optional(),
-  rated: z.boolean(),
+  rated: z.boolean().default(true),
   outcome: MatchOutcome,
   playedAt: epochMs.optional(),
   confirmation,

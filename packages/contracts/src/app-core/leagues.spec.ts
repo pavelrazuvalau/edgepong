@@ -3,6 +3,7 @@ import {
   CreateLeagueInput,
   EloParams,
   LeagueView,
+  ListMembersInput,
   MemberInput,
   MemberView,
   UpdateLeagueSettingsInput,
@@ -70,6 +71,14 @@ describe('MemberInput', () => {
   it('needs both ids', () => {
     expect(MemberInput.safeParse({ leagueId: id, playerId: id }).success).toBe(true);
     expect(MemberInput.safeParse({ leagueId: id }).success).toBe(false);
+  });
+});
+
+describe('ListMembersInput', () => {
+  it('needs a non-empty league id and nothing else', () => {
+    expect(ListMembersInput.parse({ leagueId: id })).toEqual({ leagueId: id });
+    expect(ListMembersInput.safeParse({ leagueId: '' }).success).toBe(false);
+    expect(ListMembersInput.safeParse({ leagueId: id, extra: 1 }).success).toBe(false);
   });
 });
 

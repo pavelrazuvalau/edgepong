@@ -12,6 +12,7 @@ export const MatchOutcome = z.discriminatedUnion('kind', [
   z
     .strictObject({ kind: z.literal('played'), winner: Side, games: z.array(GameScore).readonly() })
     .readonly(),
+  /** A match ended early: `games` are the games played so far, and the last game may be partial. */
   z
     .strictObject({
       kind: z.enum(['retired', 'disqualified']),
