@@ -15,6 +15,12 @@ import { expectedRows, ratingRows } from './rating-oracle.js';
 const STEPS = 200;
 
 /**
+ * The time budget of one seed: about 0.5 s alone on the in-memory store and 2 s on fake-indexeddb, several
+ * times that while every package's tests run at once (vitest's default of 5 s was exceeded there).
+ */
+const SEED_TIMEOUT_MS = 60_000;
+
+/**
  * Checks the levels of truth of one league after a step (spec 4a §5.4); returns whether its projection is
  * stale. (1) every live match's stored outcome equals a re-fold of its events (`matches.verify`); (2) a fresh
  * projection equals a full recompute, a stale one reports only its watermark, and after `rating.refresh` it
@@ -111,8 +117,11 @@ export function describeInvariants(
 ): void {
   describe(`invariants (spec 4a §5.4): ${name}`, () => {
     for (const seed of seeds) {
-      it(`seed ${seed}: levels 1 and 2 stay right after each of ${STEPS} random commands`, () =>
-        runInvariantSeed(makeStore, seed));
+      it(
+        `seed ${seed}: levels 1 and 2 stay right after each of ${STEPS} random commands`,
+        () => runInvariantSeed(makeStore, seed),
+        SEED_TIMEOUT_MS,
+      );
     }
   });
 }
