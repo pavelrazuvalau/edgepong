@@ -31,7 +31,6 @@ import type { CoreEvent } from './shared/core-event.js';
 import type { Ctx } from './shared/ctx.js';
 import type { CoreDeps } from './shared/deps.js';
 import { logSafely } from './shared/dispatch.js';
-import { StorageError } from './shared/storage-error.js';
 import type { Command, Query } from './shared/use-case.js';
 
 /** The output of a command (its `value`) or of a query. */
@@ -42,9 +41,7 @@ export type Member<U> = (ctx: Ctx, input: unknown) => Promise<Result<OutputOf<U>
 
 /**
  * The use cases of the app core by context (spec 4a §4, §7), wired to one set of `CoreDeps`. A command's result
- * reflects its commit: once the change set is written the command returns ok, even when the follow-up rating
- * refresh then fails on storage. That failure is logged (`error usecase.failed`, `useCase: rating.refresh`) and
- * leaves the projection stale (`rating.verify` → `fresh: false`) until the next refresh heals it.
+ * reflects its commit, whatever its follow-up rating refresh does (see `refreshAfter` in `composition.ts`).
  */
 export interface AppCore {
   readonly players: {
@@ -85,10 +82,8 @@ export interface AppCore {
 
 /**
  * The composition root of the app core (spec 4a §4): every use case bound to `deps`. A command that succeeds
- * with events has the rating of each league in its events refreshed before it returns (spec 4a §5.3). A command's
- * result reflects its commit: a refresh that fails afterwards (storage, lost race) leaves the projection stale
- * (`rating.verify` → `fresh: false`) for the next refresh to heal, and never turns a committed write into a
- * failure — retrying a non-idempotent command such as `matches.recordResult` would duplicate it.
+ * with events has the rating of each league in its events refreshed before it returns (spec 4a §5.3); how a
+ * failing refresh is handled is described on `refreshAfter`.
  */
 export function createAppCore(deps: CoreDeps): AppCore {
   const command = <O>(c: Command<O>) => refreshingCommand(deps, c);
@@ -144,13 +139,16 @@ export function refreshingCommand<O>(
 
 /**
  * Refreshes the rating of each distinct league in `events`, in order (spec 4a §5.3), after their command has
- * committed. Neither of these turns the committed command into a failure; the projection stays detectably stale
- * (queries recompute, `fresh: false`) until the next refresh:
- * - a thrown `StorageError` — already logged by the refresh's own dispatch as `error usecase.failed` — is not
- *   rethrown; the remaining leagues are still refreshed;
- * - a lost race (`CONCURRENT_MODIFICATION`) is logged as `info rating.refresh.conflict`.
- * Any other throw propagates. Any other error value cannot be an expected failure after a successful commit
- * (e.g. an event naming a league the refresh cannot find): it is a programming error and is thrown.
+ * committed. The committed write is the truth: no refresh failure turns it into a failure, because a caller that
+ * retried a non-idempotent command such as `matches.recordResult` would duplicate it. Every failure is logged,
+ * the remaining leagues are still refreshed, and the projection stays detectably stale (queries recompute,
+ * `rating.verify` → `fresh: false`) until the next refresh:
+ * - a throw — a `StorageError` or anything else — is already logged by the refresh's own dispatch as
+ *   `error usecase.failed` (`INTERNAL_ERROR` with `errorName` for a non-storage throw) and is not rethrown;
+ * - a lost race (`CONCURRENT_MODIFICATION`) is logged as `warn rating.refresh.conflict`; it is not retried
+ *   (spec 4a §5.2): the winner may have read an older history, so the projection can stay stale;
+ * - any other error value cannot be an expected failure after a successful commit (e.g. an event naming a league
+ *   the refresh cannot find): it is logged as `error rating.refresh.failed { leagueId, errorCode }`.
  */
 async function refreshAfter(deps: CoreDeps, ctx: Ctx, events: readonly CoreEvent[]): Promise<void> {
   const refresh = refreshRating(deps);
@@ -158,14 +156,16 @@ async function refreshAfter(deps: CoreDeps, ctx: Ctx, events: readonly CoreEvent
     let r: Awaited<ReturnType<typeof refresh>>;
     try {
       r = await refresh(ctx, { leagueId });
-    } catch (thrown) {
-      if (thrown instanceof StorageError) continue;
-      throw thrown;
+    } catch {
+      // Logged as `usecase.failed` by the refresh's dispatch (see above); the committed result stands.
+      continue;
     }
     if (r.ok) continue;
-    if (r.error.code !== 'CONCURRENT_MODIFICATION') {
-      throw new Error('rating refresh failed', { cause: r.error });
+    const { code } = r.error;
+    if (code === 'CONCURRENT_MODIFICATION') {
+      logSafely((l) => l.warn('rating.refresh.conflict', { leagueId }), deps);
+    } else {
+      logSafely((l) => l.error('rating.refresh.failed', { leagueId, errorCode: code }), deps);
     }
-    logSafely((l) => l.info('rating.refresh.conflict', { leagueId }), deps);
   }
 }

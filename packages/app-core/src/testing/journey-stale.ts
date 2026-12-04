@@ -12,7 +12,7 @@ import { touchRatingState } from './racing-store.js';
 
 /**
  * A lost refresh (spec 4a §5.3): another writer's `ratingState` is committed just before the composition's
- * refresh, which then is `CONCURRENT_MODIFICATION` → `info rating.refresh.conflict`. The leaderboard is still
+ * refresh, which then is `CONCURRENT_MODIFICATION` → `warn rating.refresh.conflict`. The leaderboard is still
  * right (`fresh: false`, recomputed in memory) and the next refresh persists it. With `printLog`, prints the
  * journey's log lines: the owner's showcase of real log lines (spec 4a §4.3).
  */
@@ -27,7 +27,7 @@ export async function journeyStale(makeStore: MakeStore, printLog: boolean): Pro
   await recordJ3(h, ctx, { leagueId, a: ctx.actor, b: bob, playedAt: 2000 });
 
   expect(h.logger.lines).toContainEqual({
-    level: 'info',
+    level: 'warn',
     event: 'rating.refresh.conflict',
     fields: { leagueId },
   });

@@ -2,7 +2,6 @@ import { ok, type MatchId } from '@edgepong/domain';
 import { describe, expect, it } from 'vitest';
 import { createAppCore, refreshingCommand } from './composition.js';
 import { createLeague } from './leagues/index.js';
-import { appError } from './shared/app-core-error.js';
 import { StorageError } from './shared/storage-error.js';
 import type { LeagueId } from './shared/ids.js';
 import type { RecordKind } from './shared/records.js';
@@ -133,7 +132,7 @@ describe('createAppCore (spec 4a §4, §5.3)', () => {
     expect(refreshes).toHaveLength(2);
   });
 
-  it('a refresh that loses its race is logged as rating.refresh.conflict; the projection stays stale', async () => {
+  it('a refresh that loses its race is logged as warn rating.refresh.conflict; the projection stays stale', async () => {
     const s = await leagueWithTwo();
     const racing = interposingStore(s.deps.store);
     const core = createAppCore({ ...s.deps, store: racing.store });
@@ -146,7 +145,7 @@ describe('createAppCore (spec 4a §4, §5.3)', () => {
     const second = await core.matches.recordResult(s.ctx, { ...j3(s), playedAt: 2000 });
     expect(second).toMatchObject({ ok: true, value: { status: 'finished' } });
     expect(s.logger.lines.slice(lines)).toContainEqual({
-      level: 'info',
+      level: 'warn',
       event: 'rating.refresh.conflict',
       fields: { leagueId: s.leagueId },
     });
@@ -181,7 +180,7 @@ describe('createAppCore (spec 4a §4, §5.3)', () => {
     ).toMatchObject({ ok: true, value: { fresh: false } });
   });
 
-  it('a non-storage throw of the follow-up refresh propagates', async () => {
+  it('a non-storage throw of the follow-up refresh still returns the committed result (logged, stale)', async () => {
     const s = await leagueWithTwo();
     let committed = false;
     const store: Store = {
@@ -196,23 +195,80 @@ describe('createAppCore (spec 4a §4, §5.3)', () => {
       },
     };
     const core = createAppCore({ ...s.deps, store });
+    const lines = s.logger.lines.length;
 
-    await expect(core.matches.recordResult(s.ctx, j3(s))).rejects.toThrow(TypeError);
+    const recorded = await core.matches.recordResult(s.ctx, j3(s));
+
+    expect(recorded).toMatchObject({ ok: true, value: { status: 'finished' } });
+    expect(s.logger.lines.slice(lines)).toContainEqual({
+      level: 'error',
+      event: 'usecase.failed',
+      fields: expect.objectContaining({
+        useCase: 'rating.refresh',
+        errorCode: 'INTERNAL_ERROR',
+        errorName: 'TypeError',
+      }) as unknown,
+    });
+    expect(
+      await createAppCore(s.deps).rating.verify(s.ctx, { leagueId: s.leagueId }),
+    ).toMatchObject({ ok: true, value: { fresh: false } });
   });
 
-  it('any other refresh failure is a bug: it throws with the error as cause', async () => {
+  it('a refresh error value other than a lost race is logged as error rating.refresh.failed; the result stands', async () => {
     const s = await leagueWithTwo();
     const core = createAppCore({ ...s.deps, store: leaguesVanishAfterCommit(s.deps.store) });
+    const lines = s.logger.lines.length;
 
-    const thrown = await core.matches.recordResult(s.ctx, j3(s)).then(
-      () => undefined,
-      (e: unknown) => e,
-    );
-    expect(thrown).toBeInstanceOf(Error);
-    expect(thrown).toMatchObject({
-      message: 'rating refresh failed',
-      cause: appError('LEAGUE_NOT_FOUND', { leagueId: s.leagueId }),
+    const recorded = await core.matches.recordResult(s.ctx, j3(s));
+
+    expect(recorded).toMatchObject({ ok: true, value: { status: 'finished' } });
+    expect(s.logger.lines.slice(lines)).toContainEqual({
+      level: 'error',
+      event: 'rating.refresh.failed',
+      fields: { leagueId: s.leagueId, errorCode: 'LEAGUE_NOT_FOUND' },
     });
+  });
+
+  it('a failure of one league refresh does not stop the next league from refreshing', async () => {
+    const s = await leagueWithTwo();
+    let reads = 0;
+    let committed = false;
+    const store: Store = {
+      read: (fn) => {
+        // The first read after the commit is the first league's refresh: it fails, the second runs.
+        if (committed && (reads += 1) === 1) throw new TypeError('boom');
+        return s.deps.store.read(fn);
+      },
+      commit: async (changes) => {
+        const r = await s.deps.store.commit(changes);
+        committed = true;
+        return r;
+      },
+    };
+    const other = await createLeague(s.deps)(s.ctx, { name: 'Other' });
+    if (!other.ok) throw new Error('createLeague failed');
+    const otherId = other.value.value.id as LeagueId;
+    const twoLeagues: Command<string> = () => () =>
+      Promise.resolve(
+        ok({
+          value: 'done',
+          events: [
+            { type: 'LeagueRatingParamsChanged', leagueId: s.leagueId },
+            { type: 'LeagueRatingParamsChanged', leagueId: otherId },
+          ],
+        }),
+      );
+    committed = true;
+    const lines = s.logger.lines.length;
+
+    const r = await refreshingCommand({ ...s.deps, store }, twoLeagues)(s.ctx, {});
+
+    expect(r).toEqual(ok('done'));
+    const refreshes = s.logger.lines
+      .slice(lines)
+      .filter((l) => l.fields['useCase'] === 'rating.refresh')
+      .map((l) => l.event);
+    expect(refreshes).toEqual(['usecase.failed', 'usecase.completed']);
   });
 
   it('queries and every member of the facade run their use case', async () => {

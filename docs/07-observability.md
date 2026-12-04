@@ -88,7 +88,8 @@ Business lines are written after the commit, so a line never claims a change tha
 | `match.started` / `match.finished` / `match.corrected` / `match.deleted` | `info` | the match changed state and the change committed |
 | `league.created` | `info` | a league was created |
 | `rating.refreshed` | `info` | a league's rating projection was rewritten |
-| `rating.refresh.conflict` | `info` | a refresh after a command lost a race (`CONCURRENT_MODIFICATION`); the projection stays stale |
+| `rating.refresh.conflict` | `warn` | a refresh after a command lost a race (`CONCURRENT_MODIFICATION`, `leagueId`); not retried, the projection may stay stale (queries recompute, `fresh: false`) until the next refresh |
+| `rating.refresh.failed` | `error` | a refresh after a command returned any other error value (`leagueId`, `errorCode`): a bug; the committed result is still returned and the projection stays stale |
 
 ### Error codes from the application core
 

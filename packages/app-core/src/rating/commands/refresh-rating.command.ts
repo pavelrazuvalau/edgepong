@@ -16,8 +16,10 @@ type Outcome = Result<Decision<RefreshRatingOutput>, AppCoreError>;
  * `rating.refresh` (RT-2, spec 4a §5.3): recomputes a league's rating from its history when the stored
  * projection is stale (watermark or params hash), or always with `full: true`, and replaces the league's
  * entries and standings and its `ratingState` in one change set. The state is written with the read version
- * expected, so of two refreshes from one snapshot the second is `CONCURRENT_MODIFICATION` (never retried:
- * the first one's result is as good). A current league writes and logs nothing.
+ * expected, so of two refreshes from one snapshot the second is `CONCURRENT_MODIFICATION`, never retried in the
+ * core (spec 4a §5.2). The winner may have read an older history than the loser (it read before a later result
+ * committed): the projection then stays stale — queries recompute and report `fresh: false` — until the next
+ * refresh. A current league writes and logs nothing.
  */
 export const refreshRating = defineCommand<RefreshRatingInput, RefreshRatingOutput>(
   'rating.refresh',

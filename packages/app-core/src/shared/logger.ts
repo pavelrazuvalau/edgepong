@@ -8,10 +8,12 @@ export type BusinessLogEvent =
   | 'match.corrected'
   | 'match.deleted'
   | 'league.created'
-  | 'rating.refreshed'
-  | 'rating.refresh.conflict';
+  | 'rating.refreshed';
 
-export type LogEvent = UseCaseLogEvent | BusinessLogEvent;
+/** What `createAppCore` logs about the rating refresh that follows a committed command. */
+export type RefreshLogEvent = 'rating.refresh.conflict' | 'rating.refresh.failed';
+
+export type LogEvent = UseCaseLogEvent | BusinessLogEvent | RefreshLogEvent;
 
 /** One business log line a command asks the runner to write once its change set is committed. */
 export interface BusinessLog {

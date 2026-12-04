@@ -118,11 +118,12 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
 - **Composition** (`composition.ts`): `createAppCore(deps)` binds every use case to one `CoreDeps` and groups them
   by context (`players`, `profile`, `leagues`, `matches`, `rating`). A member returns the command's value; the events
   stay inside: after a successful command with events it runs `rating.refresh` once per league named in them. A
-  command's result reflects its commit: a refresh that then throws `StorageError` (logged by its dispatch as
-  `error usecase.failed`) or loses its race (`CONCURRENT_MODIFICATION`, logged `info rating.refresh.conflict`) does
-  not fail the command; the projection stays detectably stale (`rating.verify` → `fresh: false`) until the next
-  refresh heals it, so a caller never retries — and duplicates — a committed write. Any other refresh error value
-  is a bug and throws (`rating refresh failed`, with the error as cause); a non-storage throw propagates.
+  command's result reflects its commit, so a caller never retries — and duplicates — a committed write: no refresh
+  failure fails the command. A throw (`StorageError` or any other) is logged by the refresh's dispatch as
+  `error usecase.failed`; a lost race (`CONCURRENT_MODIFICATION`) is logged `warn rating.refresh.conflict` and not
+  retried (the winner may have read an older history); any other error value is a bug, logged `error
+  rating.refresh.failed`. The remaining leagues are still refreshed, and the projection stays detectably stale
+  (queries recompute, `rating.verify` → `fresh: false`) until the next refresh.
 - **Stores:** `createInMemoryStore()` (in `@edgepong/app-core/testing`, copy-on-write, used by the core's own tests)
   and `openIndexedDbStore({ name?, factory? })` in `packages/storage-indexeddb` (local mode; database `edgepong`);
   both pass the same `describeStoreContract` suite, journeys and invariants. The testing entry has
