@@ -54,6 +54,13 @@ Packages:
 - `packages/domain` — **no** dependencies (no runtime deps, no Node APIs, no DOM) (`pkg-domain-no-deps`, `pkg-no-node-builtins`).
 - `packages/contracts` → `zod` only (`pkg-contracts-zod-only`).
 - `packages/auth-protocol` → `contracts`; no Node- or DOM-specific APIs (encodings implemented by hand) (`pkg-auth-protocol-contracts-only`).
+- `packages/app-core` → `domain`, `contracts`, `zod` (`pkg-app-core-deps`); only `src/testing/**` may import `vitest`
+  (`app-core-vitest-only-in-testing`). No Node built-ins; no browser/DOM globals, `Date`, `crypto` or `Math.random`
+  outside spec files (ESLint `no-restricted-globals` / `no-restricted-properties`): time, ids and storage come
+  through ports.
+- `packages/storage-indexeddb` → `app-core`, `contracts`, `zod`; no Node built-ins (`pkg-storage-indexeddb-deps`).
+- `pkg-no-node-builtins` covers `domain`, `contracts`, `auth-protocol`, `app-core`, `storage-indexeddb`. Package rules
+  exempt test code (`*.spec.ts`, `*.bench.ts`).
 
 Client (FSD): `app → pages → widgets → features → entities → shared` (`fsd-layer-order`); a slice is imported only
 through its `index.ts` (`fsd-slice-via-index`); slices of the same layer do not import each other (`fsd-no-same-layer-slices`).
@@ -87,6 +94,8 @@ through its `index.ts` (`fsd-slice-via-index`); slices of the same layer do not 
 | Level | Where | Tool | Requirement |
 |---|---|---|---|
 | Domain | `packages/domain` | Vitest + JSON test vectors | ≥ 90% coverage, all scoring rules and formats |
+| App core | `packages/app-core` | Vitest + the in-memory store (`@edgepong/app-core/testing`), `FakeClock`, `SequentialIds` | ≥ 90% coverage; every use case: happy path + each failure code |
+| Store contract | `packages/app-core` (in-memory), `packages/storage-indexeddb` (`fake-indexeddb`) | `describeStoreContract` | both stores pass the same suite; `storage-indexeddb` ≥ 90% coverage |
 | Application | `modules/*/application` | Vitest + in-memory repositories | every command: happy path + failures |
 | Infrastructure | repositories | Vitest + real SQLite in a temp file | |
 | API / WS | `apps/server/test` | Fastify inject + `ws` client | contracts checked against Zod schemas |

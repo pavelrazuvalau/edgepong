@@ -1,0 +1,26 @@
+import type { MatchOutcome, MatchRules, ScoreEvent } from '@edgepong/contracts';
+import type { EloParams } from '@edgepong/domain/rating';
+import type * as Domain from '@edgepong/domain/scoring';
+import { describe, expectTypeOf, it } from 'vitest';
+import type { z } from 'zod';
+import { EloParamsField } from '../leagues/league.record.js';
+
+// Compile-time proof that the zod-only contracts and the domain types describe the same values
+// (spec 4a §4.1): a drift fails `pnpm typecheck`.
+describe('contracts ↔ domain types', () => {
+  it('MatchRules', () => {
+    expectTypeOf<z.infer<typeof MatchRules>>().toEqualTypeOf<Domain.MatchRules>();
+  });
+
+  it('ScoreEvent', () => {
+    expectTypeOf<z.infer<typeof ScoreEvent>>().toEqualTypeOf<Domain.ScoreEvent>();
+  });
+
+  it('MatchOutcome', () => {
+    expectTypeOf<z.infer<typeof MatchOutcome>>().toEqualTypeOf<Domain.MatchOutcome>();
+  });
+
+  it('EloParams of the league record', () => {
+    expectTypeOf<z.infer<typeof EloParamsField>>().toEqualTypeOf<EloParams>();
+  });
+});

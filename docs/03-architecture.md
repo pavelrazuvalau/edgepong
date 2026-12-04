@@ -23,6 +23,8 @@ edgepong/
 │  └─ web/                    React + Vite (PWA); Capacitor `android/` arrives in Phase 6, `ios/` later
 ├─ packages/
 │  ├─ domain/                 pure TS: scoring, rating, tournament, shared
+│  ├─ app-core/               framework-free use cases + ports (players, leagues, matches, rating); `/testing` entry
+│  ├─ storage-indexeddb/      the app core's IndexedDB store (local mode)
 │  ├─ contracts/              Zod schemas: REST DTOs, WS protocol, error codes
 │  ├─ auth-protocol/          canonical payloads for signatures, base64url, protocol versions
 │  └─ config/                 shared tsconfig, eslint, vitest presets
@@ -47,14 +49,50 @@ graph LR
   web[apps/web] --> contracts
   web --> domain
   web --> authp[auth-protocol]
+  web -. Phase 6 .-> core
+  web -. Phase 6 .-> idb
   server[apps/server] --> contracts
   server --> domain
   server --> authp
+  server -. Phase 8 .-> core
+  core[app-core] --> domain
+  core --> contracts
+  core --> zod
+  idb[storage-indexeddb] --> core
+  idb --> contracts
+  idb --> zod
   contracts --> zod((zod))
   authp --> contracts
 ```
 
-`packages/domain` depends on nothing, not even `zod`.
+`packages/domain` depends on nothing, not even `zod`. `packages/app-core` uses no browser, DOM or Node API and
+holds no clock or randomness of its own, so the same code runs on the APK, the local web server and (Phase 8) the
+server; only its `src/testing/**` (the `@edgepong/app-core/testing` entry) imports `vitest`, an optional peer
+dependency.
+
+### 2.1 Application core (`packages/app-core`)
+
+The use cases of local mode and, from Phase 8, of the server ([ADR-0011](adr/0011-local-mode-and-shared-app-core.md);
+design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
+
+- **Contexts** `players`, `leagues`, `matches`, `rating` mirror the future server modules (§3); `shared/` is the
+  kernel: branded ids (`LeagueId`, `MembershipId`, `EventId`), the `Clock` / `IdGenerator` ports, `AppCoreError`
+  (typed details per catalog code), `StorageError`, the record catalog and the store port. Every record schema lives
+  in the context that owns it and is collected in `shared/records.ts` (`RECORD_SCHEMAS`); `shared/indexes.ts`
+  (`INDEXES`) is the one index catalog every store builds.
+- **Read → decide → commit.** A use case reads a consistent snapshot through `Store.read(tx => …)` (awaiting nothing
+  but `ReadTx` inside it: an IndexedDB transaction ends at any other await), decides with pure code, and commits one
+  immutable `ChangeSet`. `Store.commit` applies the set atomically or not at all: each put/remove carries an
+  `expectedVersion` (`null` = must not exist; the builder sets the new `version`), and a version mismatch, a
+  unique-index clash or a write over an existing match event returns `CONCURRENT_MODIFICATION` naming the
+  records. The core never retries it. Readers are written once in the core over `ReadTx`; a store implements only
+  `ReadTx` and `commit`. Storage failures throw `StorageError` (`STORAGE_*`), expected failures are `Result`s.
+- **Levels of truth** (spec §5.4): level 0 — players, leagues, memberships, the append-only match event log, the
+  outcome as entered — is the only input to a decision; the stored fold of a live match (level 1) and the rating
+  projection (level 2: entries, standings, `ratingState` watermark against `leagueHistory.version`) are caches,
+  rebuilt rather than repaired.
+- **Stores:** `createInMemoryStore()` (in `@edgepong/app-core/testing`, copy-on-write, used by the core's own tests)
+  and the IndexedDB store in `packages/storage-indexeddb`; both pass the same `describeStoreContract` suite.
 
 ## 3. Server (`apps/server`)
 

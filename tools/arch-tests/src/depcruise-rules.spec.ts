@@ -21,6 +21,9 @@ const RULES = [
   'pkg-contracts-zod-only',
   'pkg-auth-protocol-contracts-only',
   'pkg-no-node-builtins',
+  'pkg-app-core-deps',
+  'pkg-storage-indexeddb-deps',
+  'app-core-vitest-only-in-testing',
   'fsd-layer-order',
   'fsd-no-same-layer-slices',
   'fsd-slice-via-index',
@@ -121,12 +124,33 @@ const EXPECTED: Record<string, string[]> = {
   'pkg-no-node-builtins': [
     ...at(
       'pkg-no-node-builtins',
-      ...['domain', 'contracts', 'auth-protocol'].map((p) => `packages/${p}/src/bad.ts`),
+      ...['domain', 'contracts', 'auth-protocol', 'app-core', 'storage-indexeddb'].map(
+        (p) => `packages/${p}/src/bad.ts`,
+      ),
     ),
     ...at('pkg-domain-no-deps', 'packages/domain/src/bad.ts'),
     ...at('pkg-contracts-zod-only', 'packages/contracts/src/bad.ts'),
     ...at('pkg-auth-protocol-contracts-only', 'packages/auth-protocol/src/bad.ts'),
+    ...at('pkg-app-core-deps', 'packages/app-core/src/bad.ts'),
+    ...at('pkg-storage-indexeddb-deps', 'packages/storage-indexeddb/src/bad.ts'),
   ],
+  'pkg-app-core-deps': [
+    ...at(
+      'pkg-app-core-deps',
+      ...['uses-react', 'uses-node-fs', 'uses-storage-indexeddb'].map(
+        (f) => `packages/app-core/src/${f}.ts`,
+      ),
+    ),
+    ...at('pkg-no-node-builtins', 'packages/app-core/src/uses-node-fs.ts'),
+  ],
+  'pkg-storage-indexeddb-deps': at(
+    'pkg-storage-indexeddb-deps',
+    ...['uses-drizzle', 'uses-domain'].map((f) => `packages/storage-indexeddb/src/${f}.ts`),
+  ),
+  'app-core-vitest-only-in-testing': at(
+    'app-core-vitest-only-in-testing',
+    'packages/app-core/src/shared/x.ts',
+  ),
   'fsd-layer-order': layerOrder,
   'fsd-no-same-layer-slices': at(
     'fsd-no-same-layer-slices',

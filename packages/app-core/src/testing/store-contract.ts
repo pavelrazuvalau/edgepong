@@ -1,0 +1,26 @@
+import { describe } from 'vitest';
+import type { Store } from '../shared/store.js';
+import {
+  describeScopeContract,
+  describeVersionContract,
+  describeWriteContract,
+} from './store-contract-commit.js';
+import { describeRaceContract } from './store-contract-race.js';
+import { describeLookupContract, describeSnapshotContract } from './store-contract-read.js';
+import { describeUniqueContract } from './store-contract-unique.js';
+
+/**
+ * The behavior every `Store` must have (spec 4a §10): run it against each implementation with a factory that
+ * returns a new, empty store per call.
+ */
+export function describeStoreContract(name: string, makeStore: () => Promise<Store>): void {
+  describe(`store contract: ${name}`, () => {
+    describeVersionContract(makeStore);
+    describeWriteContract(makeStore);
+    describeScopeContract(makeStore);
+    describeRaceContract(makeStore);
+    describeUniqueContract(makeStore);
+    describeLookupContract(makeStore);
+    describeSnapshotContract(makeStore);
+  });
+}

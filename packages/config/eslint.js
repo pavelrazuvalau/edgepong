@@ -19,6 +19,34 @@ const sizeRules = {
   'max-params': ['warn', 4],
 };
 
+/**
+ * The app core runs in the browser, on Android and in Node: no host globals, no own clock or randomness
+ * (time and ids come through the Clock / IdGenerator ports). Spec files may use them.
+ */
+const APP_CORE_HOST_GLOBALS = [
+  'window',
+  'document',
+  'indexedDB',
+  'navigator',
+  'localStorage',
+  'sessionStorage',
+  'crypto',
+  'Date',
+];
+const appCoreRules = {
+  'no-restricted-globals': [
+    'error',
+    ...APP_CORE_HOST_GLOBALS.map((name) => ({
+      name,
+      message: 'The app core uses no host globals: inject a port (Clock, IdGenerator, Store).',
+    })),
+  ],
+  'no-restricted-properties': [
+    'error',
+    { object: 'Math', property: 'random', message: 'Use a RandomSource port or a seeded random.' },
+  ],
+};
+
 /** @returns {import('eslint').Linter.Config[]} */
 export function edgepongEslint() {
   return [
@@ -35,6 +63,11 @@ export function edgepongEslint() {
     },
     { files: ['**/*.{js,cjs,mjs}'], ...tseslint.configs.disableTypeChecked },
     { files: ['**/*.{ts,tsx,js,cjs,mjs}'], ignores: SIZE_EXEMPT, rules: sizeRules },
+    {
+      files: ['**/packages/app-core/src/**/*.ts'],
+      ignores: ['**/*.spec.ts', '**/*.bench.ts'],
+      rules: appCoreRules,
+    },
     prettier,
   ];
 }

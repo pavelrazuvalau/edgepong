@@ -36,4 +36,30 @@ describe('eslint preset', () => {
     );
     expect(size).toEqual([]);
   });
+
+  // Each offender as `<rule> <severity> <name quoted in the message>`.
+  const restrictedIn = (result: ESLint.LintResult): string[] =>
+    result.messages
+      .filter(
+        (m) => m.ruleId === 'no-restricted-globals' || m.ruleId === 'no-restricted-properties',
+      )
+      .map((m) => `${m.ruleId} ${m.severity} ${/'([^']+)'/.exec(m.message)?.[1]}`)
+      .sort();
+
+  it('forbids host globals, time and randomness in the app core', async () => {
+    const result = await lint(fixture('packages/app-core/src/uses-browser-global.ts'));
+    const globals = ['window', 'document', 'indexedDB', 'navigator', 'localStorage'];
+    globals.push('sessionStorage', 'crypto', 'Date');
+    expect(restrictedIn(result)).toEqual(
+      [
+        ...globals.map((g) => `no-restricted-globals 2 ${g}`),
+        'no-restricted-properties 2 Math.random',
+      ].sort(),
+    );
+  });
+
+  it('lets app-core spec files use host globals', async () => {
+    const result = await lint(fixture('packages/app-core/src/uses-browser-global.spec.ts'));
+    expect(restrictedIn(result)).toEqual([]);
+  });
 });
