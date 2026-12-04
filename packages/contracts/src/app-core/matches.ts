@@ -34,8 +34,10 @@ export type StartMatchInput = z.infer<typeof StartMatchInput>;
 
 /**
  * Score events of a live match (LV-1, LV-2, LV-9). `eventId` is the scorer's idempotency key: an id already
- * stored for the match is acknowledged, not applied again; one id twice in a batch is invalid. The batch that
- * ends the match must carry `confirmation` (MT-7).
+ * stored for the match with the same event is acknowledged, not applied again. One id twice in a batch, an id
+ * resent with another event (`events.<i>`, `conflicting-resend`) and an id stored for another match
+ * (`events.<i>.eventId`, `duplicate`) are `VALIDATION_FAILED`. The batch that ends the match must carry
+ * `confirmation` (MT-7).
  */
 export const AppendEventsInput = z.strictObject({
   matchId: id,

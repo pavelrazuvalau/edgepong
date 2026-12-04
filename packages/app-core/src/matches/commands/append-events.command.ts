@@ -1,6 +1,6 @@
 import { AppendEventsInput, type AppendEventsOutput } from '@edgepong/contracts';
 import { err, ok, type MatchId, type Result } from '@edgepong/domain';
-import { appError, type AppCoreError } from '../../shared/app-core-error.js';
+import { appError, type AppCoreError, type ValidationIssue } from '../../shared/app-core-error.js';
 import { ChangeSet } from '../../shared/change-set.js';
 import type { CoreDeps } from '../../shared/deps.js';
 import type { EventId } from '../../shared/ids.js';
@@ -16,7 +16,8 @@ type Outcome = Result<Decision<AppendEventsOutput>, AppCoreError>;
 
 /**
  * `matches.appendEvents` (LV-1, LV-2, LV-9): appends score events to a live match, idempotent on `eventId`
- * (an id already stored is acknowledged, not applied again). Every append re-folds the stored log plus the
+ * (an id already stored for this match with the same payload is acknowledged, not applied again; with another
+ * payload, or stored for another match, it is `VALIDATION_FAILED`, see `splitBatch` and `foreignIds`). Every append re-folds the stored log plus the
  * new events; the batch that ends the match sets its status and outcome in the same change set (level 1,
  * spec 4a §5.4) and must carry the MT-7 confirmation. The whole decision runs in one read snapshot.
  */
@@ -36,7 +37,9 @@ async function decide(
   if (match === undefined) return err(appError('MATCH_NOT_FOUND', { matchId: input.matchId }));
   if (match.deletedAt !== null) return err(appError('MATCH_DELETED', { matchId: match.id }));
   const stored = await matchReader.events(tx, match.id);
-  const { fresh, acknowledged } = splitBatch(stored, input.events);
+  const split = splitBatch(stored, input.events);
+  if (!split.ok) return split;
+  const { fresh, acknowledged } = split.value;
   if (fresh.length === 0) {
     // A retried batch: everything is stored already, so nothing is written and the match stays as it is.
     const log = stored.map((e) => e.event);
@@ -46,6 +49,8 @@ async function decide(
   if (match.status !== 'live') {
     return err(appError('MATCH_NOT_LIVE', { matchId: match.id, status: match.status }));
   }
+  const foreign = await foreignIds(tx, fresh);
+  if (!foreign.ok) return foreign;
   const state = foldBatch(match, stored, fresh);
   if (!state.ok) return state;
 
@@ -83,6 +88,23 @@ async function decide(
       },
     ],
   });
+}
+
+/**
+ * Fresh event ids already stored (they are not in this match's log, so under another match): each is
+ * `VALIDATION_FAILED` at `events.<i>.eventId` with issue `duplicate` — a scorer must mint a new id; committing
+ * would only clash on the unique `matchEvent.byEventId` index again and again.
+ */
+async function foreignIds(
+  tx: ReadTx,
+  fresh: readonly FreshEvent[],
+): Promise<Result<void, AppCoreError>> {
+  const issues: ValidationIssue[] = [];
+  for (const e of fresh) {
+    const [taken] = await tx.byIndex('matchEvent', 'byEventId', e.eventId);
+    if (taken !== undefined) issues.push({ path: `events.${e.index}.eventId`, issue: 'duplicate' });
+  }
+  return issues.length > 0 ? err(appError('VALIDATION_FAILED', { issues })) : ok(undefined);
 }
 
 /** Adds to `start` the fresh events after the stored ones: `seq` continues gapless from `after + 1`. */

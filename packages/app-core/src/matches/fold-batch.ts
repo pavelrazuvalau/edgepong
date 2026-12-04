@@ -1,7 +1,8 @@
 import type { ScoreEvent } from '@edgepong/contracts';
 import { err, ok, type Result } from '@edgepong/domain';
 import { foldMatch, type InProgressState, type OverState } from '@edgepong/domain/scoring';
-import { appError, type AppCoreError } from '../shared/app-core-error.js';
+import { appError, type AppCoreError, type ValidationIssue } from '../shared/app-core-error.js';
+import { canonicalJson } from '../shared/canonical-json.js';
 import { StorageError } from '../shared/storage-error.js';
 import type { MatchEventRecord } from './match-event.record.js';
 import type { MatchRecord } from './match.record.js';
@@ -18,16 +19,27 @@ export interface FreshEvent extends SubmittedEvent {
 
 /**
  * Splits a batch by `eventId`: an id already in the match's log is acknowledged (a retried batch), the rest
- * is fresh, in submitted order. The acknowledgement goes by `eventId` alone: a resent id whose payload differs
- * from the stored event is still acknowledged, and the stored event stays (the log is append-only).
+ * is fresh, in submitted order. A resent id must carry the stored payload (compared as canonical JSON): one that
+ * differs is `VALIDATION_FAILED` at `events.<i>` with issue `conflicting-resend`, since the log is append-only
+ * and the stored event stays. Whether a fresh id is stored under another match is the caller's lookup
+ * (`matchEvent.byEventId`).
  */
 export function splitBatch(
   stored: readonly MatchEventRecord[],
   submitted: readonly SubmittedEvent[],
-): { readonly fresh: readonly FreshEvent[]; readonly acknowledged: number } {
-  const known = new Set<string>(stored.map((e) => e.eventId));
-  const fresh = submitted.flatMap((e, index) => (known.has(e.eventId) ? [] : [{ ...e, index }]));
-  return { fresh, acknowledged: submitted.length - fresh.length };
+): Result<{ readonly fresh: readonly FreshEvent[]; readonly acknowledged: number }, AppCoreError> {
+  const known = new Map(stored.map((e) => [e.eventId as string, canonicalJson(e.event)]));
+  const issues: ValidationIssue[] = [];
+  const fresh: FreshEvent[] = [];
+  for (const [index, e] of submitted.entries()) {
+    const payload = known.get(e.eventId);
+    if (payload === undefined) fresh.push({ ...e, index });
+    else if (payload !== canonicalJson(e.event)) {
+      issues.push({ path: `events.${index}`, issue: 'conflicting-resend' });
+    }
+  }
+  if (issues.length > 0) return err(appError('VALIDATION_FAILED', { issues }));
+  return ok({ fresh, acknowledged: submitted.length - fresh.length });
 }
 
 /**

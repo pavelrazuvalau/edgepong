@@ -102,6 +102,9 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   deleted matches are excluded, newest first (`playedAt`, then id, desc), and the cursor is the last match id.
   `matches.correctResult` keeps its `reason` only in a live match's log (`result.corrected`), where it is
   required; a match entered after the fact has no place for it, so there it is optional and not stored.
+  `matches.appendEvents` is idempotent on `eventId`: an id stored for the match with the same event (canonical
+  JSON) is acknowledged; resent with another event (`conflicting-resend`) or stored for another match (looked up
+  in `matchEvent.byEventId`, `duplicate`) it is `VALIDATION_FAILED`, so a scorer never loops on a conflict.
   A deleted match stays a record (`deletedAt`): `matches.get` and every command on it (`appendEvents`,
   `correctResult`, `setRated`, `delete`) return `MATCH_DELETED` ("gone"), never `MATCH_NOT_FOUND` ("never
   existed"); as a `matches.list` cursor it keeps its place.

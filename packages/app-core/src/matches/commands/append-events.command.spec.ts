@@ -244,19 +244,53 @@ describe('appendEvents: idempotency on eventId', () => {
     expect(infoLines(s).filter((l) => l.event === 'match.finished')).toHaveLength(1);
   });
 
-  it('reports an event id stored for another match as a conflict on the event', async () => {
+  it('rejects an event id stored for another match as VALIDATION_FAILED and writes nothing', async () => {
     const s = await leagueWithTwo();
     const first = await startBo1(s);
     const second = await startBo1(s);
     await appendEvents(s.deps)(s.ctx, { matchId: first, events: batch(1, points('A', 1)) });
+    const commit = vi.spyOn(s.deps.store, 'commit');
     const r = await appendEvents(s.deps)(s.ctx, {
       matchId: second,
-      events: batch(1, points('A', 1)),
+      events: [...batch(5, points('A', 1)), ...batch(1, points('A', 1))],
     });
-    expect(r).toMatchObject({
+    expect(r).toEqual({
       ok: false,
-      error: { code: 'CONCURRENT_MODIFICATION', details: { conflicts: [{ kind: 'matchEvent' }] } },
+      error: appError('VALIDATION_FAILED', {
+        issues: [{ path: 'events.1.eventId', issue: 'duplicate' }],
+      }),
     });
+    expect(commit).not.toHaveBeenCalled();
+    expect((await stored(s, second)).events).toHaveLength(1);
+  });
+
+  it('rejects a resent event id whose payload differs from the stored event', async () => {
+    const s = await leagueWithTwo();
+    const matchId = await startBo1(s);
+    await appendEvents(s.deps)(s.ctx, { matchId, events: batch(1, points('A', 2)) });
+    const commit = vi.spyOn(s.deps.store, 'commit');
+    const r = await appendEvents(s.deps)(s.ctx, {
+      matchId,
+      events: [...batch(1, points('A', 1)), ...batch(2, points('B', 1))],
+    });
+    expect(r).toEqual({
+      ok: false,
+      error: appError('VALIDATION_FAILED', {
+        issues: [{ path: 'events.1', issue: 'conflicting-resend' }],
+      }),
+    });
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it('acknowledges a resent event whose payload has its keys in another order', async () => {
+    const s = await leagueWithTwo();
+    const matchId = await startBo1(s);
+    const [sent] = batch(1, [{ type: 'point.won', side: 'A' }]);
+    if (sent === undefined) throw new Error('fixture');
+    await appendEvents(s.deps)(s.ctx, { matchId, events: [sent] });
+    const reordered = { eventId: sent.eventId, event: { side: 'A', type: 'point.won' } };
+    const r = await appendEvents(s.deps)(s.ctx, { matchId, events: [reordered] });
+    expect(r).toMatchObject({ ok: true, value: { value: { appended: 0, acknowledged: 1 } } });
   });
 });
 
