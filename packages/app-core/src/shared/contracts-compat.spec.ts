@@ -1,6 +1,10 @@
 import type { LiveMatchState, MatchOutcome, MatchRules, ScoreEvent } from '@edgepong/contracts';
 import { eloCalculator, type EloParams } from '@edgepong/domain/rating';
-import { EloParams as ContractEloParams } from '@edgepong/contracts';
+import {
+  EloParams as ContractEloParams,
+  MatchRules as ContractMatchRules,
+} from '@edgepong/contracts';
+import { validateRules } from '@edgepong/domain/scoring';
 import type * as Domain from '@edgepong/domain/scoring';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { z } from 'zod';
@@ -60,5 +64,46 @@ describe('EloParams ranges: contracts ↔ domain', () => {
       expect(ContractEloParams.safeParse(input).success).toBe(valid);
       expect(eloCalculator.validateParams(input).ok).toBe(valid);
     }
+  });
+});
+
+// The contracts cannot import the domain, so their MatchRules check is a copy of `validateRules`: prove both accept
+// the same values over every combination of valid and invalid field values.
+describe('MatchRules: contracts ↔ domain', () => {
+  const values = {
+    gamesToWin: [0, 1, 2, 3, 4, 5, '3'],
+    pointsPerGame: [11, 21, 15],
+    winBy: [2, 3],
+    servesPerTurn: [2, 5, 3],
+    deuceServesPerTurn: [1, 2],
+    swapEndsInDecider: [true, false, 'yes'],
+  } as const;
+  const combinations = Object.entries(values).reduce<Record<string, unknown>[]>(
+    (acc, [field, options]) => acc.flatMap((r) => options.map((v) => ({ ...r, [field]: v }))),
+    [{}],
+  );
+  const base = combinations.find((r) => validateRules(r).ok);
+
+  it('judge every combination of field values alike', () => {
+    const disagreements = combinations.filter(
+      (r) => ContractMatchRules.safeParse(r).success !== validateRules(r).ok,
+    );
+    expect(combinations.length).toBe(7 * 3 * 2 * 3 * 2 * 3);
+    expect(disagreements).toEqual([]);
+  });
+
+  it.each([
+    ['a missing field', (r: object) => ({ ...r, winBy: undefined })],
+    ['null', () => null],
+    ['an array', () => []],
+  ])('judge %s alike', (_name, patch) => {
+    const input: unknown = patch(base ?? {});
+    expect(ContractMatchRules.safeParse(input).success).toBe(validateRules(input).ok);
+  });
+
+  it('differ on purpose on an extra field: the contract (the boundary) rejects it, the domain drops it', () => {
+    const input = { ...base, extra: 1 };
+    expect(ContractMatchRules.safeParse(input).success).toBe(false);
+    expect(validateRules(input)).toEqual({ ok: true, value: base });
   });
 });

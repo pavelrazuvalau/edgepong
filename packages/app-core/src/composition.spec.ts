@@ -114,8 +114,11 @@ describe('createAppCore (spec 4a §4, §5.3)', () => {
     const other = await createLeague(s.deps)(s.ctx, { name: 'Training' });
     if (!other.ok) throw new Error('createLeague failed');
     const second = other.value.value.id as LeagueId;
-    // A command that reports MatchFinished in two leagues, one of them twice.
-    const event = (leagueId: LeagueId) => ({ type: 'MatchFinished' as const, leagueId });
+    // A command that reports events in two leagues, one of them twice.
+    const event = (leagueId: LeagueId) => ({
+      type: 'LeagueRatingParamsChanged' as const,
+      leagueId,
+    });
     const reporting: Command<string> = () => () =>
       Promise.resolve(
         ok({ value: 'done', events: [event(s.leagueId), event(second), event(s.leagueId)] }),

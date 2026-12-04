@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { err, ok, type PlayerId } from '@edgepong/domain';
+import { err, ok, type MatchId, type PlayerId } from '@edgepong/domain';
 import { z } from 'zod';
 import { appError } from './app-core-error.js';
 import { ChangeSet, type RecordDraft } from './change-set.js';
@@ -25,6 +25,7 @@ const player: RecordDraft<'player'> = {
 const event: CoreEvent = {
   type: 'MatchFinished',
   leagueId: '00000000-0003-7000-8000-000000000001' as CoreEvent['leagueId'],
+  matchId: '00000000-0004-7000-8000-000000000001' as MatchId,
 };
 
 const setup = () => {
