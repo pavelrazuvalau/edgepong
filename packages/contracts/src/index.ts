@@ -8,6 +8,7 @@ export * from './observability/correlation-id.js';
 export * from './matches/match-rules.js';
 export * from './matches/match-outcome.js';
 export * from './matches/score-event.js';
+export * from './app-core/empty-input.js';
 export * from './app-core/players.js';
 export * from './app-core/leagues.js';
 export * from './app-core/matches.js';

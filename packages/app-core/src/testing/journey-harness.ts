@@ -40,7 +40,8 @@ export function must<T>(r: Result<T, AppCoreError>, what: string): T {
 export async function setUpMe(h: Harness, displayName = 'Ann'): Promise<Ctx> {
   const input = { displayName, color: '#aa3344', initials: displayName.slice(0, 1) };
   const profile = must(await h.core.profile.setUp(BEFORE_PROFILE, input), 'profile.setUp');
-  return { actor: profile.actor };
+  // `ProfileView.actor` is the id `profile.setUp` minted: a `PlayerId`.
+  return { actor: profile.actor as PlayerId };
 }
 
 /** Creates player `displayName` and returns its id. */

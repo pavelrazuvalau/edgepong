@@ -29,4 +29,14 @@ describe('getProfile', () => {
       details: { kind: 'player', id: set.value.value.actor, reason: 'dangling-reference' },
     });
   });
+
+  it('takes an empty object as input and rejects anything else (EmptyInput)', async () => {
+    const s = setup();
+    for (const input of [{ x: 1 }, undefined]) {
+      expect(await getProfile(s.deps)(s.ctx, input)).toMatchObject({
+        ok: false,
+        error: { code: 'VALIDATION_FAILED' },
+      });
+    }
+  });
 });

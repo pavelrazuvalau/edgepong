@@ -1,5 +1,5 @@
-import { SetUpProfileInput, type PlayerView } from '@edgepong/contracts';
-import { err, ok, type PlayerId } from '@edgepong/domain';
+import { SetUpProfileInput, type ProfileView } from '@edgepong/contracts';
+import { err, ok } from '@edgepong/domain';
 import { appError } from '../../shared/app-core-error.js';
 import { ChangeSet } from '../../shared/change-set.js';
 import { defineCommand } from '../../shared/use-case.js';
@@ -7,17 +7,12 @@ import { LOCAL_PROFILE_ID } from '../local-profile.record.js';
 import { newPlayer } from '../new-player.js';
 import { playerReader, toPlayerView } from '../player-reader.js';
 
-export interface Profile {
-  readonly actor: PlayerId;
-  readonly player: PlayerView;
-}
-
 /**
  * `profile.setUp` (LM-1): first start; creates "me" and the `localProfile` in one change set. Like every use case
  * it takes a `Ctx`, although no actor exists yet: the caller passes any placeholder actor, which is not read
  * (the new player's id is returned as `actor` for every later call).
  */
-export const setUpProfile = defineCommand<SetUpProfileInput, Profile>(
+export const setUpProfile = defineCommand<SetUpProfileInput, ProfileView>(
   'profile.setUp',
   SetUpProfileInput,
   async (deps, _ctx, input) => {

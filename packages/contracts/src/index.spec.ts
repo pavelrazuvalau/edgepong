@@ -21,6 +21,8 @@ describe('public surface', () => {
       'RequestId',
       'ConnectionId',
       'CORRELATION_ID_MAX_LENGTH',
+      'EmptyInput',
+      'ProfileView',
     ]) {
       expect(contracts).toHaveProperty(k);
     }

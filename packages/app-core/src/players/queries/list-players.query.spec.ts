@@ -28,4 +28,14 @@ describe('listPlayers', () => {
     const result = await listPlayers(s.deps)(s.ctx, {});
     expect(result).toMatchObject({ ok: true, value: [{ isMe: false }] });
   });
+
+  it('takes an empty object as input and rejects anything else (EmptyInput)', async () => {
+    const s = setup();
+    for (const input of [{ x: 1 }, undefined]) {
+      expect(await listPlayers(s.deps)(s.ctx, input)).toMatchObject({
+        ok: false,
+        error: { code: 'VALIDATION_FAILED' },
+      });
+    }
+  });
 });

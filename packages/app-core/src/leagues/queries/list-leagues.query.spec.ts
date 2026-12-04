@@ -7,7 +7,7 @@ import { listLeagues } from './list-leagues.query.js';
 describe('listLeagues', () => {
   it('is empty without leagues', async () => {
     const s = setup();
-    expect(await listLeagues(s.deps)(s.ctx, undefined)).toEqual({ ok: true, value: [] });
+    expect(await listLeagues(s.deps)(s.ctx, {})).toEqual({ ok: true, value: [] });
   });
 
   it('lists every league with the actor role, null when not (or no longer) a member', async () => {
@@ -16,7 +16,7 @@ describe('listLeagues', () => {
     const other = await seedPlayer(s.deps, 2);
     await createLeague(s.deps)(s.ctx, { name: 'Mine' });
     await createLeague(s.deps)({ actor: other }, { name: 'Theirs' });
-    const result = await listLeagues(s.deps)(s.ctx, undefined);
+    const result = await listLeagues(s.deps)(s.ctx, {});
     expect(result).toMatchObject({
       ok: true,
       value: [
@@ -26,8 +26,18 @@ describe('listLeagues', () => {
     });
     if (!result.ok) throw new Error('expected ok');
     await removeMember(s.deps)(s.ctx, { leagueId: result.value[0]?.id ?? '', playerId: ACTOR_ID });
-    expect(await listLeagues(s.deps)(s.ctx, undefined)).toMatchObject({
+    expect(await listLeagues(s.deps)(s.ctx, {})).toMatchObject({
       value: [{ myRole: null }, { myRole: null }],
     });
+  });
+
+  it('takes an empty object as input and rejects anything else (EmptyInput)', async () => {
+    const s = setup();
+    for (const input of [{ x: 1 }, undefined]) {
+      expect(await listLeagues(s.deps)(s.ctx, input)).toMatchObject({
+        ok: false,
+        error: { code: 'VALIDATION_FAILED' },
+      });
+    }
   });
 });

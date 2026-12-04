@@ -82,7 +82,6 @@ export {
   setUpProfile,
   toPlayerView,
   type PlayerReader,
-  type Profile,
 } from './players/index.js';
 export {
   addMember,

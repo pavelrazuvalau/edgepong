@@ -28,3 +28,9 @@ export const PlayerView = z
   .strictObject({ id: z.string(), displayName, color, initials, isMe: z.boolean() })
   .readonly();
 export type PlayerView = z.infer<typeof PlayerView>;
+
+/** "Me" on this device (`profile.setUp`, `profile.get`): the acting player's id and view. */
+export const ProfileView = z
+  .strictObject({ actor: z.string().min(1), player: PlayerView })
+  .readonly();
+export type ProfileView = z.infer<typeof ProfileView>;

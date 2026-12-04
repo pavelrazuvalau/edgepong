@@ -1,14 +1,13 @@
-import type { LeagueView } from '@edgepong/contracts';
+import { EmptyInput, type LeagueView } from '@edgepong/contracts';
 import { ok } from '@edgepong/domain';
-import { z } from 'zod';
 import { defineQuery } from '../../shared/use-case.js';
 import { leagueReader, toLeagueView } from '../league-reader.js';
 import { membershipReader } from '../membership-reader.js';
 
 /** `leagues.list`: every league, with the acting player's role (`myRole`, null without an active membership). */
-export const listLeagues = defineQuery<unknown, readonly LeagueView[]>(
+export const listLeagues = defineQuery<EmptyInput, readonly LeagueView[]>(
   'leagues.list',
-  z.unknown(),
+  EmptyInput,
   async (deps, ctx) =>
     ok(
       await deps.store.read(async (tx) => {
