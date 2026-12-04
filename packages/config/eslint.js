@@ -20,7 +20,7 @@ const sizeRules = {
 };
 
 /**
- * The app core runs in the browser, on Android and in Node: no host globals, no own clock or randomness
+ * The app core runs in the browser, on Android and in Node: no host globals, no own clock, timers or randomness
  * (time and ids come through the Clock / IdGenerator ports). Spec files may use them.
  */
 const APP_CORE_HOST_GLOBALS = [
@@ -32,6 +32,12 @@ const APP_CORE_HOST_GLOBALS = [
   'sessionStorage',
   'crypto',
   'Date',
+  'performance',
+  'setTimeout',
+  'setInterval',
+  'clearTimeout',
+  'clearInterval',
+  'queueMicrotask',
 ];
 const appCoreRules = {
   'no-restricted-globals': [
@@ -53,8 +59,6 @@ const appCoreRules = {
  */
 const STORAGE_IDB_HOST_GLOBALS = [
   ...APP_CORE_HOST_GLOBALS.filter((name) => name !== 'indexedDB'),
-  'setTimeout',
-  'setInterval',
   'setImmediate',
 ];
 const storageIndexedDbRules = {

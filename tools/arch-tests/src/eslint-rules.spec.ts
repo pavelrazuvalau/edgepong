@@ -49,7 +49,8 @@ describe('eslint preset', () => {
   it('forbids host globals, time and randomness in the app core', async () => {
     const result = await lint(fixture('packages/app-core/src/uses-browser-global.ts'));
     const globals = ['window', 'document', 'indexedDB', 'navigator', 'localStorage'];
-    globals.push('sessionStorage', 'crypto', 'Date');
+    globals.push('sessionStorage', 'crypto', 'Date', 'performance', 'setTimeout', 'setInterval');
+    globals.push('clearTimeout', 'clearInterval', 'queueMicrotask');
     expect(restrictedIn(result)).toEqual(
       [
         ...globals.map((g) => `no-restricted-globals 2 ${g}`),
@@ -61,7 +62,8 @@ describe('eslint preset', () => {
   it('forbids host globals but indexedDB, time, timers and randomness in the IndexedDB store', async () => {
     const result = await lint(fixture('packages/storage-indexeddb/src/uses-host-global.ts'));
     const globals = ['window', 'document', 'navigator', 'localStorage', 'sessionStorage'];
-    globals.push('crypto', 'Date', 'setTimeout', 'setInterval', 'setImmediate');
+    globals.push('crypto', 'Date', 'setTimeout', 'setInterval', 'setImmediate', 'performance');
+    globals.push('clearTimeout', 'clearInterval', 'queueMicrotask');
     expect(restrictedIn(result)).toEqual(
       [
         ...globals.map((g) => `no-restricted-globals 2 ${g}`),

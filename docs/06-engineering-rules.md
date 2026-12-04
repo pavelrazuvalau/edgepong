@@ -56,11 +56,12 @@ Packages:
 - `packages/auth-protocol` → `contracts`; no Node- or DOM-specific APIs (encodings implemented by hand) (`pkg-auth-protocol-contracts-only`).
 - `packages/app-core` → `domain`, `contracts`, `zod` (`pkg-app-core-deps`); only `src/testing/**` may import `vitest`
   (`app-core-vitest-only-in-testing`), and production code never imports `src/testing/**` — test wiring lives
-  there and only test files use it (`app-core-testing-only-in-tests`). No Node built-ins; no browser/DOM globals, `Date`, `crypto` or `Math.random`
-  outside spec files (ESLint `no-restricted-globals` / `no-restricted-properties`): time, ids and storage come
-  through ports.
+  there and only test files use it (`app-core-testing-only-in-tests`). No Node built-ins; no browser/DOM
+  globals, `Date`, `performance`, timers (`setTimeout`, `setInterval`, their `clear*`, `queueMicrotask`),
+  `crypto` or `Math.random` outside spec files (ESLint `no-restricted-globals` / `no-restricted-properties`):
+  time, ids and storage come through ports.
 - `packages/storage-indexeddb` → `app-core`, `contracts`, `zod`; no Node built-ins (`pkg-storage-indexeddb-deps`).
-  Outside spec files no host globals but `indexedDB`: no `Date`, `crypto`, `Math.random` or timers (ESLint
+  Outside spec files no host globals but `indexedDB`: no `Date`, `performance`, `crypto`, `Math.random` or timers (ESLint
   `no-restricted-globals` / `no-restricted-properties`).
 - `pkg-no-node-builtins` covers `domain`, `contracts`, `auth-protocol`, `app-core`, `storage-indexeddb`. Package rules
   exempt test code (`*.spec.ts`, `*.bench.ts`).

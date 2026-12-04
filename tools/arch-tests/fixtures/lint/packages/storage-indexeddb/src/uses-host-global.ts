@@ -12,4 +12,8 @@ export const used = [
   setTimeout,
   setInterval,
   setImmediate,
+  performance,
+  clearTimeout,
+  clearInterval,
+  queueMicrotask,
 ];

@@ -1,4 +1,4 @@
-// Every host global, clock and random source the app core must not touch (spec 4a §3).
+// Every host global, clock, timer and random source the app core must not touch (spec 4a §3).
 export const used = [
   window,
   document,
@@ -9,4 +9,10 @@ export const used = [
   crypto,
   Date.now(),
   Math.random(),
+  performance,
+  setTimeout,
+  setInterval,
+  clearTimeout,
+  clearInterval,
+  queueMicrotask,
 ];
