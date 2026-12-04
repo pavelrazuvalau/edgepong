@@ -38,7 +38,7 @@ describe('RecordResultInput', () => {
   });
 
   it('defaults rated to true, as StartMatchInput does (R13)', () => {
-    const { rated: _rated, ...unrated } = input;
+    const unrated = { leagueId, a, b, outcome: played };
     expect(RecordResultInput.parse(unrated)).toEqual({ ...unrated, rated: true });
   });
 
@@ -78,7 +78,7 @@ describe('CorrectResultInput', () => {
   });
 
   it('leaves the reason optional: only a live match keeps one (its log), so the use case asks for it there', () => {
-    const { reason: _reason, ...noReason } = input;
+    const noReason = { matchId: a, outcome: { kind: 'walkover', winner: 'B' } };
     expect(CorrectResultInput.parse(noReason)).toEqual(noReason);
   });
 });
