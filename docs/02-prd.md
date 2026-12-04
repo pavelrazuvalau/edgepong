@@ -78,15 +78,19 @@ Access has **two levels** ([ADR-0009](adr/0009-two-level-access.md)):
    - **Deleting a league** in MVP means **archiving**: hidden from the catalog, read-only, history kept;
      an admin can restore it. Invite grants pointing to an archived league are skipped. Hard purge is v1.x.
 
-That is the whole model: **one account per person** on the server, and in each league a
-**membership with one role** (owner, organizer or player). Every member can play and be picked as an
-opponent. The leaderboard lists members who have played at least one rated match, so a non-playing
-organizer simply does not appear. Players without an account ("guests") are a v1.x feature.
+That is the whole model: **one account per person** on the server, bound to that person's **player**, and in each
+league a **membership with one role** (owner, organizer or player). A player does not need an account
+([ADR-0012](adr/0012-players-separate-from-accounts.md)): owners and organizers add **offline players** for people who
+will not install the app, and bind them to an account later with history kept (LG-9, LG-10). Every member can play
+and be picked as an opponent. The leaderboard lists members who have played at least one rated match, so a
+non-playing organizer simply does not appear.
 
 ## 3. Glossary
 
 - **League** — an isolated space: its own members, rating, tournaments, tables.
-- **Member** — an account's membership in a league, with one role (owner / organizer / player).
+- **Player** — a person who plays: display name, color/initials. Bound to at most one account; a player without one
+  is an **offline player**. Matches, ratings and memberships belong to players.
+- **Member** — a player's membership in a league, with one role (owner / organizer / player).
 - **Match** — a singles encounter under given rules (`MatchRules`), made of games.
 - **Scorer** — the mode for keeping score at the table (phone/tablet).
 - **Scoreboard** — the mode for displaying the score (TV, monitor, spectator's browser).
@@ -128,6 +132,8 @@ Details: [04-auth.md](04-auth.md).
 | LG-6 | League tables: name; permanent "Table N scoreboard" link | S |
 | LG-7 | Public display tokens (per league/table/tournament), re-showable, revocable | M |
 | LG-8 | League visibility: private (hidden, invitation only) or open (catalog; join instantly or by request) | M |
+| LG-9 | **Offline players:** the owner/organizer adds a player without an account to the league (display name, color/initials), edits them, records and scores their matches; their rating and history work as for any member ([ADR-0012](adr/0012-players-separate-from-accounts.md)) | M |
+| LG-10 | **Binding an offline player:** a personal instance invite issued for an offline player makes the person who registers with it that player — matches, ratings and memberships kept; merging two players that both have history is v1.x | M |
 
 ### 4.3 Matches and rating (`matches`, `rating`)
 
@@ -239,7 +245,7 @@ The decision and its consequences: [ADR-0011](adr/0011-local-mode-and-shared-app
 - Scoring from a Bluetooth clicker / volume buttons.
 - Data export/import (JSON/CSV) on the server, and moving local-mode data to a server (LM-3).
 - Request to the admin to invite an outside person into the instance; optionally let users issue instance invites.
-- Guest players without an account, added by an organizer, and claiming a guest's history when the person joins later.
+- Merging two players that both have history (e.g. an offline player and an account that has already played).
 - More UI languages
 
 ### v2 — "expansion"
