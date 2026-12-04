@@ -1,2 +1,40 @@
-// Empty until the IndexedDB store of @edgepong/app-core lands (docs/specs/2026-12-04-app-core-4a-design.md §5.5).
-export {};
+import { StorageError, type Store } from '@edgepong/app-core';
+import { commit } from './commit.js';
+import { MIGRATIONS } from './migrations.js';
+import { openDatabase } from './open-database.js';
+import { read } from './read-tx.js';
+
+export { DB_VERSION, MIGRATIONS, type Migration } from './migrations.js';
+
+export interface OpenIndexedDbStoreOptions {
+  /** The database name; `'edgepong'` by default. */
+  readonly name?: string;
+  /** The IndexedDB to use; the host's `indexedDB` by default. */
+  readonly factory?: IDBFactory;
+}
+
+/** The app core's `Store` over IndexedDB, plus `close()` for its connection. */
+export interface IndexedDbStore extends Store {
+  close(): void;
+}
+
+/**
+ * Opens the local-mode store (spec 4a §5.5, LM-1, LM-3): database `name`, migrated to `DB_VERSION`. Fails with
+ * `StorageError` (see `openDatabase`); a host without IndexedDB is `STORAGE_UNAVAILABLE`,
+ * `reason: 'no-indexeddb'`. After `close()`, or once another connection upgrades the database, every call
+ * throws `STORAGE_UNAVAILABLE`, `reason: 'closed'`.
+ */
+export async function openIndexedDbStore(
+  opts: OpenIndexedDbStoreOptions = {},
+): Promise<IndexedDbStore> {
+  const factory = opts.factory ?? (globalThis as { readonly indexedDB?: IDBFactory }).indexedDB;
+  if (factory === undefined) {
+    throw new StorageError('STORAGE_UNAVAILABLE', { reason: 'no-indexeddb' });
+  }
+  const db = await openDatabase(factory, opts.name ?? 'edgepong', MIGRATIONS);
+  return {
+    read: (fn) => read(db, fn),
+    commit: (changes) => commit(db, changes),
+    close: () => db.close(),
+  };
+}

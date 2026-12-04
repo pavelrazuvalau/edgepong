@@ -58,6 +58,18 @@ describe('eslint preset', () => {
     );
   });
 
+  it('forbids host globals but indexedDB, time, timers and randomness in the IndexedDB store', async () => {
+    const result = await lint(fixture('packages/storage-indexeddb/src/uses-host-global.ts'));
+    const globals = ['window', 'document', 'navigator', 'localStorage', 'sessionStorage'];
+    globals.push('crypto', 'Date', 'setTimeout', 'setInterval', 'setImmediate');
+    expect(restrictedIn(result)).toEqual(
+      [
+        ...globals.map((g) => `no-restricted-globals 2 ${g}`),
+        'no-restricted-properties 2 Math.random',
+      ].sort(),
+    );
+  });
+
   it('lets app-core spec files use host globals', async () => {
     const result = await lint(fixture('packages/app-core/src/uses-browser-global.spec.ts'));
     expect(restrictedIn(result)).toEqual([]);

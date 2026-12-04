@@ -6,6 +6,7 @@ export default mergeConfig(
   defineConfig({
     test: {
       include: ['src/**/*.spec.ts'],
+      setupFiles: ['vitest.setup.ts'],
       coverage: {
         provider: 'v8',
         include: ['src/**/*.ts'],

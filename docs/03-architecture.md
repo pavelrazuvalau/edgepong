@@ -109,9 +109,23 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   refresh race (`CONCURRENT_MODIFICATION`) is logged `info rating.refresh.conflict` and ignored (the projection stays
   detectably stale); any other refresh error is a bug and throws (`rating refresh failed`, with the error as cause).
 - **Stores:** `createInMemoryStore()` (in `@edgepong/app-core/testing`, copy-on-write, used by the core's own tests)
-  and the IndexedDB store in `packages/storage-indexeddb`; both pass the same `describeStoreContract` suite. The
-  testing entry also has `describeJourneys` (J2, J3, J8, a lost refresh) and `describeInvariants` (seeded random
-  commands; the levels-of-truth checks of spec §5.4 after every step), each taking a store factory.
+  and `openIndexedDbStore({ name?, factory? })` in `packages/storage-indexeddb` (local mode; database `edgepong`);
+  both pass the same `describeStoreContract` suite, journeys and invariants. The testing entry has
+  `describeJourneys` (J2, J3, J8, a lost refresh) and `describeInvariants` (seeded random commands; the
+  levels-of-truth checks of spec §5.4 after every step; an error thrown by a step or a check names the seed, step
+  and command), each taking a store factory.
+- **IndexedDB store** (`storage-indexeddb`, spec §5.5): one object store per record kind (key path `id`) with the
+  `INDEXES` catalog (`multiEntry`, `unique` as marked); a compound-index prefix is looked up as the key range
+  `[prefix] … [prefix, []]`. `read` runs the reader over one `readonly` transaction on every store, each `ReadTx`
+  call one request; a reader that awaits anything else finds the transaction ended:
+  `STORAGE_UNAVAILABLE { reason: 'transaction-inactive' }`. `commit` runs one `readwrite` transaction over the
+  touched stores; the first version mismatch, append-only violation or `ConstraintError` (taken id or unique key)
+  aborts it and returns `CONCURRENT_MODIFICATION`; any other request failure or a foreign abort throws
+  `STORAGE_UNAVAILABLE` with the cause. Every record is parsed with `RECORD_SCHEMAS` when read and when written
+  (`STORAGE_CORRUPTED { kind, id }`, never skipped). Versioned migrations (`MIGRATIONS`, `DB_VERSION` = their count,
+  LM-3) run in `onupgradeneeded` from the stored version; a shipped migration is written out, never derived from
+  `INDEXES`. A newer database is `STORAGE_VERSION_UNSUPPORTED`; an upgrade blocked by another tab is
+  `STORAGE_UNAVAILABLE { reason: 'blocked' }`; a connection closes itself on `versionchange`.
 
 ## 3. Server (`apps/server`)
 

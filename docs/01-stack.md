@@ -149,7 +149,7 @@ Pub/sub is in-memory behind an `EventBus` port; a Redis adapter only if multiple
 | Forms | react-hook-form + Zod | schemas from `@edgepong/contracts` |
 | UI | Tailwind CSS + shadcn/ui (Radix) | components live in the repo |
 | PWA | `vite-plugin-pwa` (Workbox) | |
-| IndexedDB | `idb` | keys, offline outbox |
+| IndexedDB | `idb` | keys, offline outbox; the app core's store (`storage-indexeddb`) uses the raw API, tested on `fake-indexeddb` |
 | Recovery file KDF | Argon2id via `hash-wasm` | AES-GCM via WebCrypto |
 | Native shells | Capacitor | Android now, iOS later |
 | i18n | i18next | English only in MVP |

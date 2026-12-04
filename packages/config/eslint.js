@@ -47,6 +47,27 @@ const appCoreRules = {
   ],
 };
 
+/**
+ * The IndexedDB store runs where the app core does and keeps its determinism: no clock, randomness or
+ * timers (an await on a timer would also end an IndexedDB transaction). `indexedDB` itself is its default.
+ */
+const STORAGE_IDB_HOST_GLOBALS = [
+  ...APP_CORE_HOST_GLOBALS.filter((name) => name !== 'indexedDB'),
+  'setTimeout',
+  'setInterval',
+  'setImmediate',
+];
+const storageIndexedDbRules = {
+  'no-restricted-globals': [
+    'error',
+    ...STORAGE_IDB_HOST_GLOBALS.map((name) => ({
+      name,
+      message: 'The IndexedDB store uses no host globals besides indexedDB (spec 4a §3).',
+    })),
+  ],
+  'no-restricted-properties': appCoreRules['no-restricted-properties'],
+};
+
 /** @returns {import('eslint').Linter.Config[]} */
 export function edgepongEslint() {
   return [
@@ -67,6 +88,11 @@ export function edgepongEslint() {
       files: ['**/packages/app-core/src/**/*.ts'],
       ignores: ['**/*.spec.ts', '**/*.bench.ts'],
       rules: appCoreRules,
+    },
+    {
+      files: ['**/packages/storage-indexeddb/src/**/*.ts'],
+      ignores: ['**/*.spec.ts', '**/*.bench.ts'],
+      rules: storageIndexedDbRules,
     },
     prettier,
   ];

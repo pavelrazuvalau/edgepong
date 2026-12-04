@@ -59,6 +59,8 @@ Packages:
   outside spec files (ESLint `no-restricted-globals` / `no-restricted-properties`): time, ids and storage come
   through ports.
 - `packages/storage-indexeddb` → `app-core`, `contracts`, `zod`; no Node built-ins (`pkg-storage-indexeddb-deps`).
+  Outside spec files no host globals but `indexedDB`: no `Date`, `crypto`, `Math.random` or timers (ESLint
+  `no-restricted-globals` / `no-restricted-properties`).
 - `pkg-no-node-builtins` covers `domain`, `contracts`, `auth-protocol`, `app-core`, `storage-indexeddb`. Package rules
   exempt test code (`*.spec.ts`, `*.bench.ts`).
 
@@ -95,7 +97,7 @@ through its `index.ts` (`fsd-slice-via-index`); slices of the same layer do not 
 |---|---|---|---|
 | Domain | `packages/domain` | Vitest + JSON test vectors | ≥ 90% coverage, all scoring rules and formats |
 | App core | `packages/app-core` | Vitest + the in-memory store (`@edgepong/app-core/testing`), `FakeClock`, `SequentialIds` | ≥ 90% coverage; every use case: happy path + each failure code |
-| Store contract | `packages/app-core` (in-memory), `packages/storage-indexeddb` (`fake-indexeddb`) | `describeStoreContract` | both stores pass the same suite; `storage-indexeddb` ≥ 90% coverage |
+| Store contract | `packages/app-core` (in-memory), `packages/storage-indexeddb` (`fake-indexeddb`) | `describeStoreContract`, `describeJourneys`, `describeInvariants` | both stores pass the same suites; `storage-indexeddb` ≥ 90% coverage, plus its migrations and error mapping |
 | Application | `modules/*/application` | Vitest + in-memory repositories | every command: happy path + failures |
 | Infrastructure | repositories | Vitest + real SQLite in a temp file | |
 | API / WS | `apps/server/test` | Fastify inject + `ws` client | contracts checked against Zod schemas |
