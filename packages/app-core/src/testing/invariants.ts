@@ -2,8 +2,9 @@ import { seededRandom } from '@edgepong/domain';
 import { describe, expect, it } from 'vitest';
 import { must, openCore, type MakeStore } from './journey-harness.js';
 import {
+  drawCommand,
   isMatchCommand,
-  randomStep,
+  runCommand,
   setUpWorld,
   type Step,
   type World,
@@ -56,11 +57,52 @@ async function checkLeague(
   return !board.fresh;
 }
 
+/** Runs `fn`; an error it throws is rethrown as `Error(where)` with the original as `cause`. */
+export async function located<T>(where: string, fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (cause) {
+    throw new Error(where, { cause });
+  }
+}
+
+/**
+ * One seed of the invariant suite: `STEPS` random commands on a new store from `makeStore`, with every league
+ * checked after every step. A failed check, or an error thrown by a step or its checks, names the seed, the step
+ * index and the command.
+ */
+export async function runInvariantSeed(makeStore: MakeStore, seed: number): Promise<void> {
+  const w = await setUpWorld(await openCore(makeStore), seededRandom(`invariants/${seed}`));
+  let done = 0;
+  let stale = 0;
+  for (let i = 0; i < STEPS; i += 1) {
+    const drawn = drawCommand(w);
+    const at = `seed ${seed}, step ${i} (${drawn.kind} in ${drawn.leagueId})`;
+    const step = await located(at, () => runCommand(w, drawn));
+    const where = `seed ${seed}, step ${i} (${step.kind} in ${step.leagueId} → ${step.outcome})`;
+    expect(['ok', 'skip'], `${where}: a valid command is not rejected`).toContain(step.outcome);
+    if (step.outcome === 'ok') done += 1;
+    stale += await located(where, () => checkLeagues(w, step, where));
+  }
+  // Guards against a vacuous run: most commands did something, and staleness was exercised.
+  expect(done, `seed ${seed}: commands that succeeded`).toBeGreaterThan(STEPS / 2);
+  expect(stale, `seed ${seed}: stale projections checked`).toBeGreaterThan(0);
+}
+
+/** Checks every league after `step`; returns how many projections were stale. */
+async function checkLeagues(w: World, step: Step, where: string): Promise<number> {
+  let stale = 0;
+  for (const leagueId of w.leagues) {
+    if (await checkLeague(w, leagueId, step, where)) stale += 1;
+  }
+  return stale;
+}
+
 /**
  * The invariant suite of spec 4a §5.4: per seed, `STEPS` random commands (`random-commands.ts`, domain
  * `seededRandom`) through `createAppCore` on a new store from `makeStore`, with every league checked after
- * every step. A failure names the seed, the step index and the command. Every drawn command is valid by
- * construction, so any rejection fails too. Uses only the `Store` port: runs against every implementation.
+ * every step. Every drawn command is valid by construction, so any rejection fails too. Uses only the `Store`
+ * port: runs against every implementation.
  */
 export function describeInvariants(
   name: string,
@@ -69,25 +111,8 @@ export function describeInvariants(
 ): void {
   describe(`invariants (spec 4a §5.4): ${name}`, () => {
     for (const seed of seeds) {
-      it(`seed ${seed}: levels 1 and 2 stay right after each of ${STEPS} random commands`, async () => {
-        const w = await setUpWorld(await openCore(makeStore), seededRandom(`invariants/${seed}`));
-        let done = 0;
-        let stale = 0;
-        for (let i = 0; i < STEPS; i += 1) {
-          const step = await randomStep(w);
-          const where = `seed ${seed}, step ${i} (${step.kind} in ${step.leagueId} → ${step.outcome})`;
-          expect(['ok', 'skip'], `${where}: a valid command is not rejected`).toContain(
-            step.outcome,
-          );
-          if (step.outcome === 'ok') done += 1;
-          for (const leagueId of w.leagues) {
-            if (await checkLeague(w, leagueId, step, where)) stale += 1;
-          }
-        }
-        // Guards against a vacuous run: most commands did something, and staleness was exercised.
-        expect(done, `seed ${seed}: commands that succeeded`).toBeGreaterThan(STEPS / 2);
-        expect(stale, `seed ${seed}: stale projections checked`).toBeGreaterThan(0);
-      });
+      it(`seed ${seed}: levels 1 and 2 stay right after each of ${STEPS} random commands`, () =>
+        runInvariantSeed(makeStore, seed));
     }
   });
 }

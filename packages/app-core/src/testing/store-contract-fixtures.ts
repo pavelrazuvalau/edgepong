@@ -8,6 +8,7 @@ import {
 import { DEFAULT_ELO_PARAMS } from '@edgepong/domain/rating';
 import type { MatchRules } from '@edgepong/domain/scoring';
 import { expect } from 'vitest';
+import { ratingEntryId } from '../rating/rating-entry.record.js';
 import { ratingStandingId } from '../rating/rating-standing.record.js';
 import type { RecordDraft } from '../shared/change-set.js';
 import { parseEventId, parseLeagueId, parseMembershipId, type LeagueId } from '../shared/ids.js';
@@ -121,6 +122,23 @@ const standing = (
   ratedMatches: 1,
 });
 
+const entry = (
+  gen: Gen,
+  leagueId: LeagueId,
+  matchId: MatchId,
+  playerId: PlayerId,
+): RecordDraft<'ratingEntry'> => ({
+  id: ratingEntryId(matchId, playerId),
+  ...stamps(gen),
+  leagueId,
+  matchId,
+  playerId,
+  before: 1500,
+  after: 1510,
+  delta: 10,
+  k: 20,
+});
+
 /** Valid record drafts with deterministic ids and times, for the store contract suite. */
 export function contractFixtures() {
   const gen: Gen = { ids: new SequentialIds(), clock: new FakeClock() };
@@ -137,6 +155,8 @@ export function contractFixtures() {
       matchEvent(gen, matchId, seq, eventId),
     standing: (leagueId: LeagueId, playerId: PlayerId, rating: number) =>
       standing(gen, leagueId, playerId, rating),
+    entry: (leagueId: LeagueId, matchId: MatchId, playerId: PlayerId) =>
+      entry(gen, leagueId, matchId, playerId),
   };
 }
 

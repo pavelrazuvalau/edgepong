@@ -75,10 +75,20 @@ function drawKind(random: RandomSource): CommandKind {
   throw new Error('drawKind: weights exhausted');
 }
 
-/** Draws one command, runs it through the core, and advances the clock by a second. */
-export async function randomStep(w: World): Promise<Step> {
+/** A command drawn but not run yet. */
+export interface Drawn {
+  readonly kind: CommandKind;
+  readonly leagueId: string;
+}
+
+/** Draws the next command and the league it runs in. */
+export function drawCommand(w: World): Drawn {
   const kind = drawKind(w.random);
-  const leagueId = pick(w.random, w.leagues) ?? '';
+  return { kind, leagueId: pick(w.random, w.leagues) ?? '' };
+}
+
+/** Runs a drawn command through the core and advances the clock by a second. */
+export async function runCommand(w: World, { kind, leagueId }: Drawn): Promise<Step> {
   let raced = false;
   if (isMatchCommand(kind) && oneIn(w.random, 4)) {
     w.h.racing.beforeNextRatingCommit(async (store) => {

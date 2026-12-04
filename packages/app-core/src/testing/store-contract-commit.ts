@@ -107,29 +107,3 @@ export function describeWriteContract(makeStore: () => Promise<Store>): void {
     });
   });
 }
-
-/** `ChangeSet.replaceScope`: the rating projection of one league is rewritten as a whole. */
-export function describeScopeContract(makeStore: () => Promise<Store>): void {
-  describe('commit: league scopes', () => {
-    it('replaces the rating rows of one league only', async () => {
-      const store = await makeStore();
-      const f = contractFixtures();
-      const [l1, l2] = [f.leagueId(), f.leagueId()];
-      const [ann, bob] = [f.playerId(), f.playerId()];
-      const other = f.standing(l2, ann, 1500);
-      const before = ChangeSet.empty
-        .replaceScope('ratingStanding', l1, [f.standing(l1, ann, 1510), f.standing(l1, bob, 1490)])
-        .replaceScope('ratingStanding', l2, [other]);
-      expectCommitted(await store.commit(before));
-      const fresh = f.standing(l1, bob, 1520);
-      expectCommitted(
-        await store.commit(ChangeSet.empty.replaceScope('ratingStanding', l1, [fresh])),
-      );
-      const rows = await store.read(async (tx) => ({
-        l1: await tx.byIndex('ratingStanding', 'byLeague', l1),
-        l2: await tx.byIndex('ratingStanding', 'byLeague', l2),
-      }));
-      expect(rows).toEqual({ l1: [{ ...fresh, version: 1 }], l2: [{ ...other, version: 1 }] });
-    });
-  });
-}

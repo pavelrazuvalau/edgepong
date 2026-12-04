@@ -65,9 +65,9 @@ export function describeLookupContract(makeStore: () => Promise<Store>): void {
   });
 }
 
-/** Ordering, snapshot isolation and copies of `Store.read`. */
-export function describeSnapshotContract(makeStore: () => Promise<Store>): void {
-  describe('read: order and isolation', () => {
+/** The order of `ReadTx.all` and of an index read. */
+export function describeOrderContract(makeStore: () => Promise<Store>): void {
+  describe('read: order', () => {
     it('lists every record of a kind ordered by id', async () => {
       const store = await makeStore();
       const f = contractFixtures();
@@ -92,7 +92,12 @@ export function describeSnapshotContract(makeStore: () => Promise<Store>): void 
       const log = await store.read((tx) => tx.byIndex('matchEvent', 'byMatch', matchId));
       expect(log.map((e) => e.seq)).toEqual([1, 2, 3]);
     });
+  });
+}
 
+/** Snapshot isolation and copies of `Store.read`. */
+export function describeSnapshotContract(makeStore: () => Promise<Store>): void {
+  describe('read: isolation', () => {
     it('reads a snapshot: a commit during a read is not visible inside it', async () => {
       const store = await makeStore();
       const f = contractFixtures();
@@ -117,11 +122,18 @@ export function describeSnapshotContract(makeStore: () => Promise<Store>): void 
       const f = contractFixtures();
       const league = f.league();
       expectCommitted(await store.commit(ChangeSet.empty.put('league', league, null)));
-      Reflect.set(league.rating.params, 'k', 99);
+      // The store keeps its own copy: the draft a command built is neither frozen nor shared.
+      expect(Reflect.set(league.rating.params, 'k', 99)).toBe(true);
+      expect(league.rating.params.k).toBe(99);
       const read = await store.read((tx) => tx.get('league', league.id));
       if (read === undefined) throw new Error('league not stored');
-      Reflect.set(read, 'name', 'Mutated');
-      Reflect.set(read.rating.params, 'k', 98);
+      // A record read is frozen (the set fails) or a copy (the set lands on it alone): either way not the store's.
+      const renamed = Reflect.set(read, 'name', 'Mutated');
+      const reweighted = Reflect.set(read.rating.params, 'k', 98);
+      expect([read.name, read.rating.params.k]).toEqual([
+        renamed ? 'Mutated' : 'Office',
+        reweighted ? 98 : 20,
+      ]);
       const again = await store.read((tx) => tx.get('league', league.id));
       expect(again?.name).toBe('Office');
       expect(again?.rating.params.k).toBe(20);

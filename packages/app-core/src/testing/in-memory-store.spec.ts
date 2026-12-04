@@ -34,22 +34,11 @@ describe('in-memory store', () => {
     const league = f.league();
     await store.commit(ChangeSet.empty.put('league', league, null));
     const read = await store.read((tx) => tx.get('league', league.id));
+    // Object.isFrozen(undefined) is true: first make sure the record was read at all.
+    if (read === undefined) throw new Error('league not stored');
+    expect(read).toEqual({ ...league, version: 1 });
     expect(Object.isFrozen(read)).toBe(true);
-    expect(Object.isFrozen(read?.rating.params)).toBe(true);
-  });
-
-  it('rejects duplicate ids in one replaced scope', async () => {
-    const store = createInMemoryStore();
-    const f = contractFixtures();
-    const [l1, l2, ann] = [f.leagueId(), f.leagueId(), f.playerId()];
-    const row = f.standing(l1, ann, 1500);
-    await store.commit(ChangeSet.empty.replaceScope('ratingStanding', l1, [row]));
-    const twice = ChangeSet.empty.replaceScope('ratingStanding', l2, [
-      f.standing(l2, ann, 1500),
-      f.standing(l2, ann, 1501),
-    ]);
-    const result = await store.commit(twice);
-    expect(result).toMatchObject({ ok: false, error: { code: 'CONCURRENT_MODIFICATION' } });
-    expect(await store.read((tx) => tx.byIndex('ratingStanding', 'byLeague', l2))).toEqual([]);
+    expect(Object.isFrozen(read.rating)).toBe(true);
+    expect(Object.isFrozen(read.rating.params)).toBe(true);
   });
 });

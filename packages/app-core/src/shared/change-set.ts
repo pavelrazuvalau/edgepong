@@ -79,6 +79,13 @@ export class ChangeSet {
         `replaceScope(${kind}, ${leagueId}): record ${foreign.id} is of another league`,
       );
     }
+    const seen = new Set<string>();
+    for (const { id } of records) {
+      if (seen.has(id)) {
+        throw new RangeError(`replaceScope(${kind}, ${leagueId}): id ${id} repeats`);
+      }
+      seen.add(id);
+    }
     const versioned = Object.freeze(records.map((r) => withVersion(r, 1)));
     return this.#with({ op: 'replaceScope', kind, leagueId, records: versioned });
   }

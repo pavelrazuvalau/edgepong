@@ -58,6 +58,14 @@ describe('ChangeSet', () => {
     expect(() => ChangeSet.empty.replaceScope('ratingStanding', league, [row])).toThrow(RangeError);
   });
 
+  it('rejects a scope that repeats an id', () => {
+    const [league, ann] = [f.leagueId(), f.playerId()];
+    const twice = [f.standing(league, ann, 1500), f.standing(league, ann, 1501)];
+    expect(() => ChangeSet.empty.replaceScope('ratingStanding', league, twice)).toThrow(
+      new RangeError(`replaceScope(ratingStanding, ${league}): id ${league}:${ann} repeats`),
+    );
+  });
+
   it.each([0, -1, 1.5, Number.NaN])('rejects expectedVersion %s', (v) => {
     const ann = f.player();
     expect(() => ChangeSet.empty.put('player', ann, v)).toThrow(RangeError);

@@ -74,7 +74,7 @@ function applyReplaceScope(
   { kind, leagueId, records }: ReplaceScopeChange,
 ): RecordConflict[] {
   for (const [id, r] of table) if ('leagueId' in r && r.leagueId === leagueId) table.delete(id);
-  // An id still present belongs to another league or repeats within `records`.
+  // An id still present belongs to another league (the builder rejects an id repeated within `records`).
   return records.flatMap((r) => (table.has(r.id) ? [{ kind, id: r.id }] : store(table, kind, r)));
 }
 
