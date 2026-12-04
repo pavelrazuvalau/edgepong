@@ -71,6 +71,22 @@ Rules:
   (never the raw path or query string: paths can contain share tokens), `status` and `durationMs`.
 - `X-Trace-Id` is logged (as `traceId`) only if it validates as a `TraceId`; invalid values are dropped, never logged.
 
+### Log events from the application core
+
+The core logs through the injected `CoreLogger` port (never `console`); a failing logger never changes a result.
+Business lines are written after the commit, so a line never claims a change that did not commit. No user text
+and no score or player data goes into fields: only ids, `useCase`, `durationMs` and `errorCode`.
+
+| `event` | Level | When |
+|---|---|---|
+| `usecase.completed` | `debug` | a command or query succeeded (`useCase`, `durationMs`) |
+| `usecase.rejected` | `warn` | an expected failure was returned (`errorCode`, the ids of the error details) |
+| `usecase.failed` | `error` | a throw (`STORAGE_*` code or `INTERNAL_ERROR`); the error is rethrown unchanged |
+| `match.started` / `match.finished` / `match.corrected` / `match.deleted` | `info` | the match changed state and the change committed |
+| `league.created` | `info` | a league was created |
+| `rating.refreshed` | `info` | a league's rating projection was rewritten |
+| `rating.refresh.conflict` | `info` | a refresh after a command lost a race (`CONCURRENT_MODIFICATION`); the projection stays stale |
+
 ### Error codes from the application core
 
 Added by the shared app core (`packages/app-core`, Phase 4a). Expected failures are returned as `Result` values;

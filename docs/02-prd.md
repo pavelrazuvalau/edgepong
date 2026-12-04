@@ -268,7 +268,7 @@ Each phase from 2 onward goes through its own spec (`docs/specs/`) and plan (`do
 | 1 | Requirements, stack, architecture (this set) | docs/ | — |
 | 2 | Monorepo skeleton: packages, linters, depcruise, CI, Docker, empty modules | green CI, `docker compose up` | — |
 | 3 | `packages/domain`: scoring rules, Elo, tournament formats + test vectors | ≥ 90% coverage | — |
-| 4 | Application core (`packages/app-core`): use cases, repository ports, in-memory and IndexedDB adapters ([ADR-0011](adr/0011-local-mode-and-shared-app-core.md)) | the local parts of J2, J3 and J8 (record and score matches, Elo, separate ratings per league) pass as core-level tests, no UI; ≥ 90% coverage | — |
+| 4 | Application core (`packages/app-core`): use cases, repository ports, in-memory and IndexedDB adapters ([ADR-0011](adr/0011-local-mode-and-shared-app-core.md)). **4a (done):** players, leagues, matches (after the fact and live events), rating projection, in-memory and IndexedDB stores (LM-1…LM-3). **4b:** tournaments + local export/import (LM-5) | the local parts of J2, J3 and J8 (record and score matches, Elo, separate ratings per league) pass as core-level tests, no UI; ≥ 90% coverage | — |
 | 5 | Design: research, design system, key flows, clickable mock-ups, a thin prototype on the real stack | design spec | — |
 | 6 | Local client: PWA + Android APK over the app core (LM-1…LM-6) | local mode end-to-end | **local pilot** (J9) |
 | 7 | `identity`: invites, keys, sessions, devices, recovery | sign-in works on Web and APK | — |
