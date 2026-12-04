@@ -132,7 +132,9 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   `STORAGE_UNAVAILABLE { reason: 'transaction-inactive' }`. `commit` runs one `readwrite` transaction over the
   touched stores; the first version mismatch, append-only violation or `ConstraintError` (taken id or unique key)
   aborts it and returns `CONCURRENT_MODIFICATION`; any other request failure or a foreign abort throws
-  `STORAGE_UNAVAILABLE` with the cause. Every record is parsed with `RECORD_SCHEMAS` when read and when written
+  `STORAGE_UNAVAILABLE` with the cause. A transaction that already finished cannot be aborted: its
+  `InvalidStateError` never replaces the error reported, and a conflict found after it committed by itself throws
+  `STORAGE_UNAVAILABLE { reason: 'transaction-finished' }`. Every record is parsed with `RECORD_SCHEMAS` when read and when written
   (`STORAGE_CORRUPTED { kind, id }`, never skipped). Versioned migrations (`MIGRATIONS`, `DB_VERSION` = their count,
   LM-3) run in `onupgradeneeded` from the stored version; a shipped migration is written out, never derived from
   `INDEXES`. A newer database is `STORAGE_VERSION_UNSUPPORTED`; an upgrade blocked by another tab is

@@ -1,5 +1,6 @@
 import { ChangeSet, StorageError, type RecordDraft } from '@edgepong/app-core';
 import { describe, expect, it, vi } from 'vitest';
+import { safeAbort } from './commit.js';
 import { openIndexedDbStore } from './index.js';
 import { request, transaction } from './request.js';
 
@@ -253,5 +254,77 @@ describe('committing', () => {
     expect((failure as StorageError).cause).toBeInstanceOf(DOMException);
     vi.restoreAllMocks();
     expect(await store.read((tx) => tx.all('player'))).toEqual([]);
+  });
+
+  it('keeps the StorageError when the transaction has already finished and cannot be aborted', async () => {
+    const { store } = await newStore();
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- re-applied below with the store as `this`
+    const add = IDBObjectStore.prototype.add;
+    vi.spyOn(IDBObjectStore.prototype, 'add').mockImplementation(function (
+      this: IDBObjectStore,
+      ...args: Parameters<IDBObjectStore['add']>
+    ) {
+      this.transaction.commit();
+      return add.apply(this, args);
+    });
+    const failure = await failureOf(
+      store.commit(ChangeSet.empty.put('player', player(1, 'A'), null)),
+    );
+    expect(failure).toBeInstanceOf(StorageError);
+    expect(failure).toMatchObject({
+      code: 'STORAGE_UNAVAILABLE',
+      details: { reason: 'transaction-inactive' },
+    });
+    vi.restoreAllMocks();
+    expect(await store.read((tx) => tx.all('player'))).toEqual([]);
+  });
+
+  it('throws transaction-finished when a conflict is found after the transaction committed by itself', async () => {
+    const { store } = await newStore();
+    const ann = player(1, 'Ann');
+    await store.commit(ChangeSet.empty.put('player', ann, null));
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- re-applied below with the store as `this`
+    const get = IDBObjectStore.prototype.get;
+    vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(function (
+      this: IDBObjectStore,
+      ...args: Parameters<IDBObjectStore['get']>
+    ) {
+      const req = get.apply(this, args);
+      this.transaction.commit();
+      return req;
+    });
+    const failure = await failureOf(store.commit(ChangeSet.empty.put('player', ann, null)));
+    vi.restoreAllMocks();
+    expect(failure).toBeInstanceOf(StorageError);
+    expect(failure).toMatchObject({
+      code: 'STORAGE_UNAVAILABLE',
+      details: { reason: 'transaction-finished' },
+    });
+    expect((failure as StorageError).cause).toMatchObject({ name: 'InvalidStateError' });
+  });
+});
+
+describe('safeAbort', () => {
+  it('returns the InvalidStateError of a finished transaction and null after a real abort', () => {
+    const finished = new DOMException('finished', 'InvalidStateError');
+    expect(
+      safeAbort({
+        abort: () => {
+          throw finished;
+        },
+      }),
+    ).toBe(finished);
+    expect(safeAbort({ abort: () => undefined })).toBeNull();
+  });
+
+  it('lets any other error through', () => {
+    const other = new TypeError('boom');
+    expect(() =>
+      safeAbort({
+        abort: () => {
+          throw other;
+        },
+      }),
+    ).toThrow(other);
   });
 });

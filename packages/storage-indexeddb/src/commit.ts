@@ -33,7 +33,9 @@ const endingOf = (tx: IDBTransaction): Promise<Ending> =>
 /**
  * `Store.commit` (spec 4a §5.2): every change in order in one `readwrite` transaction over the touched stores.
  * The first conflict — a version mismatch, a write to the append-only event log, a `ConstraintError` on a key
- * or unique index — aborts the transaction and returns `CONCURRENT_MODIFICATION` with the conflicts found.
+ * or unique index — aborts the transaction and returns `CONCURRENT_MODIFICATION` with the conflicts found (a
+ * transaction that already committed by itself throws `STORAGE_UNAVAILABLE { reason: 'transaction-finished' }`:
+ * part of the set may be written).
  * A record that fails its schema aborts it and throws `STORAGE_CORRUPTED`; a failed request or a transaction
  * aborted by anything else throws `STORAGE_UNAVAILABLE` with the cause.
  */
@@ -50,19 +52,43 @@ export async function commit(db: IDBDatabase, changes: ChangeSet): Promise<Commi
     }
   } catch (cause) {
     // An AbortError means someone else already aborted the transaction: there is nothing left to abort.
-    if (!isNamed(cause, 'AbortError')) tx.abort();
+    if (!isNamed(cause, 'AbortError')) safeAbort(tx);
     await ending;
     throw toStorageError(cause, 'request-failed');
   }
   if (conflicts.length > 0) {
-    tx.abort();
-    await ending;
+    const unabortable = safeAbort(tx);
+    const { completed } = await ending;
+    // The transaction committed on its own before the conflict was found: what it holds is unknown.
+    if (completed) {
+      throw new StorageError(
+        'STORAGE_UNAVAILABLE',
+        { reason: 'transaction-finished' },
+        { cause: unabortable },
+      );
+    }
     return { ok: false, error: appError('CONCURRENT_MODIFICATION', { conflicts }) };
   }
   const { completed, error } = await ending;
   if (completed) return COMMITTED;
   const cause = error ?? new DOMException('The transaction was aborted', 'AbortError');
   throw new StorageError('STORAGE_UNAVAILABLE', { reason: 'transaction-aborted' }, { cause });
+}
+
+/**
+ * Aborts `tx`. A transaction that has already finished or started committing cannot be aborted: `abort()` throws
+ * `InvalidStateError`, which is returned rather than thrown, so it never replaces the outcome the caller
+ * reports (the caller tells a committed transaction apart by its ending). Returns null when the abort went
+ * through; any other error propagates.
+ */
+export function safeAbort(tx: Pick<IDBTransaction, 'abort'>): DOMException | null {
+  try {
+    tx.abort();
+    return null;
+  } catch (cause) {
+    if (isNamed(cause, 'InvalidStateError')) return cause as DOMException;
+    throw cause;
+  }
 }
 
 function apply(store: IDBObjectStore, change: Change): Promise<readonly RecordConflict[]> {
