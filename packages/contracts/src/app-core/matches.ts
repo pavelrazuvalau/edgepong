@@ -147,12 +147,13 @@ export type RecordResultInput = z.infer<typeof RecordResultInput>;
 
 /**
  * Corrects the result of a finished or abandoned match (MT-4); the outcome kind may change. `reason` is kept
- * with a live match's log (`result.corrected`), never logged.
+ * with a live match's log (`result.corrected`), never logged, and is required there (`VALIDATION_FAILED` on
+ * `reason` without it); a match entered after the fact has no log to keep it in, so it is optional there.
  */
 export const CorrectResultInput = z.strictObject({
   matchId: id,
   outcome: MatchOutcome,
-  reason: z.string().trim().min(1).max(200),
+  reason: z.string().trim().min(1).max(200).optional(),
   confirmation,
 });
 export type CorrectResultInput = z.infer<typeof CorrectResultInput>;

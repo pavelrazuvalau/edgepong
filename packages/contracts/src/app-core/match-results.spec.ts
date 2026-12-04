@@ -76,6 +76,11 @@ describe('CorrectResultInput', () => {
   ])('rejects %s', (_n, patch) => {
     expect(CorrectResultInput.safeParse({ ...input, ...patch }).success).toBe(false);
   });
+
+  it('leaves the reason optional: only a live match keeps one (its log), so the use case asks for it there', () => {
+    const { reason: _reason, ...noReason } = input;
+    expect(CorrectResultInput.parse(noReason)).toEqual(noReason);
+  });
 });
 
 describe('SetRatedInput, DeleteMatchInput, GetMatchInput', () => {

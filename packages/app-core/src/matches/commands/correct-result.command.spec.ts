@@ -110,6 +110,13 @@ describe('correctResult: an after-the-fact match (MT-4)', () => {
     });
   });
 
+  it('needs no reason: an after-the-fact match has no log to keep one in (M1)', async () => {
+    const s = await leagueWithTwo();
+    const matchId = await recordJ3(s);
+    const r = await correctResult(s.deps)(s.ctx, { matchId, outcome: walkover, ...confirmed });
+    expect(r).toMatchObject({ ok: true, value: { value: { outcome: walkover } } });
+  });
+
   it('rejects a deleted match and an unknown one', async () => {
     const s = await leagueWithTwo();
     const matchId = await recordJ3(s);
@@ -134,6 +141,17 @@ describe('correctResult: a live-mode match (MT-4, ADR-0006)', () => {
       ok: false,
       error: appError('MATCH_NOT_FINISHED', { matchId, status: 'live' }),
     });
+  });
+
+  it('needs a reason: it is kept in the log with result.corrected (VALIDATION_FAILED, nothing written)', async () => {
+    const s = await leagueWithTwo();
+    const matchId = await finishedLive(s);
+    const r = await correctResult(s.deps)(s.ctx, { matchId, outcome: walkover, ...confirmed });
+    expect(r).toEqual({
+      ok: false,
+      error: appError('VALIDATION_FAILED', { issues: [{ path: 'reason', issue: 'invalid_type' }] }),
+    });
+    expect((await stored(s, matchId)).match).toMatchObject({ version: 2 });
   });
 
   it('corrects a finished live match to a walkover: unrated, log keeps the points plus result.corrected, watermark bumped', async () => {

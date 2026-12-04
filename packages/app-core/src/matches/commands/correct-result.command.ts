@@ -30,7 +30,8 @@ type Corrected = Result<
  * `matches.correctResult` (MT-4): corrects a finished or abandoned match, confirmed per MT-7; the outcome kind
  * may change. After the fact the entered outcome is replaced; a live-mode match appends `result.corrected` to
  * its log (ADR-0006: never rewritten) and stores the re-fold. The watermark is bumped when the match counts
- * for the rating before or after. `reason` stays in the event log, never in a log line.
+ * for the rating before or after. `reason` stays in the event log, never in a log line; it is required for a
+ * live-mode match (`VALIDATION_FAILED` on `reason`) and not kept for one entered after the fact (no log).
  */
 export const correctResult = defineCommand<CorrectResultInput, MatchView>(
   'matches.correctResult',
@@ -50,6 +51,14 @@ async function decide(
   if (match.status === 'live') {
     return err(appError('MATCH_NOT_FINISHED', { matchId: match.id, status: match.status }));
   }
+  // The reason lives only in a live match's log (`result.corrected`); a match entered after the fact has no
+  // place to keep one (`null`), so the contract leaves it optional and it is required here.
+  const logReason = match.mode === 'live' ? input.reason : null;
+  if (logReason === undefined) {
+    return err(
+      appError('VALIDATION_FAILED', { issues: [{ path: 'reason', issue: 'invalid_type' }] }),
+    );
+  }
   const outcome = checkOutcome(match.rules, input.outcome);
   if (!outcome.ok) return outcome;
   const now = deps.clock.now();
@@ -58,10 +67,10 @@ async function decide(
   const confirmation = requireConfirmation({ outcome: outcome.value }, players, input, stamp);
   if (!confirmation.ok) return confirmation;
   const result =
-    match.mode === 'live'
+    logReason !== null
       ? await appendCorrection(tx, deps, found.value, {
           outcome: outcome.value,
-          reason: input.reason,
+          reason: logReason,
           now,
         })
       : ok({ changes: ChangeSet.empty, status: 'finished' as const, outcome: outcome.value });
@@ -87,7 +96,7 @@ async function decide(
     log: [
       {
         event: 'match.corrected',
-        fields: { ...ids, outcomeKind: corrected.outcome?.kind ?? null },
+        fields: { ...ids, outcomeKind: result.value.outcome.kind },
       },
     ],
   });
