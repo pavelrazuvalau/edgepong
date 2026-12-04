@@ -98,6 +98,9 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   deleted matches are excluded, newest first (`playedAt`, then id, desc), and the cursor is the last match id.
   `matches.correctResult` keeps its `reason` only in a live match's log (`result.corrected`), where it is
   required; a match entered after the fact has no place for it, so there it is optional and not stored.
+  A deleted match stays a record (`deletedAt`): `matches.get` and every command on it (`appendEvents`,
+  `correctResult`, `setRated`, `delete`) return `MATCH_DELETED` ("gone"), never `MATCH_NOT_FOUND` ("never
+  existed"); as a `matches.list` cursor it keeps its place.
 - **Rating projection** (`rating/`): `rating` reads match history only through `RatedHistoryPort`, which `matches`
   implements (rated, not deleted, ratable matches in `playedAt`, id order, plus `leagueHistory.version`).
   `project(league, history)` is a pure full recompute (`ratingCalculators`); the params hash is the canonical JSON

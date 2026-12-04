@@ -75,7 +75,10 @@ Rules:
 
 The core logs through the injected `CoreLogger` port (never `console`); a failing logger never changes a result.
 Business lines are written after the commit, so a line never claims a change that did not commit. No user text
-and no score or player data goes into fields: only ids, `useCase`, `durationMs` and `errorCode`.
+(names, correction reasons, error messages) and no score data goes into fields: only ids, `useCase`, `durationMs`,
+`errorCode` and other non-free-text values — codes, kinds and flags such as `status`, `rated`, `appended`,
+`outcomeKind`, `matches`, `full`, `conflicts`, `issues` (paths and Zod codes) and, on `usecase.failed`, `kind`,
+`reason`, `errorName`.
 
 | `event` | Level | When |
 |---|---|---|
@@ -101,13 +104,13 @@ infrastructure failures are thrown as `StorageError` with the original error as 
 | `ALREADY_A_MEMBER` | the player is already an active member of the league | returned |
 | `SAME_PLAYER` | both sides of a match are the same player | returned |
 | `MATCH_NOT_LIVE` | a live-scoring command targets a match that is not live | returned |
-| `MATCH_NOT_FINISHED` | a command needs a finished match (e.g. confirm, correct) | returned |
-| `MATCH_DELETED` | the match was deleted | returned |
+| `MATCH_NOT_FINISHED` | a command needs a finished or abandoned match (`matches.correctResult` on a live one) | returned |
+| `MATCH_DELETED` | the match was deleted: "gone", not "never existed" (`MATCH_NOT_FOUND`); also from `matches.get` and `matches.appendEvents` | returned |
 | `RESULT_INVALID` | a recorded outcome violates the rules of the match | returned |
 | `RULES_INVALID` | match rules fail validation | returned |
 | `RATING_PARAMS_INVALID` | rating parameters fail validation | returned |
 | `EVENT_REJECTED` | the domain fold rejected a score event; the domain code is in `details.reason` | returned |
-| `CONFIRMATION_REQUIRED` | the action needs the opponent's confirmation first | returned |
+| `CONFIRMATION_REQUIRED` | a result needs the MT-7 confirmation; in 4a the acting player confirms it in the input (`confirmation: { confirmed: true }`) | returned |
 | `PROFILE_EXISTS` | the local profile is already set | returned |
 | `CONCURRENT_MODIFICATION` | a record changed since it was read (two tabs or requests); never retried by the core | returned |
 | `STORAGE_UNAVAILABLE` | the storage backend cannot be opened or used | thrown (`StorageError`) |
