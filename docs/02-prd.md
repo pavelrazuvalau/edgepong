@@ -153,6 +153,10 @@ Details: [04-auth.md](04-auth.md).
 
 Defaults: start at 1500, K = 40 for the first 10 matches, then K = 20.
 Formula: `E = 1 / (1 + 10^((Rb − Ra)/400))`, `R' = R + K·(S − E)`.
+Ratings are integers, and so that every engine computes the same history (RT-2), `E` is not evaluated with
+floating-point powers at runtime: it is read from a committed table of `E × 10^9` (integers, rounded half away
+from zero) for rating differences 0…2000, the lower-rated side taking `10^9 − E`. A difference beyond ±2000 is
+clamped to ±2000. The change `K·(S − E)` is computed on those integers and rounded half away from zero.
 
 ### 4.4 Tournaments (`tournaments`)
 
