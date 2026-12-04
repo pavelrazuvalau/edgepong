@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { MatchId, PlayerId } from '../shared/ids.js';
-import type { PlayerRating, RatedMatch, RatingEntry } from './calculator.js';
+import type { PlayerRating, RatedMatch, RatingEntry, StartingRating } from './calculator.js';
 import { eloCalculator } from './elo/elo.calculator.js';
 import type { EloParams } from './elo/params.js';
 import leagueSeason from './__vectors__/league-season.json' with { type: 'json' };
@@ -59,8 +59,10 @@ const toEntry = (v: VectorEntry): RatingEntry => ({
   matchId: v.matchId as MatchId,
   playerId: v.playerId as PlayerId,
 });
-const toMap = (o: Readonly<Record<string, PlayerRating>>): Map<PlayerId, PlayerRating> =>
-  new Map(Object.entries(o).map(([id, r]) => [id as PlayerId, r]));
+const toList = (o: Readonly<Record<string, PlayerRating>>): StartingRating[] =>
+  Object.entries(o)
+    .map(([id, r]) => ({ playerId: id as PlayerId, ...r }))
+    .sort((x, y) => (x.playerId < y.playerId ? -1 : x.playerId > y.playerId ? 1 : 0));
 
 for (const [file, vectors] of Object.entries(files)) {
   describe(`rating vectors: ${file}`, () => {
@@ -68,12 +70,12 @@ for (const [file, vectors] of Object.entries(files)) {
       it(vector.name, () => {
         const r = eloCalculator.recompute({
           params: vector.params,
-          start: toMap(vector.start),
+          start: toList(vector.start),
           matches: vector.matches.map(toMatch),
         });
         if (!r.ok) throw new Error(`expected ok, got ${r.error.code}`);
         expect(r.value.entries).toEqual(vector.expect.entries.map(toEntry));
-        expect(r.value.standings).toEqual(toMap(vector.expect.standings));
+        expect(r.value.standings).toEqual(toList(vector.expect.standings));
       });
     }
   });

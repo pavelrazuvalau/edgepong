@@ -30,7 +30,7 @@ const matches = generate();
 describe('rating recompute (PRD §5: < 1000 ms)', () => {
   test('10,000 matches, 50 players', async ({ bench }) => {
     await bench('recompute', () => {
-      eloCalculator.recompute({ params: DEFAULT_ELO_PARAMS, start: new Map(), matches });
+      eloCalculator.recompute({ params: DEFAULT_ELO_PARAMS, start: [], matches });
     }).run();
   });
 });

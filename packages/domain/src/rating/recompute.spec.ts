@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MatchId, PlayerId } from '../shared/ids.js';
 import { seededRandom } from '../shared/random.js';
-import type { PlayerRating, RatedMatch } from './calculator.js';
+import type { RatedMatch, StartingRating } from './calculator.js';
 import { eloCalculator } from './elo/elo.calculator.js';
 import { DEFAULT_ELO_PARAMS } from './elo/params.js';
 
@@ -15,10 +15,7 @@ const mk = (id: string, playedAt: number, a: string, b: string): RatedMatch => (
   winner: 'A',
 });
 
-function recompute(
-  matches: readonly RatedMatch[],
-  start: ReadonlyMap<PlayerId, PlayerRating> = new Map(),
-) {
+function recompute(matches: readonly RatedMatch[], start: readonly StartingRating[] = []) {
   const r = eloCalculator.recompute({ params: DEFAULT_ELO_PARAMS, start, matches });
   if (!r.ok) throw new Error('expected ok');
   return r.value;
@@ -69,7 +66,11 @@ describe('eloCalculator.recompute ordering', () => {
       ['a', 1500, 40],
       ['b', 1500, 40],
     ]);
-    expect(out.standings.get(p('a'))).toEqual({ rating: 1520, ratedMatches: 1 });
+    expect(out.standings.find((x) => x.playerId === 'a')).toEqual({
+      playerId: 'a',
+      rating: 1520,
+      ratedMatches: 1,
+    });
   });
 });
 

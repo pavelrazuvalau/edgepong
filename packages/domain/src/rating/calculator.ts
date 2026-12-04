@@ -26,15 +26,21 @@ export interface RatingEntry {
   readonly k: number;
 }
 
+/** A player's rating state before a recompute, or after it (`standings`). */
+export interface StartingRating extends PlayerRating {
+  readonly playerId: PlayerId;
+}
+
 export interface RecomputeInput<P> {
   readonly params: P;
-  readonly start: ReadonlyMap<PlayerId, PlayerRating>;
+  readonly start: readonly StartingRating[];
   readonly matches: readonly RatedMatch[];
 }
 
 export interface RecomputeOutput {
   readonly entries: readonly RatingEntry[];
-  readonly standings: ReadonlyMap<PlayerId, PlayerRating>;
+  /** Sorted by `playerId` in code-unit order. */
+  readonly standings: readonly StartingRating[];
 }
 
 export type RatingErrorCode = 'RATING_PARAMS_INVALID' | 'SAME_PLAYER';

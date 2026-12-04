@@ -2,7 +2,7 @@ import { domainError } from '../../shared/domain-error.js';
 import type { PlayerId } from '../../shared/ids.js';
 import { err, ok } from '../../shared/result.js';
 import type { PlayerRating, RatingCalculator, RatingEntry, RatedMatch } from '../calculator.js';
-import { expectedScore } from './expected.js';
+import { expectedScoreE9 } from './expected.js';
 import { kFactor } from './k-factor.js';
 import { validateEloParams, type EloParams } from './params.js';
 import { roundHalfAwayFromZero } from './round.js';
@@ -17,8 +17,10 @@ interface Participant {
 function entryFor(params: EloParams, match: RatedMatch, who: Participant): RatingEntry {
   const { playerId, own, opponent, won } = who;
   const k = kFactor(params, own.ratedMatches);
+  // k and the e9 values are integers, so the product is exact and the single IEEE division is
+  // correctly rounded: the delta is the same on every engine.
   const delta = roundHalfAwayFromZero(
-    k * ((won ? 1 : 0) - expectedScore(own.rating, opponent.rating)),
+    (k * ((won ? 1e9 : 0) - expectedScoreE9(own.rating, opponent.rating))) / 1e9,
   );
   return {
     matchId: match.matchId,
@@ -31,10 +33,14 @@ function entryFor(params: EloParams, match: RatedMatch, who: Participant): Ratin
 }
 
 /** Plain code-unit comparison, locale-independent (deterministic across hosts). */
+function compareCodeUnits(x: string, y: string): number {
+  if (x === y) return 0;
+  return x < y ? -1 : 1;
+}
+
 function byPlayedAtThenId(x: RatedMatch, y: RatedMatch): number {
   if (x.playedAt !== y.playedAt) return x.playedAt - y.playedAt;
-  if (x.matchId === y.matchId) return 0;
-  return x.matchId < y.matchId ? -1 : 1;
+  return compareCodeUnits(x.matchId, y.matchId);
 }
 
 export const eloCalculator: RatingCalculator<EloParams> = {
@@ -43,10 +49,13 @@ export const eloCalculator: RatingCalculator<EloParams> = {
   /**
    * Sorts a copy of `matches` by `(playedAt, matchId)` (the input is not mutated) and processes
    * them in that order. All-or-nothing: a `SAME_PLAYER` match anywhere in the
-   * list yields the error and no partial output. `start` is never mutated.
+   * list yields the error and no partial output. `start` is never mutated; `standings` is sorted
+   * by `playerId` (code-unit order).
    */
   recompute({ params, start, matches }) {
-    const standings = new Map<PlayerId, PlayerRating>(start);
+    const standings = new Map<PlayerId, PlayerRating>(
+      start.map(({ playerId, rating, ratedMatches }) => [playerId, { rating, ratedMatches }]),
+    );
     const entries: RatingEntry[] = [];
     const current = (id: PlayerId): PlayerRating =>
       standings.get(id) ?? { rating: params.initialRating, ratedMatches: 0 };
@@ -72,6 +81,9 @@ export const eloCalculator: RatingCalculator<EloParams> = {
       standings.set(match.a, { rating: ea.after, ratedMatches: ra.ratedMatches + 1 });
       standings.set(match.b, { rating: eb.after, ratedMatches: rb.ratedMatches + 1 });
     }
-    return ok({ entries, standings });
+    const sorted = [...standings]
+      .map(([playerId, rating]) => ({ playerId, ...rating }))
+      .sort((x, y) => compareCodeUnits(x.playerId, y.playerId));
+    return ok({ entries, standings: sorted });
   },
 };
