@@ -70,3 +70,14 @@ export {
   type Decision,
   type Query,
 } from './shared/use-case.js';
+export {
+  createPlayer,
+  getProfile,
+  listPlayers,
+  playerReader,
+  renamePlayer,
+  setUpProfile,
+  toPlayerView,
+  type PlayerReader,
+  type Profile,
+} from './players/index.js';

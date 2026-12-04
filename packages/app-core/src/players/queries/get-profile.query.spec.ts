@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest';
+import { ChangeSet } from '../../shared/change-set.js';
+import { createPlayer } from '../commands/create-player.command.js';
+import { setUpProfile } from '../commands/set-up-profile.command.js';
+import { ann, setup } from '../players-fixture.js';
+import { getProfile } from './get-profile.query.js';
+
+describe('getProfile', () => {
+  it('is null before the profile is set up, even when players exist', async () => {
+    const s = setup();
+    await createPlayer(s.deps)(s.ctx, ann);
+    expect(await getProfile(s.deps)(s.ctx, {})).toEqual({ ok: true, value: null });
+  });
+
+  it('returns the actor and its view after setup', async () => {
+    const s = setup();
+    const set = await setUpProfile(s.deps)(s.ctx, ann);
+    if (!set.ok) throw new Error('setup failed');
+    expect(await getProfile(s.deps)(s.ctx, {})).toEqual({ ok: true, value: set.value.value });
+  });
+
+  it('throws STORAGE_CORRUPTED when the profile points at a missing player', async () => {
+    const s = setup();
+    const set = await setUpProfile(s.deps)(s.ctx, ann);
+    if (!set.ok) throw new Error('setup failed');
+    await s.deps.store.commit(ChangeSet.empty.remove('player', set.value.value.actor, 1));
+    await expect(getProfile(s.deps)(s.ctx, {})).rejects.toMatchObject({
+      code: 'STORAGE_CORRUPTED',
+    });
+  });
+});
