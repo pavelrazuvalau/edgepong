@@ -24,6 +24,7 @@ export {
   StorageError,
   type StorageErrorCode,
   type StorageErrorDetails,
+  type StorageFailureReason,
 } from './shared/storage-error.js';
 export {
   RECORD_KINDS,

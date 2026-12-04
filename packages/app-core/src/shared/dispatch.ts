@@ -32,13 +32,18 @@ export function logFieldsOf(error: AppCoreError): LogFields {
   return { ...fields, errorCode: error.code };
 }
 
-/** The `StorageError` details a failure line carries: ids and codes, never values read or written. */
-const STORAGE_DETAIL_FIELDS = ['kind', 'id', 'reason'] as const;
+/** The `StorageError` details a failure line carries: ids, codes and versions, never values read or written. */
+const STORAGE_DETAIL_FIELDS = ['kind', 'id', 'reason', 'version', 'supported'] as const;
+
+/** The `name` of the error's `cause` when it is an `Error` (never its message), else no field. */
+const causeNameOf = (thrown: Error): LogFields =>
+  thrown.cause instanceof Error ? { causeName: thrown.cause.name } : {};
 
 /**
- * The log fields of a throw: a `StorageError` gives its code plus its `kind`, `id` and `reason` details (no
- * other detail); anything else is `INTERNAL_ERROR` plus, for an `Error`, its `name` as `errorName` — never its
- * message, which may quote user input.
+ * The log fields of a throw: a `StorageError` gives its code plus its `kind`, `id`, `reason`, `version` and
+ * `supported` details (no other detail); anything else is `INTERNAL_ERROR` plus, for an `Error`, its `name` as
+ * `errorName`. An `Error` with an `Error` cause adds the cause's `name` as `causeName`. Never a message, which
+ * may quote user input.
  */
 export function failureFieldsOf(thrown: unknown): LogFields {
   if (thrown instanceof StorageError) {
@@ -47,10 +52,10 @@ export function failureFieldsOf(thrown: unknown): LogFields {
       const value = thrown.details[key];
       if (value !== undefined) fields[key] = value;
     }
-    return fields;
+    return { ...fields, ...causeNameOf(thrown) };
   }
   return thrown instanceof Error
-    ? { errorCode: 'INTERNAL_ERROR', errorName: thrown.name }
+    ? { errorCode: 'INTERNAL_ERROR', errorName: thrown.name, ...causeNameOf(thrown) }
     : { errorCode: 'INTERNAL_ERROR' };
 }
 

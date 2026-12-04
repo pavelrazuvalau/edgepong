@@ -67,7 +67,7 @@ function dated(entries: readonly ProjectedEntry[], rated: RatedHistory): readonl
       throw new StorageError('STORAGE_CORRUPTED', {
         kind: 'ratingEntry',
         id: e.id,
-        reason: 'match not in the rated history',
+        reason: 'not-in-rated-history',
       });
     }
     return { at: at.i, entry: { ...entryFields(e), playedAt: at.playedAt } };

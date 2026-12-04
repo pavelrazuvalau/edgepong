@@ -83,7 +83,7 @@ function openFailure(
   version: number,
 ): StorageError {
   if (failed !== undefined) {
-    const details = { reason: 'migration-failed', version: failed.version };
+    const details = { reason: 'migration-failed', version: failed.version } as const;
     return new StorageError('STORAGE_UNAVAILABLE', details, { cause: failed.cause });
   }
   if (error?.name === 'VersionError') {

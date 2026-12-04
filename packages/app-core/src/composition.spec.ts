@@ -48,7 +48,7 @@ function readsFailAfterCommit(inner: Store): Store {
   let committed = false;
   return {
     read: (fn) => {
-      if (committed) throw new StorageError('STORAGE_UNAVAILABLE', { reason: 'test-outage' });
+      if (committed) throw new StorageError('STORAGE_UNAVAILABLE', { reason: 'request-failed' });
       return inner.read(fn);
     },
     commit: async (changes) => {

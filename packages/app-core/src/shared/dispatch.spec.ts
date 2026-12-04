@@ -190,8 +190,12 @@ describe('dispatch', () => {
 
   it('logs the kind, id and reason of a StorageError, and no other detail', async () => {
     const { deps, logger } = setup();
+    // Extra keys a mistyped caller could smuggle in: the allowlist keeps them out of the line.
     const details = { kind: 'player', id: 'p1', reason: 'dangling-reference', useCase: 'z', x: 1 };
-    const thrown = new StorageError('STORAGE_CORRUPTED', details);
+    const thrown = new StorageError(
+      'STORAGE_CORRUPTED',
+      details as unknown as ConstructorParameters<typeof StorageError>[1],
+    );
     await expect(dispatch(deps, 'x.y', () => Promise.reject(thrown))).rejects.toBe(thrown);
     expect(logger.lines.map((l) => l.fields)).toEqual([
       {
@@ -202,6 +206,48 @@ describe('dispatch', () => {
         id: 'p1',
         reason: 'dangling-reference',
       },
+    ]);
+  });
+
+  it('logs the version and supported details of a StorageError and the name of its cause', async () => {
+    const { deps, logger } = setup();
+    const cause = new DOMException('Ann typed this', 'QuotaExceededError');
+    const migration = new StorageError(
+      'STORAGE_UNAVAILABLE',
+      { reason: 'migration-failed', version: 3 },
+      { cause },
+    );
+    const newer = new StorageError('STORAGE_VERSION_UNSUPPORTED', { supported: 2 });
+    await expect(dispatch(deps, 'x.y', () => Promise.reject(migration))).rejects.toBe(migration);
+    await expect(dispatch(deps, 'x.y', () => Promise.reject(newer))).rejects.toBe(newer);
+    expect(logger.lines.map((l) => l.fields)).toEqual([
+      {
+        useCase: 'x.y',
+        durationMs: 0,
+        errorCode: 'STORAGE_UNAVAILABLE',
+        reason: 'migration-failed',
+        version: 3,
+        causeName: 'QuotaExceededError',
+      },
+      { useCase: 'x.y', durationMs: 0, errorCode: 'STORAGE_VERSION_UNSUPPORTED', supported: 2 },
+    ]);
+  });
+
+  it('logs the name of the cause of any other error, never its message', async () => {
+    const { deps, logger } = setup();
+    const thrown = new Error('wrapped: Ann typed this', { cause: new RangeError('Ann') });
+    const odd = new Error('odd', { cause: 'Ann typed this' });
+    await expect(dispatch(deps, 'x.y', () => Promise.reject(thrown))).rejects.toBe(thrown);
+    await expect(dispatch(deps, 'x.y', () => Promise.reject(odd))).rejects.toBe(odd);
+    expect(logger.lines.map((l) => l.fields)).toEqual([
+      {
+        useCase: 'x.y',
+        durationMs: 0,
+        errorCode: 'INTERNAL_ERROR',
+        errorName: 'Error',
+        causeName: 'RangeError',
+      },
+      { useCase: 'x.y', durationMs: 0, errorCode: 'INTERNAL_ERROR', errorName: 'Error' },
     ]);
   });
 });

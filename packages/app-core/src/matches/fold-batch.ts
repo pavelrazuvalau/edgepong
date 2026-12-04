@@ -3,7 +3,7 @@ import { err, ok, type Result } from '@edgepong/domain';
 import { foldMatch, type InProgressState, type OverState } from '@edgepong/domain/scoring';
 import { appError, type AppCoreError, type ValidationIssue } from '../shared/app-core-error.js';
 import { canonicalJson } from '../shared/canonical-json.js';
-import { StorageError } from '../shared/storage-error.js';
+import { StorageError, type StorageFailureReason } from '../shared/storage-error.js';
 import type { MatchEventRecord } from './match-event.record.js';
 import type { MatchRecord } from './match.record.js';
 
@@ -61,9 +61,9 @@ export function foldBatch(
     if (rejected === undefined) throw corrupted(match.id, folded.error.code);
     return err(appError('EVENT_REJECTED', { reason: folded.error.code, atIndex: rejected.index }));
   }
-  if (folded.value.status === 'not-started') throw corrupted(match.id, 'not started');
+  if (folded.value.status === 'not-started') throw corrupted(match.id, 'log-not-started');
   return ok(folded.value);
 }
 
-const corrupted = (matchId: string, reason: string) =>
+const corrupted = (matchId: string, reason: StorageFailureReason) =>
   new StorageError('STORAGE_CORRUPTED', { kind: 'matchEvent', id: matchId, reason });

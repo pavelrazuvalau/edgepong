@@ -28,7 +28,7 @@ export function liveState(
 ): InProgressState {
   const folded = foldMatch(match.rules, events);
   if (folded.ok && folded.value.status === 'in-progress') return folded.value;
-  const reason = folded.ok ? `live match folds to ${folded.value.status}` : folded.error.code;
+  const reason = folded.ok ? 'live-log-ended' : folded.error.code;
   throw new StorageError('STORAGE_CORRUPTED', { kind: 'matchEvent', id: match.id, reason });
 }
 

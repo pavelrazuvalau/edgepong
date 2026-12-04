@@ -3,7 +3,8 @@ import { err, ok } from '@edgepong/domain';
 import { leagueReader, membershipReader } from '../../leagues/index.js';
 import { playerReader, toPlayerView } from '../../players/index.js';
 import { appError } from '../../shared/app-core-error.js';
-import { StorageError } from '../../shared/storage-error.js';
+import { StorageError, type StorageFailureReason } from '../../shared/storage-error.js';
+import type { RecordKind } from '../../shared/records.js';
 import type { ReadTx } from '../../shared/store.js';
 import { defineQuery } from '../../shared/use-case.js';
 import { currentRatings, type DatedEntry } from '../current-ratings.js';
@@ -40,9 +41,9 @@ export const leaderboard = defineQuery<LeaderboardInput, LeaderboardView>(
       for (const s of standings) {
         if (s.ratedMatches === 0 || !(await isActiveMember(tx, s))) continue;
         const player = await playerReader.get(tx, s.playerId);
-        if (player === undefined) throw corrupted('player', s.playerId, 'dangling reference');
+        if (player === undefined) throw corrupted('player', s.playerId, 'dangling-reference');
         const delta = lastDelta.get(s.playerId);
-        if (delta === undefined) throw corrupted('ratingStanding', s.id, 'no rating entries');
+        if (delta === undefined) throw corrupted('ratingStanding', s.id, 'no-rating-entries');
         const { rating, ratedMatches } = s;
         rows.push({ player: toPlayerView(player, meId), rating, ratedMatches, lastDelta: delta });
       }
@@ -54,10 +55,10 @@ export const leaderboard = defineQuery<LeaderboardInput, LeaderboardView>(
 async function isActiveMember(tx: ReadTx, s: ProjectedStanding): Promise<boolean> {
   const membership = await membershipReader.find(tx, s.leagueId, s.playerId);
   if (membership === undefined) {
-    throw corrupted('membership', `${s.leagueId}:${s.playerId}`, 'dangling reference');
+    throw corrupted('membership', `${s.leagueId}:${s.playerId}`, 'dangling-reference');
   }
   return membership.removedAt === null;
 }
 
-const corrupted = (kind: string, id: string, reason: string) =>
+const corrupted = (kind: RecordKind, id: string, reason: StorageFailureReason) =>
   new StorageError('STORAGE_CORRUPTED', { kind, id, reason });

@@ -44,7 +44,7 @@ async function foldsToStored(tx: ReadTx, m: MatchRecord): Promise<boolean> {
     events.map((e) => e.event),
   );
   if (!folded.ok || folded.value.status === 'not-started') {
-    const reason = folded.ok ? 'not started' : folded.error.code;
+    const reason = folded.ok ? 'log-not-started' : folded.error.code;
     throw new StorageError('STORAGE_CORRUPTED', { kind: 'matchEvent', id: m.id, reason });
   }
   const state = folded.value;

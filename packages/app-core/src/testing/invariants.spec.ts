@@ -19,7 +19,7 @@ function failingStore(failAt: number, failure: Error): Store {
 
 describe('invariant runner', () => {
   it('names the seed, the step and the command of an error thrown inside a step', async () => {
-    const failure = new StorageError('STORAGE_UNAVAILABLE', { reason: 'test' });
+    const failure = new StorageError('STORAGE_UNAVAILABLE', { reason: 'request-failed' });
     // Set-up takes 15 commits (profile, 4 players, 2 leagues, 8 members): commit 20 falls in a step.
     const run = runInvariantSeed(() => Promise.resolve(failingStore(20, failure)), 7);
     const thrown = await run.then(

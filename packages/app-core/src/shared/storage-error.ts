@@ -1,7 +1,54 @@
 import type { ErrorCode } from '@edgepong/contracts';
+import type { RatingErrorCode } from '@edgepong/domain/rating';
+import type { ScoringErrorCode } from '@edgepong/domain/scoring';
+import type { RecordKind } from './records.js';
 
 export type StorageErrorCode = Extract<ErrorCode, `STORAGE_${string}`>;
-export type StorageErrorDetails = Readonly<Record<string, string | number>>;
+
+/**
+ * Why a store failed: the closed set of `StorageError` reasons, so a log line maps to one known situation (07 §2).
+ * `STORAGE_CORRUPTED`: a record fails its schema (`invalid-record`), names a missing one (`dangling-reference`),
+ * the database lacks a store or index the code expects (`schema-mismatch`), a stored match log does not fold
+ * (`log-not-started`, `live-log-ended`, or the domain's `ScoringErrorCode`), or the rating projection or its
+ * inputs are inconsistent (`not-in-rated-history`, `no-rating-entries`, a `RatingErrorCode`, `UNKNOWN_STRATEGY`).
+ * `STORAGE_UNAVAILABLE`: the backend cannot be opened or used (the IndexedDB store's reasons).
+ */
+export type StorageFailureReason =
+  | 'invalid-record'
+  | 'dangling-reference'
+  | 'schema-mismatch'
+  | 'log-not-started'
+  | 'live-log-ended'
+  | 'not-in-rated-history'
+  | 'no-rating-entries'
+  | ScoringErrorCode
+  | RatingErrorCode
+  | 'UNKNOWN_STRATEGY'
+  | 'no-indexeddb'
+  | 'open-failed'
+  | 'blocked'
+  | 'migration-failed'
+  | 'closed'
+  | 'version-change'
+  | 'closed-by-browser'
+  | 'transaction-failed'
+  | 'transaction-inactive'
+  | 'transaction-aborted'
+  | 'transaction-finished'
+  | 'request-failed'
+  | 'abort-failed';
+
+/**
+ * What a `StorageError` names: the record (`kind`, `id`), the `reason`, and for a schema version problem the
+ * migration `version` that failed or the `supported` version. Ids and codes only, never values read or written.
+ */
+export interface StorageErrorDetails {
+  readonly kind?: RecordKind;
+  readonly id?: string;
+  readonly reason?: StorageFailureReason;
+  readonly version?: number;
+  readonly supported?: number;
+}
 
 /**
  * An infrastructure failure of a store: thrown, never returned, never caught by the core (spec 4a §4.2). The

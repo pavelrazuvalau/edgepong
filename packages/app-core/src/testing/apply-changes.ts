@@ -100,7 +100,7 @@ function validated(kind: RecordKind, record: AnyRecord): AnyRecord {
   const schema: z.ZodType<AnyRecord> = RECORD_SCHEMAS[kind];
   const parsed = schema.safeParse(record);
   if (!parsed.success) {
-    const details = { kind, id: record.id, reason: 'invalid-record' };
+    const details = { kind, id: record.id, reason: 'invalid-record' } as const;
     throw new StorageError('STORAGE_CORRUPTED', details, { cause: parsed.error });
   }
   deepFreeze(parsed.data);

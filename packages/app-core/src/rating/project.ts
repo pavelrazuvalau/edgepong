@@ -2,7 +2,8 @@ import { ratingCalculators } from '@edgepong/domain/rating';
 import type { LeagueRecord } from '../leagues/index.js';
 import type { RecordDraft } from '../shared/change-set.js';
 import { canonicalJson } from '../shared/canonical-json.js';
-import { StorageError } from '../shared/storage-error.js';
+import { StorageError, type StorageFailureReason } from '../shared/storage-error.js';
+import type { RecordKind } from '../shared/records.js';
 import type { RatedHistory } from './rated-history-port.js';
 import { ratingEntryId } from './rating-entry.record.js';
 import { ratingStandingId } from './rating-standing.record.js';
@@ -88,5 +89,5 @@ export function project(
   };
 }
 
-const corrupted = (kind: string, id: string, reason: string) =>
+const corrupted = (kind: RecordKind, id: string, reason: StorageFailureReason) =>
   new StorageError('STORAGE_CORRUPTED', { kind, id, reason });

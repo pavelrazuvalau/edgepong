@@ -1,11 +1,11 @@
-import { StorageError } from '@edgepong/app-core';
+import { StorageError, type StorageFailureReason } from '@edgepong/app-core';
 
 /** Whether `e` is an error (a `DOMException` from IndexedDB) named `name`. */
 export const isNamed = (e: unknown, name: string): boolean =>
   typeof e === 'object' && e !== null && (e as { readonly name?: unknown }).name === name;
 
 /** `cause` as a `StorageError`: one already is, anything else is `STORAGE_UNAVAILABLE` with `reason`. */
-export const toStorageError = (cause: unknown, reason: string): StorageError =>
+export const toStorageError = (cause: unknown, reason: StorageFailureReason): StorageError =>
   cause instanceof StorageError
     ? cause
     : new StorageError('STORAGE_UNAVAILABLE', { reason }, { cause });
