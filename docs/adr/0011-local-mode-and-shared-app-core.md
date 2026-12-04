@@ -34,7 +34,7 @@ Options considered:
 - **Adapters per environment:** in-memory (tests), IndexedDB (local mode on the client); later the server runs the
   same core over Drizzle/SQLite.
 - **The data model stays migratable to a server:** UUIDv7 ids and the same model in both modes. Moving local data to
-  a server is not required for the pilot; export/import is planned for v1.x.
+  a server is not required for the pilot (v1.x); export/import to a file is (see below).
 - Local mode has a single device owner: no identity, invites or access model on the device
   ([ADR-0009](0009-two-level-access.md) applies to the online mode only).
 - In local mode the client's fold of the match event log is authoritative: there is no server to validate it
@@ -51,14 +51,16 @@ Options considered:
 - ➖ The roadmap changes: app core, design and the local client come before identity and the server
   ([02-prd §7](../02-prd.md#7-implementation-roadmap)).
 
-## Open questions (for the Phase 6 local-client spec)
+## Delivery and data safety (decided by the owner, 2026-12-04)
 
-- **Where the web version of local mode loads from** without a server: today only the server serves the SPA (OP-1) and
-  sets its CSP. Options include a static build on a public static host or APK-only local mode; the hosting choice also
-  decides who sets the CSP and serves the service worker.
-- **Whether the local pilot needs a minimal export/backup** before v1.x: browser storage can be cleared (Safari clears
-  script-written storage after 7 days without use unless the PWA is on the home screen; best-effort storage under
-  pressure), and an uninstall or a lost phone loses everything. LM-4 makes the risk visible; it does not remove it.
+- **Phones: the APK.** It carries the app itself, so local mode needs nothing else.
+- **Web: a minimal local Node.js HTTP server** that serves the built client on `localhost` — a secure context, so the
+  service worker, IndexedDB and WebCrypto work without TLS. Node.js only, no other runtimes or hosting targets: people
+  running EdgePong from the code already have it. The same server is what Playwright drives for local-mode e2e and for
+  checking the client in a browser during development. It is not a public hosting option.
+- **Export/import to a file is part of the local pilot** (not v1.x): all local data — players, leagues, matches with
+  their state and event logs, tournaments — goes to one versioned file and comes back from it. Moving local data to a
+  server stays in v1.x.
 
 ## Follow-ups
 

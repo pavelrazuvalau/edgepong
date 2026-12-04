@@ -45,7 +45,7 @@ These journeys define what "the MVP works" means; each becomes a Playwright e2e 
 | J6 | **New phone / lost phone** | User adds a phone from a signed-in laptop via a 10-min code; or restores from the recovery file; or, with nothing left, gets a recovery invite from the admin — history and rating are kept |
 | J7 | **Bad Wi-Fi** | The scorer loses connection mid-game → keeps scoring → on reconnect all points reach the scoreboard, none lost |
 | J8 | **Two groups, one person** | A user plays in the private "Office" league and the private "Training" league with separate ratings, and in an open league the admin created for everyone on the server |
-| J9 | **Pilot without a server** | Owner installs the PWA or the APK → chooses local mode → creates a league and adds players → records matches after the fact and scores one live → sees the leaderboard and Elo changes → closes and reopens the app: everything is still there, with no network at any point |
+| J9 | **Pilot without a server** | Owner installs the APK, or starts the local Node.js server and opens the web app → chooses local mode → creates a league and adds players → records matches after the fact and scores one live → sees the leaderboard and Elo changes → closes and reopens the app: everything is still there → exports the data to a file and imports it back — with no network at any point |
 
 ## 2. Roles
 
@@ -206,8 +206,10 @@ The decision and its consequences: [ADR-0011](adr/0011-local-mode-and-shared-app
 |---|---|---|
 | LM-1 | **Local mode:** the PWA and the APK work with no server and no network — leagues, players, matches (after the fact and live-scored), Elo, tournaments — with data stored on the device (IndexedDB); one device owner, no identity, invites or access model | M |
 | LM-2 | **One application core for both modes:** use cases and repository ports live in a framework-free shared package used by the client (local mode) and later by the server, so the rules and use cases behave the same in both modes | M |
-| LM-3 | **Migratable data model:** UUIDv7 ids and the same model as the server, so local data can later be exported, imported or moved to a server (export/import and moving to a server: v1.x); client storage has versioned schema migrations, so app updates keep local data | M |
+| LM-3 | **Migratable data model:** UUIDv7 ids and the same model as the server, so local data can be exported and imported (LM-5) and later moved to a server (v1.x); client storage has versioned schema migrations, so app updates keep local data | M |
 | LM-4 | **Local data safety:** the app asks the browser for persistent storage (`navigator.storage.persist()`) and says plainly, when refused, that the data may be cleared by the browser; it always shows that local data lives only on this device (lost with the app data, an uninstall or the phone) | M |
+| LM-5 | **Local export/import:** all local data (players, leagues, matches with their state and event logs, rating, tournaments) is exported to one versioned file and imported back from it, validated on import | M |
+| LM-6 | **Web local mode via Node.js:** a minimal local HTTP server (Node.js only) serves the built client on `localhost`; it is also the target for local-mode Playwright e2e. Phones use the APK | M |
 
 ## 5. Non-functional requirements
 
@@ -235,7 +237,7 @@ The decision and its consequences: [ADR-0011](adr/0011-local-mode-and-shared-app
 - WebAuthn / passkeys as an additional authenticator type.
 - Hardware-backed key storage on Android (Keystore via a Capacitor plugin).
 - Scoring from a Bluetooth clicker / volume buttons.
-- Data export/import (JSON/CSV), including local-mode data, and moving local-mode data to a server (LM-3).
+- Data export/import (JSON/CSV) on the server, and moving local-mode data to a server (LM-3).
 - Request to the admin to invite an outside person into the instance; optionally let users issue instance invites.
 - Guest players without an account, added by an organizer, and claiming a guest's history when the person joins later.
 - More UI languages
@@ -261,7 +263,7 @@ Each phase from 2 onward goes through its own spec (`docs/specs/`) and plan (`do
 | 3 | `packages/domain`: scoring rules, Elo, tournament formats + test vectors | ≥ 90% coverage | — |
 | 4 | Application core (`packages/app-core`): use cases, repository ports, in-memory and IndexedDB adapters ([ADR-0011](adr/0011-local-mode-and-shared-app-core.md)) | the local parts of J2, J3 and J8 (record and score matches, Elo, separate ratings per league) pass as core-level tests, no UI; ≥ 90% coverage | — |
 | 5 | Design: research, design system, key flows, clickable mock-ups, a thin prototype on the real stack | design spec | — |
-| 6 | Local client: PWA + Android APK over the app core (LM-1…LM-4) | local mode end-to-end | **local pilot** (J9) |
+| 6 | Local client: PWA + Android APK over the app core (LM-1…LM-6) | local mode end-to-end | **local pilot** (J9) |
 | 7 | `identity`: invites, keys, sessions, devices, recovery | sign-in works on Web and APK | — |
 | 8 | Server `leagues`, `matches` (after-the-fact), `rating`, `notifications` over the same app core; online mode in the client | leagues, leaderboard online | **v0.1** — online dogfooding starts (J1–J3, J6, J8) |
 | 9 | Live: scorer, scoreboard, WS, offline queue | live match end-to-end | **v0.2** (+ J5, J7) |
@@ -278,7 +280,7 @@ Every release from the local pilot on is a real, upgradeable install: data migra
   Every **S** ("should") requirement is either implemented or moved to §6 v1.x by an explicit,
   recorded decision — never silently dropped.
 - Journeys J1–J8 pass as Playwright e2e tests against the released Docker image (J2, J7 also on the APK
-  manually); J9 passes as a Playwright e2e test on the PWA build with no server and the network emulated offline, and on the APK manually. A journey step that relies on an **S** requirement moved to v1.x is adjusted in the same decision.
+  manually); J9 passes as a Playwright e2e test against the local Node.js server (LM-6) with the network emulated offline, and on the APK manually. A journey step that relies on an **S** requirement moved to v1.x is adjusted in the same decision.
 - A fresh VPS goes from nothing to a working instance by following the self-hosting guide in ≤ 15 minutes.
 - Dogfooding: one real group keeps its rating for 4 weeks and runs one tournament with no manual database edits.
 - Final security audit (security-guidance plugin + manual review of `identity`) has no open high-severity findings.
