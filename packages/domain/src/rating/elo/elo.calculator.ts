@@ -1,7 +1,15 @@
 import { domainError } from '../../shared/domain-error.js';
 import type { PlayerId } from '../../shared/ids.js';
 import { err, ok } from '../../shared/result.js';
-import type { PlayerRating, RatingCalculator, RatingEntry, RatedMatch } from '../calculator.js';
+import type {
+  PlayerRating,
+  RatingCalculator,
+  RatingEntry,
+  RatingError,
+  RatingErrorDetails,
+  RatedMatch,
+  StartingRating,
+} from '../calculator.js';
 import { expectedScoreE9 } from './expected.js';
 import { kFactor } from './k-factor.js';
 import { validateEloParams, type EloParams } from './params.js';
@@ -43,16 +51,39 @@ function byPlayedAtThenId(x: RatedMatch, y: RatedMatch): number {
   return compareCodeUnits(x.matchId, y.matchId);
 }
 
+type StartField = RatingErrorDetails['START_INVALID']['field'];
+
+/** The field that makes `s` unusable as a starting rating, given the players already `seen`. */
+function badField(s: StartingRating, seen: ReadonlySet<PlayerId>): StartField | undefined {
+  if (seen.has(s.playerId)) return 'playerId';
+  if (!Number.isInteger(s.rating)) return 'rating';
+  if (!Number.isInteger(s.ratedMatches) || s.ratedMatches < 0) return 'ratedMatches';
+  return undefined;
+}
+
+/** The first starting rating a recompute cannot start from (see `START_INVALID`), or undefined. */
+function invalidStart(start: readonly StartingRating[]): RatingError | undefined {
+  const seen = new Set<PlayerId>();
+  for (const s of start) {
+    const field = badField(s, seen);
+    if (field !== undefined) return domainError('START_INVALID', { playerId: s.playerId, field });
+    seen.add(s.playerId);
+  }
+  return undefined;
+}
+
 export const eloCalculator: RatingCalculator<EloParams> = {
   id: 'elo',
   validateParams: validateEloParams,
   /**
    * Sorts a copy of `matches` by `(playedAt, matchId)` (the input is not mutated) and processes
-   * them in that order. All-or-nothing: a `SAME_PLAYER` match anywhere in the
-   * list yields the error and no partial output. `start` is never mutated; `standings` is sorted
+   * them in that order. All-or-nothing: an invalid starting rating (`START_INVALID`) or a `SAME_PLAYER`
+   * match anywhere in the list yields the error and no partial output. `start` is never mutated; `standings` is sorted
    * by `playerId` (code-unit order).
    */
   recompute({ params, start, matches }) {
+    const invalid = invalidStart(start);
+    if (invalid !== undefined) return err(invalid);
     const standings = new Map<PlayerId, PlayerRating>(
       start.map(({ playerId, rating, ratedMatches }) => [playerId, { rating, ratedMatches }]),
     );

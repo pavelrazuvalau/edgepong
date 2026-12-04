@@ -48,6 +48,14 @@ export type RatingErrorDetails = {
   readonly RATING_PARAMS_INVALID: { readonly field: string };
   /** A match with the same player on both sides. */
   readonly SAME_PLAYER: { readonly matchId: MatchId };
+  /**
+   * A starting rating that cannot start a recompute: `playerId` listed twice, or a `rating` / `ratedMatches` that
+   * is not an integer (`ratedMatches` also not negative). Ratings are integers (PRD §4.3).
+   */
+  readonly START_INVALID: {
+    readonly playerId: PlayerId;
+    readonly field: 'playerId' | 'rating' | 'ratedMatches';
+  };
 };
 
 export type RatingErrorCode = keyof RatingErrorDetails;

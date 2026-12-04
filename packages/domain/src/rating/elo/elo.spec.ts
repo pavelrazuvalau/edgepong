@@ -230,6 +230,40 @@ describe('recompute (single match)', () => {
   });
 });
 
+describe('recompute: the starting ratings', () => {
+  const at = (rating: number, ratedMatches = 0) => ({ rating, ratedMatches });
+
+  it('rejects a player listed twice instead of keeping the last one', () => {
+    const start = [
+      { playerId: p('a'), ...at(1500) },
+      { playerId: p('a'), ...at(1700) },
+    ];
+    const r = eloCalculator.recompute({ params: DEFAULT_ELO_PARAMS, start, matches: [] });
+    expect(r).toEqual({
+      ok: false,
+      error: { code: 'START_INVALID', details: { playerId: 'a', field: 'playerId' } },
+    });
+  });
+
+  it.each([
+    ['a fractional rating', at(1500.5), 'rating'],
+    ['a NaN rating', at(Number.NaN), 'rating'],
+    ['a fractional match count', at(1500, 1.5), 'ratedMatches'],
+    ['a negative match count', at(1500, -1), 'ratedMatches'],
+  ])('rejects %s', (_name, rating, field) => {
+    const start = [{ playerId: p('a'), ...rating }];
+    const r = eloCalculator.recompute({
+      params: DEFAULT_ELO_PARAMS,
+      start,
+      matches: [match('a', 'b')],
+    });
+    expect(r).toEqual({
+      ok: false,
+      error: { code: 'START_INVALID', details: { playerId: 'a', field } },
+    });
+  });
+});
+
 describe('RatingError details (types)', () => {
   it('types rating details per code', () => {
     expectTypeOf<Extract<RatingError, { code: 'SAME_PLAYER' }>['details']>().toEqualTypeOf<
