@@ -41,6 +41,10 @@ to install it rather than improvising the workflow.
 - TDD for all behavior code: every test is seen failing first for the right reason, failure paths are
   tested explicitly, tests are deterministic (no real time/random/network, no retries) — `06` §5.
   verification-before-completion before claiming anything works.
+- **PR gate** (before every merge, CI green): `/code-review high <PR#>` + pr-review-toolkit `silent-failure-hunter` and
+  `comment-analyzer` scoped to `git diff main...<branch>`; add `type-design-analyzer` when public types change,
+  `/security-review` in security phases. Triage with `superpowers:receiving-code-review`, fix in the same PR, merge
+  only with the user's OK. Never run `code-simplifier` or `--fix` automatically.
 - UI work (scorer, scoreboard, brackets): use the frontend-design skill to fix a visual direction in a
   spec before building screens; check results in a real browser via the Playwright MCP.
 
