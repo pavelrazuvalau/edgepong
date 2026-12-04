@@ -132,3 +132,4 @@ export {
   type ProjectedState,
   type RatingProjection,
 } from './rating/index.js';
+export { createAppCore, type AppCore, type Member } from './composition.js';

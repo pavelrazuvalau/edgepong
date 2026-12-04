@@ -103,8 +103,15 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   `rating.verify` (level 2: stored projection vs recompute) report mismatches by record kind and id, never write;
   a stale projection is `fresh: false` with only its `ratingState` watermark reported, so staleness never looks
   like corruption (`matches.verify` is always `fresh: true`).
+- **Composition** (`composition.ts`): `createAppCore(deps)` binds every use case to one `CoreDeps` and groups them
+  by context (`players`, `profile`, `leagues`, `matches`, `rating`). A member returns the command's value; the events
+  stay inside: after a successful command with events it runs `rating.refresh` once per league named in them. A lost
+  refresh race (`CONCURRENT_MODIFICATION`) is logged `info rating.refresh.conflict` and ignored (the projection stays
+  detectably stale); any other refresh error is a bug and throws (`rating refresh failed`, with the error as cause).
 - **Stores:** `createInMemoryStore()` (in `@edgepong/app-core/testing`, copy-on-write, used by the core's own tests)
-  and the IndexedDB store in `packages/storage-indexeddb`; both pass the same `describeStoreContract` suite.
+  and the IndexedDB store in `packages/storage-indexeddb`; both pass the same `describeStoreContract` suite. The
+  testing entry also has `describeJourneys` (J2, J3, J8, a lost refresh) and `describeInvariants` (seeded random
+  commands; the levels-of-truth checks of spec §5.4 after every step), each taking a store factory.
 
 ## 3. Server (`apps/server`)
 
