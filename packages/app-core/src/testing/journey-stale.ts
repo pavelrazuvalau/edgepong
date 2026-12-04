@@ -52,5 +52,8 @@ export async function journeyStale(makeStore: MakeStore, printLog: boolean): Pro
     ok: true,
     value: { ok: true, fresh: true },
   });
-  if (printLog) console.log(h.logger.lines.map(formatLine).join('\n'));
+  if (printLog) hostConsole.console?.log(h.logger.lines.map(formatLine).join('\n'));
 }
+
+// The package compiles without DOM or Node types; the showcase prints through the host's console if it has one.
+const hostConsole = globalThis as { console?: { log(text: string): void } };
