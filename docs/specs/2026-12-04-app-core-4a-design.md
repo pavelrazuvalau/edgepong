@@ -142,6 +142,20 @@ packages/app-core/src/
 
 ## 5. Persistence
 
+### 4.3 Logging (added 2026-12-04, owner's decision)
+
+- `CoreDeps` carries a `logger: CoreLogger` port (`debug | info | warn | error(event, fields)`); fields are flat ids,
+  codes and numbers. Event keys follow 07 §2 (`^[a-z]+(\.[a-z][a-z_]*)+$`). The server binds it to its pino logger
+  (Phase 8), the client to its diagnostics and error reporting (Phase 6, OP-7).
+- The use-case runner writes **one line per use case**: success → `debug usecase.completed`; an expected failure →
+  `warn usecase.rejected` with `errorCode` and the ids from `details` (`VALIDATION_FAILED` adds issue paths and codes,
+  never values); a thrown error → `error usecase.failed` with `errorCode` (the `StorageError` code or `INTERNAL_ERROR`),
+  then rethrown. Every line has `useCase` and `durationMs` (from `Clock`).
+- Business state changes at `info`: `match.started`, `match.finished`, `match.corrected`, `match.deleted`,
+  `league.created`, `rating.refreshed`; an ignored refresh conflict (§5.3) is `info rating.refresh.conflict` — never
+  silent.
+- No display names, notes, reasons or other free text in fields (07 §4): ids, codes, counts and durations only.
+
 ### 5.1 Records
 
 Same names and fields as the future server tables (03 §4), so moving data is a mapping, not a remodel (LM-3).
