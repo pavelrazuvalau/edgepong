@@ -225,11 +225,12 @@ describe('Decision.log', () => {
     await defineCommand('a.b', schema, () => Promise.resolve(ok(withLog)))(deps)(ctx, {
       displayName: 'Annabelle',
     });
+    const thrown = new Error('x');
     await expect(
-      defineCommand('a.b', schema, () => Promise.reject(new Error('x')))(deps)(ctx, {
+      defineCommand('a.b', schema, () => Promise.reject(thrown))(deps)(ctx, {
         displayName: 'Annabelle',
       }),
-    ).rejects.toThrow();
+    ).rejects.toBe(thrown);
     expect(logged(logger)).toEqual([]);
   });
 

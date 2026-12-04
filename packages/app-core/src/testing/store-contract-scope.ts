@@ -7,6 +7,7 @@ import { conflictsOf, contractFixtures, expectCommitted } from './store-contract
 export function describeScopeContract(makeStore: () => Promise<Store>): void {
   describeScopeRewrites(makeStore);
   describeScopeEdges(makeStore);
+  describeScopeRollback(makeStore);
 }
 
 /** A league's rating rows are replaced as a whole, other leagues untouched. */
@@ -86,6 +87,50 @@ function describeScopeEdges(makeStore: () => Promise<Store>): void {
         players: await tx.all('player'),
       }));
       expect(after).toEqual({ entries: [{ ...held, version: 1 }], players: [] });
+    });
+  });
+}
+
+/** A failing `replaceScope` set writes nothing: the old rating rows stay. */
+function describeScopeRollback(makeStore: () => Promise<Store>): void {
+  describe('commit: league scope rollback', () => {
+    it('throws on an invalid scoped record and keeps the old rows', async () => {
+      const store = await makeStore();
+      const f = contractFixtures();
+      const [l1, ann, bob] = [f.leagueId(), f.playerId(), f.playerId()];
+      const old = f.standing(l1, ann, 1510);
+      expectCommitted(
+        await store.commit(ChangeSet.empty.replaceScope('ratingStanding', l1, [old])),
+      );
+      const invalid = { ...f.standing(l1, bob, 1490), ratedMatches: -1 };
+      await expect(
+        store.commit(ChangeSet.empty.replaceScope('ratingStanding', l1, [invalid])),
+      ).rejects.toMatchObject({ code: 'STORAGE_CORRUPTED', details: { kind: 'ratingStanding' } });
+      expect(await store.read((tx) => tx.all('ratingStanding'))).toEqual([{ ...old, version: 1 }]);
+    });
+
+    it('keeps the old rows when a stale ratingState in the same set conflicts', async () => {
+      const store = await makeStore();
+      const f = contractFixtures();
+      const [l1, ann] = [f.leagueId(), f.playerId()];
+      const old = f.standing(l1, ann, 1510);
+      const state = {
+        id: l1,
+        createdAt: 0,
+        updatedAt: 0,
+        appliedHistoryVersion: 1,
+        calculatorParamsHash: 'h',
+      };
+      const first = ChangeSet.empty
+        .replaceScope('ratingStanding', l1, [old])
+        .put('ratingState', state, null);
+      expectCommitted(await store.commit(first));
+      expectCommitted(await store.commit(ChangeSet.empty.put('ratingState', state, 1)));
+      const stale = ChangeSet.empty
+        .replaceScope('ratingStanding', l1, [f.standing(l1, ann, 1600)])
+        .put('ratingState', { ...state, appliedHistoryVersion: 2 }, 1);
+      expect(conflictsOf(await store.commit(stale))).toEqual([{ kind: 'ratingState', id: l1 }]);
+      expect(await store.read((tx) => tx.all('ratingStanding'))).toEqual([{ ...old, version: 1 }]);
     });
   });
 }

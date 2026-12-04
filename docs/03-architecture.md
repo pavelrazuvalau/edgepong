@@ -86,8 +86,8 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   decision with an empty set that still reports events or business log lines is a programming error and throws).
   `Store.commit` applies the set atomically or not at all: each put/remove carries an
   `expectedVersion` (`null` = must not exist; the builder sets the new `version`), and a version mismatch, a
-  unique-index clash or a write over an existing match event returns `CONCURRENT_MODIFICATION` naming the
-  records. A decision that depends on a record it does not write adds a read check, `expect(kind, id, version)`:
+  unique-index clash or a write over an existing match event returns `CONCURRENT_MODIFICATION` naming at least
+  the first conflicting record (IndexedDB stops there; callers must not depend on the count). A decision that depends on a record it does not write adds a read check, `expect(kind, id, version)`:
   it writes nothing and fails the commit the same way when the record moved on or is gone (`matches.start` and
   `matches.recordResult` check both memberships, so a concurrent `leagues.removeMember` wins; `matches.appendEvents`
   checks the match record of a batch that does not end it, so a concurrent `matches.delete` wins). Two commands

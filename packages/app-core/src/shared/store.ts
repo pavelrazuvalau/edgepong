@@ -24,9 +24,10 @@ export type ConcurrentModification = AppCoreErrorOf<'CONCURRENT_MODIFICATION'>;
 
 /**
  * The persistence port (spec 4a §5.2): a use case reads a snapshot, decides with pure code, then commits one
- * change set. `commit` applies all of it atomically or nothing: a version mismatch, a unique-index clash or a
- * write to the append-only match event log returns `CONCURRENT_MODIFICATION` naming the conflicting records.
- * Infrastructure failures throw `StorageError`.
+ * change set. `commit` applies all of it atomically or nothing: a version mismatch (of a write or of an `expect`
+ * read check), a unique-index clash or a write to the append-only match event log returns
+ * `CONCURRENT_MODIFICATION` naming at least the first conflicting record (a store may stop there: callers must
+ * not depend on the count). Infrastructure failures throw `StorageError`.
  */
 export interface Store {
   read<T>(fn: (tx: ReadTx) => Promise<T>): Promise<T>;
