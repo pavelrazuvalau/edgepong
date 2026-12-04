@@ -33,7 +33,7 @@ export function toAppError(error: unknown): AppError {
   if (status === 429)
     return new AppError('RATE_LIMITED', 'Too many requests', 429, { cause: error });
   if (status !== undefined) {
-    // malformed JSON, 405, 413, 401/403 (own codes in Phase 4): generic, keeps its status
+    // malformed JSON, 405, 413, 401/403 (own codes in Phase 7, identity): generic, keeps its status
     return new AppError('BAD_REQUEST', 'Bad request', status, { cause: error });
   }
   return new AppError('INTERNAL_ERROR', INTERNAL_MESSAGE, 500, { cause: error });

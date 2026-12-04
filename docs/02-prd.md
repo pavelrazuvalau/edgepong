@@ -16,6 +16,8 @@ Published as open source under the MIT license, for anyone to self-host.
 3. **Fast, safe onboarding** — a person joins with a one-time code and a display name; no real
    logins or passwords are ever asked for, and nothing usable for sign-in is stored on the server.
 4. **Easy self-hosting** — one `docker compose up`, one data folder; HTTPS through the operator's own reverse proxy or the bundled Caddy profile.
+5. **Works without a server** — the same app on web and Android runs fully on one device (local mode), so
+   anyone can start keeping matches and a rating before, or instead of, hosting a server ([ADR-0011](adr/0011-local-mode-and-shared-app-core.md)).
 
 ### 1.2 Non-goals and anti-goals
 
@@ -43,6 +45,7 @@ These journeys define what "the MVP works" means; each becomes a Playwright e2e 
 | J6 | **New phone / lost phone** | User adds a phone from a signed-in laptop via a 10-min code; or restores from the recovery file; or, with nothing left, gets a recovery invite from the admin — history and rating are kept |
 | J7 | **Bad Wi-Fi** | The scorer loses connection mid-game → keeps scoring → on reconnect all points reach the scoreboard, none lost |
 | J8 | **Two groups, one person** | A user plays in the private "Office" league and the private "Training" league with separate ratings, and in an open league the admin created for everyone on the server |
+| J9 | **Pilot without a server** | Owner installs the PWA or the APK → chooses local mode → creates a league and adds players → records matches after the fact and scores one live → sees the leaderboard and Elo changes → closes and reopens the app: everything is still there, with no network at any point |
 
 ## 2. Roles
 
@@ -183,7 +186,7 @@ Details: [05-live-scoring.md](05-live-scoring.md).
 | ID | Requirement | P |
 |---|---|---|
 | PL-1 | Web (installable PWA), responsive layout: phone / tablet / TV | M |
-| PL-2 | One universal Android APK via Capacitor (GitHub Releases / F-Droid style, no Play Store); the server address comes from the invite QR/link; several servers can be added | M |
+| PL-2 | One universal Android APK via Capacitor (GitHub Releases / F-Droid style, no Play Store); the server address comes from the invite QR/link; several servers can be added; without a server it runs in local mode (LM-1) | M |
 | PL-3 | i18n infrastructure; MVP ships English only | M |
 | OP-1 | Deployment: `docker compose up -d`, a single `/data` volume; the app speaks HTTP behind any reverse proxy, TLS is the operator's concern; shipped examples: nginx config and an optional Caddy profile with automatic HTTPS ([ADR-0010](adr/0010-tls-at-operator-proxy.md)) | M |
 | OP-2 | Database migrations run automatically on startup | M |
@@ -194,6 +197,16 @@ Details: [05-live-scoring.md](05-live-scoring.md).
 | OP-8 | `edgepong diag` CLI: a redacted diagnostic bundle (version, config without secrets, migration state, DB stats, recent warnings/errors) a self-hoster can attach to a bug report | S |
 | OP-9 | Prometheus-compatible `/metrics` (requests, errors by code, WS connections, outbox lag, backup age), off by default | S |
 | OP-5 | Configuration via env, validated at startup: `PUBLIC_ORIGIN` (required; bare origin, HTTPS unless localhost), `TRUST_PROXY` (comma-separated IPs/CIDRs, default none), `DATA_DIR` (default `/data` in the image), `PORT` (default 3000), `LOG_LEVEL` (default `info`), `APP_VERSION` and `APP_COMMIT` (set at image build, shown by `/healthz`) | M |
+
+### 4.7 Local mode (`packages/app-core`, client storage)
+
+The decision and its consequences: [ADR-0011](adr/0011-local-mode-and-shared-app-core.md).
+
+| ID | Requirement | P |
+|---|---|---|
+| LM-1 | **Local mode:** the PWA and the APK work with no server and no network — leagues, players, matches (after the fact and live-scored), Elo, tournaments — with data stored on the device (IndexedDB); one device owner, no identity, invites or access model | M |
+| LM-2 | **One application core for both modes:** use cases and repository ports live in a framework-free shared package used by the client (local mode) and later by the server, so the rules and use cases behave the same in both modes | M |
+| LM-3 | **Migratable data model:** UUIDv7 ids and the same model as the server, so local data can later be exported, imported or moved to a server (export/import and moving to a server: v1.x); client storage has versioned schema migrations, so app updates keep local data | M |
 
 ## 5. Non-functional requirements
 
@@ -221,7 +234,7 @@ Details: [05-live-scoring.md](05-live-scoring.md).
 - WebAuthn / passkeys as an additional authenticator type.
 - Hardware-backed key storage on Android (Keystore via a Capacitor plugin).
 - Scoring from a Bluetooth clicker / volume buttons.
-- Data export/import (JSON/CSV).
+- Data export/import (JSON/CSV), including local-mode data, and moving local-mode data to a server (LM-3).
 - Request to the admin to invite an outside person into the instance; optionally let users issue instance invites.
 - Guest players without an account, added by an organizer, and claiming a guest's history when the person joins later.
 - More UI languages
@@ -245,13 +258,18 @@ Each phase from 2 onward goes through its own spec (`docs/specs/`) and plan (`do
 | 1 | Requirements, stack, architecture (this set) | docs/ | — |
 | 2 | Monorepo skeleton: packages, linters, depcruise, CI, Docker, empty modules | green CI, `docker compose up` | — |
 | 3 | `packages/domain`: scoring rules, Elo, tournament formats + test vectors | ≥ 90% coverage | — |
-| 4 | `identity`: invites, keys, sessions, devices, recovery | sign-in works on Web and APK | — |
-| 5 | `leagues`, `matches` (after-the-fact), `rating`, `notifications` | leagues, leaderboard | **v0.1** — dogfooding starts (J1–J3, J6, J8) |
-| 6 | Live: scorer, scoreboard, WS, offline queue | live match end-to-end | **v0.2** (+ J5, J7) |
-| 7 | `tournaments`: groups → playoffs, public page | tournament end-to-end | **v0.3** (+ J4) |
-| 8 | Android polish, backups, hardening, self-hosting docs, final security audit | release | **v1.0** |
+| 4 | Application core (`packages/app-core`): use cases, repository ports, in-memory and IndexedDB adapters ([ADR-0011](adr/0011-local-mode-and-shared-app-core.md)) | J2, J3, J8 pass as core-level tests, no UI | — |
+| 5 | Design: research, design system, key flows, clickable mock-ups, a thin prototype on the real stack | design spec | — |
+| 6 | Local client: PWA + Android APK over the app core (LM-1…LM-3) | local mode end-to-end | **local pilot** (J9; J2, J3, J8 on one device) |
+| 7 | `identity`: invites, keys, sessions, devices, recovery | sign-in works on Web and APK | — |
+| 8 | Server `leagues`, `matches` (after-the-fact), `rating`, `notifications` over the same app core; online mode in the client | leagues, leaderboard online | **v0.1** — online dogfooding starts (J1–J3, J6, J8) |
+| 9 | Live: scorer, scoreboard, WS, offline queue | live match end-to-end | **v0.2** (+ J5, J7) |
+| 10 | `tournaments`: groups → playoffs, public page | tournament end-to-end | **v0.3** (+ J4) |
+| 11 | Android polish, backups, hardening, self-hosting docs, final security audit | release | **v1.0** |
 
-Every release from v0.1 on is a real, upgradeable deployment: data migrates forward between versions.
+Phases 4 and 5 do not depend on each other; the core goes first so the design builds on what local mode can do.
+
+Every release from the local pilot on is a real, upgradeable install: data migrates forward between versions — on the device (LM-3) and, from v0.1, on the server.
 
 ### 7.1 Definition of done for v1.0
 

@@ -27,6 +27,9 @@ Final weights include team experience (30%): AI-generated code still has to be r
 scorer and by the server for validation) and API contracts. Contracts can be covered by code generation
 in any language; scoring rules by shared test vectors. So shared code is a bonus, not a deciding factor.
 In a TS monorepo it comes for free: `@edgepong/domain` is used by both server and client.
+**Update (2026-11-30, [ADR-0011](adr/0011-local-mode-and-shared-app-core.md)):** the permanent local mode moves the
+use cases into a shared application core as well, so far more than ~5% is now shared; this only strengthens the
+TypeScript choice above.
 
 **Decision:** TypeScript full-stack. Its weaknesses are mitigated by engineering: pinned versions +
 Renovate, `dependency-cruiser` in CI, only boring, mature libraries. Vulnerabilities: GitHub Dependabot
@@ -93,7 +96,7 @@ The scoreboard is built as a separate lightweight Vite entry (`display.html`) fo
 The most widely used React combination today; components are copied into `shared/ui`, so there is no
 library lock-in or version upgrade treadmill. **Known caveat:** Radix scroll-lock (dialogs, sheets)
 injects a `<style>` element, which `style-src 'self'` blocks. Decided when the first such component
-lands (Phase 4 UI): a per-response style nonce or `style-src 'self' 'unsafe-inline'` (CSS-only risk).
+lands (the first UI: Phase 5 prototype or Phase 6 local client): a per-response style nonce or `style-src 'self' 'unsafe-inline'` (CSS-only risk).
 
 ## 4. Database
 
@@ -154,4 +157,4 @@ Pub/sub is in-memory behind an `EventBus` port; a Redis adapter only if multiple
 | Quality | ESLint (flat) + typescript-eslint, Prettier, dependency-cruiser | |
 | Deployment | Docker (single image) behind the operator's proxy; nginx example, optional Caddy profile | `infra/`, [ADR-0010](adr/0010-tls-at-operator-proxy.md) |
 | Dev TLS | `mkcert` (LAN devices), Caddy `tls internal` (e2e) | localhost needs none |
-| CI | GitHub Actions | lint/test/build, image, e2e; APK from Phase 4 |
+| CI | GitHub Actions | lint/test/build, image, e2e; APK from Phase 6 |

@@ -46,7 +46,7 @@ Rules live in `.dependency-cruiser.cjs` (rule name in parentheses); each has a f
 - No cycles (`no-circular`).
 - `platform/**` does not import `modules/**` (`platform-not-modules`).
 - `apps/server/src/shared/**` (`AppError`, later the `AppLogger` port in `shared/logging`, implemented by
-  `platform/observability` and introduced with the first module command in Phase 4) imports no `@nestjs/*`,
+  `platform/observability` and introduced with the first module command in Phase 7, `identity`) imports no `@nestjs/*`,
   `drizzle-orm`, `platform/**` or `modules/**` (`server-shared-pure`).
 
 Packages:
@@ -128,7 +128,7 @@ Pipeline: `check` -> `build` -> `e2e` -> `publish`. The image is built exactly o
 - `publish` (after `e2e`, only push to `main` / `v*` tags; the only job with `packages: write`): loads the same tar and pushes
   every metadata tag to GHCR. It never builds.
 
-Android APK build (`cap sync android` + Gradle, on tags) joins the pipeline in Phase 4 with the Capacitor shell.
+Android APK build (`cap sync android` + Gradle, on tags) joins the pipeline in Phase 6 with the Capacitor shell.
 
 ## 7. Git and ADRs
 

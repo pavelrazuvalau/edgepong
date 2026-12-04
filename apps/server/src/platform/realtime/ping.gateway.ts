@@ -8,7 +8,7 @@ import { runWithCorrelation } from '../observability/correlation-context.js';
 import { newConnectionId, newRequestId } from '../observability/ids.js';
 import { LOG_EVENTS } from '../observability/log-events.js';
 
-/** Phase 2 skeleton endpoint: `/ws` answers `ping` with `pong`; channels arrive in Phase 6 (docs/05). */
+/** Phase 2 skeleton endpoint: `/ws` answers `ping` with `pong`; channels arrive in Phase 9 (docs/05). */
 @WebSocketGateway({ path: '/ws' })
 export class PingGateway implements OnGatewayConnection<WebSocket>, OnGatewayDisconnect<WebSocket> {
   private readonly connIds = new WeakMap<WebSocket, string>();
