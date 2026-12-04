@@ -169,19 +169,24 @@ export const GetMatchInput = z.strictObject({ matchId: id });
 export type GetMatchInput = z.infer<typeof GetMatchInput>;
 
 /**
- * A page of a league's match history (MT-5), deleted matches excluded, newest first (`playedAt` desc, then id
- * desc). Filters: `playerId` (either side), `rated`, and the period `from`…`to` — both bounds inclusive, on
- * `playedAt` (epoch ms). `before` is the cursor: the id of the last match of the previous page.
+ * A page of match history (MT-5), deleted matches excluded, newest first (`playedAt` desc, then id desc): of a
+ * league, or of one player across every league when only `playerId` is given — at least one of `leagueId` and
+ * `playerId` is required. Filters: `playerId` (either side), `rated`, and the period `from`…`to` — both bounds
+ * inclusive, on `playedAt` (epoch ms). `before` is the cursor: the id of the last match of the previous page.
  */
 export const ListMatchesInput = z
   .strictObject({
-    leagueId: id,
+    leagueId: id.optional(),
     playerId: id.optional(),
     rated: z.boolean().optional(),
     from: epochMs.optional(),
     to: epochMs.optional(),
     limit: z.number().int().min(1).max(200).default(50),
     before: id.optional(),
+  })
+  .refine((i) => i.leagueId !== undefined || i.playerId !== undefined, {
+    path: ['leagueId'],
+    message: 'give a leagueId, a playerId or both',
   })
   .refine((i) => i.from === undefined || i.to === undefined || i.from <= i.to, {
     path: ['from'],

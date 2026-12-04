@@ -93,6 +93,9 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   outcome as entered — is the only input to a decision; the stored fold of a live match (level 1) and the rating
   projection (level 2: entries, standings, `ratingState` watermark against `leagueHistory.version`) are caches,
   rebuilt rather than repaired.
+- **Match history** (`matches/`): `matches.list` reads one league through `match.byLeague`, or one player across
+  every league through the multi-entry `match.byPlayer` (`players: [a, b]`) when only `playerId` is given (MT-5);
+  deleted matches are excluded, newest first (`playedAt`, then id, desc), and the cursor is the last match id.
 - **Rating projection** (`rating/`): `rating` reads match history only through `RatedHistoryPort`, which `matches`
   implements (rated, not deleted, ratable matches in `playedAt`, id order, plus `leagueHistory.version`).
   `project(league, history)` is a pure full recompute (`ratingCalculators`); the params hash is the canonical JSON

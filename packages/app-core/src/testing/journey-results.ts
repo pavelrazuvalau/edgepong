@@ -86,7 +86,10 @@ export async function journeyJ3(makeStore: MakeStore): Promise<void> {
   });
 }
 
-/** J8 (spec 4a §10): one player in two leagues has a rating in each; a match in one leaves the other as is. */
+/**
+ * J8 (spec 4a §10): one player in two leagues has a rating in each; a match in one leaves the other as is; the
+ * player's match history lists both leagues (MT-5).
+ */
 export async function journeyJ8(makeStore: MakeStore): Promise<void> {
   const h = await openCore(makeStore);
   const ctx = await setUpMe(h);
@@ -114,4 +117,16 @@ export async function journeyJ8(makeStore: MakeStore): Promise<void> {
   expect(await board(h, ctx, training)).toEqual(before);
   expect(await h.core.rating.playerHistory(ctx, history)).toEqual({ ok: true, value: mine });
   expect((await rowsOf(h, ctx, office))[0]).toEqual(['Ann', 1538, 2, 18]);
+
+  // MT-5: Ann's history spans both leagues (the multi-entry byPlayer index), paged with the cursor.
+  const byAnn = { playerId: ctx.actor, limit: 2 };
+  const first = must(await h.core.matches.list(ctx, byAnn), 'matches.list');
+  const rest = must(
+    await h.core.matches.list(ctx, { ...byAnn, before: first.next }),
+    'matches.list',
+  );
+  expect([...first.matches, ...rest.matches].map((m) => m.leagueId).sort()).toEqual(
+    [office, office, training].sort(),
+  );
+  expect(rest.next).toBeNull();
 }

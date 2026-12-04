@@ -13,6 +13,11 @@ const list = async (s: Setup, filters: object = {}) => {
   if (!r.ok) throw new Error(r.error.code);
   return r.value;
 };
+const listOf = async (s: Setup, input: object) => {
+  const r = await listMatches(s.deps)(s.ctx, input);
+  if (!r.ok) throw new Error(r.error.code);
+  return r.value;
+};
 const ids = (page: { matches: readonly { id: string }[] }) => page.matches.map((m) => m.id);
 
 describe('listMatches (MT-5)', () => {
@@ -137,6 +142,102 @@ describe('listMatches (MT-5)', () => {
     expect(await listMatches(s.deps)(s.ctx, { leagueId: s.leagueId, before })).toEqual({
       ok: false,
       error: appError('MATCH_NOT_FOUND', { matchId: before }),
+    });
+  });
+
+  it('pages a filtered list with the cursor: the filter applies on every page', async () => {
+    const s = await leagueWithTwo();
+    const rated = [];
+    for (let i = 1; i <= 5; i++) {
+      rated.push(await recordJ3(s, { playedAt: i * 10 }));
+      await recordJ3(s, { playedAt: i * 10 + 1, rated: false });
+    }
+    const newestFirst = [...rated].reverse();
+    const first = await list(s, { rated: true, limit: 2 });
+    expect(ids(first)).toEqual(newestFirst.slice(0, 2));
+    const second = await list(s, { rated: true, limit: 2, before: first.next });
+    expect(ids(second)).toEqual(newestFirst.slice(2, 4));
+    const third = await list(s, { rated: true, limit: 2, before: second.next });
+    expect(ids(third)).toEqual(newestFirst.slice(4));
+    expect(third.next).toBeNull();
+  });
+});
+
+describe('listMatches by player across leagues (MT-5, R19)', () => {
+  /** The actor plays the opponent in the setup league and a third player in a second league. */
+  const twoLeagues = async () => {
+    const s = await leagueWithTwo();
+    const third = await seedPlayer(s.deps, 3);
+    const other = await createLeague(s.deps)(s.ctx, { name: 'Club' });
+    if (!other.ok) throw new Error('createLeague');
+    const clubId = other.value.value.id;
+    await addMember(s.deps)(s.ctx, { leagueId: clubId, playerId: third });
+    await addMember(s.deps)(s.ctx, { leagueId: s.leagueId, playerId: third });
+    return { s, third, clubId };
+  };
+
+  it("lists a player's matches in every league, newest first, deleted ones excluded", async () => {
+    const { s, third, clubId } = await twoLeagues();
+    const office = await recordJ3(s, { playedAt: 100 });
+    const club = await recordJ3(s, { leagueId: clubId, a: third, b: ACTOR_ID, playedAt: 200 });
+    const gone = await recordJ3(s, { leagueId: clubId, a: third, b: ACTOR_ID, playedAt: 300 });
+    await deleteMatch(s.deps)(s.ctx, { matchId: gone });
+    const notMine = await recordJ3(s, { a: third, b: OPPONENT_ID, playedAt: 400 });
+
+    expect(ids(await listOf(s, { playerId: ACTOR_ID }))).toEqual([club, office]);
+    expect(ids(await listOf(s, { playerId: third }))).toEqual([notMine, club]);
+    expect(ids(await listOf(s, { playerId: third, leagueId: clubId }))).toEqual([club]);
+  });
+
+  it('pages with the cursor and keeps the filters on every page', async () => {
+    const { s, third, clubId } = await twoLeagues();
+    const rated = [];
+    for (let i = 1; i <= 3; i++) {
+      rated.push(await recordJ3(s, { playedAt: i * 10 }));
+      rated.push(
+        await recordJ3(s, { leagueId: clubId, a: third, b: ACTOR_ID, playedAt: i * 10 + 5 }),
+      );
+      await recordJ3(s, {
+        leagueId: clubId,
+        a: third,
+        b: ACTOR_ID,
+        playedAt: i * 10 + 7,
+        rated: false,
+      });
+    }
+    const newestFirst = [...rated].reverse();
+    const input = { playerId: ACTOR_ID, rated: true, limit: 4 };
+    const first = await listOf(s, input);
+    expect(ids(first)).toEqual(newestFirst.slice(0, 4));
+    expect(first.next).toBe(newestFirst[3]);
+    const second = await listOf(s, { ...input, before: first.next });
+    expect(ids(second)).toEqual(newestFirst.slice(4));
+    expect(second.next).toBeNull();
+  });
+
+  it("rejects a cursor that is not one of the player's matches", async () => {
+    const { s, third } = await twoLeagues();
+    const notMine = await recordJ3(s, { a: third, b: OPPONENT_ID });
+    expect(await listMatches(s.deps)(s.ctx, { playerId: ACTOR_ID, before: notMine })).toEqual({
+      ok: false,
+      error: appError('MATCH_NOT_FOUND', { matchId: notMine }),
+    });
+  });
+
+  it('rejects an unknown player', async () => {
+    const s = await leagueWithTwo();
+    const playerId = '00000000-0009-7000-8000-000000000009';
+    expect(await listMatches(s.deps)(s.ctx, { playerId })).toEqual({
+      ok: false,
+      error: appError('PLAYER_NOT_FOUND', { playerId }),
+    });
+  });
+
+  it('needs a league or a player', async () => {
+    const s = await leagueWithTwo();
+    expect(await listMatches(s.deps)(s.ctx, { rated: true })).toEqual({
+      ok: false,
+      error: appError('VALIDATION_FAILED', { issues: [{ path: 'leagueId', issue: 'custom' }] }),
     });
   });
 });

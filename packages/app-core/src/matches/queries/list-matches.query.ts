@@ -1,7 +1,9 @@
 import { ListMatchesInput, type MatchPage } from '@edgepong/contracts';
-import { err, ok } from '@edgepong/domain';
+import { err, ok, type Result } from '@edgepong/domain';
 import { leagueReader } from '../../leagues/index.js';
-import { appError } from '../../shared/app-core-error.js';
+import { playerReader } from '../../players/index.js';
+import { appError, type AppCoreError } from '../../shared/app-core-error.js';
+import type { ReadTx } from '../../shared/store.js';
 import { defineQuery } from '../../shared/use-case.js';
 import type { MatchRecord } from '../match.record.js';
 import { matchReader, readView } from '../match-reader.js';
@@ -20,29 +22,30 @@ const fits = (m: MatchRecord, { playerId, rated, from, to }: ListMatchesInput): 
   (to === undefined || m.playedAt <= to);
 
 /**
- * `matches.list` (MT-5): a page of a league's history, deleted matches excluded, newest first; filters by
- * player (either side), `rated` and period (`from`/`to` inclusive on `playedAt`). The cursor `before` is a
- * match id: the page starts after its position, which a deleted cursor match keeps, so paging stays stable
- * for equal `playedAt`. A cursor that is not a match of the league is `MATCH_NOT_FOUND`.
+ * `matches.list` (MT-5): a page of match history, deleted matches excluded, newest first — of a league
+ * (`byLeague`), or of one player across every league when only `playerId` is given (the multi-entry
+ * `byPlayer` index). Filters by player (either side), `rated` and period (`from`/`to` inclusive on
+ * `playedAt`). The cursor `before` is a match id: the page starts after its position, which a deleted cursor
+ * match keeps, so paging stays stable for equal `playedAt`. An unknown league is `LEAGUE_NOT_FOUND`, an unknown
+ * player listed alone `PLAYER_NOT_FOUND`; a cursor that is not a match of the listed league (or player) is
+ * `MATCH_NOT_FOUND`.
  */
 export const listMatches = defineQuery<ListMatchesInput, MatchPage>(
   'matches.list',
   ListMatchesInput,
   (deps, _ctx, input) =>
     deps.store.read(async (tx) => {
-      const league = await leagueReader.get(tx, input.leagueId);
-      if (league === undefined) {
-        return err(appError('LEAGUE_NOT_FOUND', { leagueId: input.leagueId }));
-      }
+      const scope = await scopeOf(tx, input);
+      if (!scope.ok) return scope;
       let after: Position | null = null;
       if (input.before !== undefined) {
         const cursor = await matchReader.get(tx, input.before);
-        if (cursor === undefined || cursor.leagueId !== league.id) {
+        if (cursor === undefined || !scope.value.holds(cursor)) {
           return err(appError('MATCH_NOT_FOUND', { matchId: input.before }));
         }
         after = cursor;
       }
-      const selected = (await tx.byIndex('match', 'byLeague', league.id))
+      const selected = (await scope.value.matches())
         .filter(
           (m) =>
             m.deletedAt === null && fits(m, input) && (after === null || newestFirst(after, m) < 0),
@@ -56,3 +59,34 @@ export const listMatches = defineQuery<ListMatchesInput, MatchPage>(
       return ok({ matches, next });
     }),
 );
+
+/** The matches a list reads from, and whether a cursor match belongs to them. */
+interface Scope {
+  matches(): Promise<readonly MatchRecord[]>;
+  holds(m: MatchRecord): boolean;
+}
+
+/** A league's matches when `leagueId` is given, else every match of `playerId` (the schema needs one). */
+async function scopeOf(
+  tx: ReadTx,
+  { leagueId, playerId }: ListMatchesInput,
+): Promise<Result<Scope, AppCoreError>> {
+  if (leagueId !== undefined) {
+    const league = await leagueReader.get(tx, leagueId);
+    if (league === undefined) return err(appError('LEAGUE_NOT_FOUND', { leagueId }));
+    return ok({
+      matches: () => tx.byIndex('match', 'byLeague', league.id),
+      holds: (m) => m.leagueId === league.id,
+    });
+  }
+  if (playerId === undefined) {
+    throw new TypeError('ListMatchesInput lets through neither leagueId nor playerId');
+  }
+  if ((await playerReader.get(tx, playerId)) === undefined) {
+    return err(appError('PLAYER_NOT_FOUND', { playerId }));
+  }
+  return ok({
+    matches: () => tx.byIndex('match', 'byPlayer', playerId),
+    holds: (m) => m.a === playerId || m.b === playerId,
+  });
+}

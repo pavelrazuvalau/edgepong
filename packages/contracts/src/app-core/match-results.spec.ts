@@ -97,6 +97,16 @@ describe('ListMatchesInput', () => {
     expect(ListMatchesInput.parse({ leagueId })).toEqual({ leagueId, limit: 50 });
   });
 
+  it('lists one player across leagues when no league is given (MT-5)', () => {
+    expect(ListMatchesInput.parse({ playerId: a })).toEqual({ playerId: a, limit: 50 });
+  });
+
+  it('needs a league or a player', () => {
+    const r = ListMatchesInput.safeParse({ rated: true });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0]?.path).toEqual(['leagueId']);
+  });
+
   it('accepts every filter and a cursor', () => {
     const full = { leagueId, playerId: a, rated: false, from: 1, to: 1, limit: 200, before: b };
     expect(ListMatchesInput.parse(full)).toEqual(full);
