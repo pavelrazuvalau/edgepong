@@ -46,7 +46,8 @@ Options considered:
 - ➕ The app core (ADR-0011) needs no account concept: identity stays a server concern.
 - ➖ Who may edit an offline player online (owner/organizer of which league, when the player is in several) must be
   specified in the server phases.
-- ➖ An offline player cannot dispute a result (MT-6) or be notified (NT-1) until bound. Mitigation (MT-7): online, a
-  result of a match with an offline player is saved only when the person entering or finishing it confirms that the
-  opponent agreed; the confirmation (who, when) is kept with the match and shown in its history. Local mode needs no
-  confirmation (one owner enters everything), but the match model carries the field so local data stays migratable.
+- ➖ An offline player cannot dispute a result (MT-6) or be notified (NT-1) until bound. Mitigation (MT-7): a result
+  of a match with an offline player is saved only after the person entering or finishing it ticks "the opponent agreed
+  to this result" — in both modes, since in local mode every player is an offline player and the device owner ticks
+  it. Who confirmed and when is kept with the match. Players with accounts keep the dispute flag after the match
+  (MT-6); a league setting that requires the opponent's own confirmation stays an optional v1.x feature.
