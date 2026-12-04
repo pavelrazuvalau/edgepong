@@ -5,3 +5,6 @@ export * from './health/ready-response.js';
 export * from './realtime/envelope.js';
 export * from './realtime/ping.js';
 export * from './observability/correlation-id.js';
+export * from './matches/match-rules.js';
+export * from './matches/match-outcome.js';
+export * from './matches/score-event.js';

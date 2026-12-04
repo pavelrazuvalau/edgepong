@@ -5,6 +5,11 @@ describe('public surface', () => {
   it('exports every schema', () => {
     for (const k of [
       'ErrorCode',
+      'MatchRules',
+      'GameScore',
+      'MatchOutcome',
+      'ScoreEvent',
+      'PointReason',
       'ErrorResponse',
       'HealthResponse',
       'CheckResult',

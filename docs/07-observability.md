@@ -71,6 +71,33 @@ Rules:
   (never the raw path or query string: paths can contain share tokens), `status` and `durationMs`.
 - `X-Trace-Id` is logged (as `traceId`) only if it validates as a `TraceId`; invalid values are dropped, never logged.
 
+### Error codes from the application core
+
+Added by the shared app core (`packages/app-core`, Phase 4a). Expected failures are returned as `Result` values;
+infrastructure failures are thrown as `StorageError` with the original error as `cause`.
+
+| Code | When | Kind |
+|---|---|---|
+| `PLAYER_NOT_FOUND` | a referenced player does not exist | returned |
+| `LEAGUE_NOT_FOUND` | a referenced league does not exist | returned |
+| `MATCH_NOT_FOUND` | a referenced match does not exist | returned |
+| `NOT_A_MEMBER` | the player is not an active member of the league | returned |
+| `ALREADY_A_MEMBER` | the player is already an active member of the league | returned |
+| `SAME_PLAYER` | both sides of a match are the same player | returned |
+| `MATCH_NOT_LIVE` | a live-scoring command targets a match that is not live | returned |
+| `MATCH_NOT_FINISHED` | a command needs a finished match (e.g. confirm, correct) | returned |
+| `MATCH_DELETED` | the match was deleted | returned |
+| `RESULT_INVALID` | a recorded outcome violates the rules of the match | returned |
+| `RULES_INVALID` | match rules fail validation | returned |
+| `RATING_PARAMS_INVALID` | rating parameters fail validation | returned |
+| `EVENT_REJECTED` | the domain fold rejected a score event; the domain code is in `details.reason` | returned |
+| `CONFIRMATION_REQUIRED` | the action needs the opponent's confirmation first | returned |
+| `PROFILE_EXISTS` | the local profile is already set | returned |
+| `CONCURRENT_MODIFICATION` | a record changed since it was read (two tabs or requests); never retried by the core | returned |
+| `STORAGE_UNAVAILABLE` | the storage backend cannot be opened or used | thrown (`StorageError`) |
+| `STORAGE_VERSION_UNSUPPORTED` | stored data is from a newer or unknown schema version | thrown (`StorageError`) |
+| `STORAGE_CORRUPTED` | stored data fails its schema or invariants | thrown (`StorageError`) |
+
 ## 3. Client errors (OP-7)
 
 - Web and APK generate a `traceId` per user action and send it as the `X-Trace-Id` header / WS envelope field.

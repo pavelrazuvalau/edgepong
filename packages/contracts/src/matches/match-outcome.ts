@@ -1,0 +1,20 @@
+import { z } from 'zod';
+
+const Side = z.enum(['A', 'B']);
+
+/** Points of one game, side A first. */
+export const GameScore = z
+  .tuple([z.number().int().nonnegative(), z.number().int().nonnegative()])
+  .readonly();
+export type GameScore = z.infer<typeof GameScore>;
+
+export const MatchOutcome = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('played'), winner: Side, games: z.array(GameScore).readonly() }),
+  z.strictObject({
+    kind: z.enum(['retired', 'disqualified']),
+    winner: Side,
+    games: z.array(GameScore).readonly(),
+  }),
+  z.strictObject({ kind: z.literal('walkover'), winner: Side }),
+]);
+export type MatchOutcome = z.infer<typeof MatchOutcome>;
