@@ -81,7 +81,7 @@ and no score or player data goes into fields: only ids, `useCase`, `durationMs` 
 |---|---|---|
 | `usecase.completed` | `debug` | a command or query succeeded (`useCase`, `durationMs`) |
 | `usecase.rejected` | `warn` | an expected failure was returned (`errorCode`, the ids of the error details) |
-| `usecase.failed` | `error` | a throw (`STORAGE_*` code or `INTERNAL_ERROR`); the error is rethrown unchanged |
+| `usecase.failed` | `error` | a throw: a `StorageError` with its `STORAGE_*` code plus its `kind`, `id`, `reason` details; anything else `INTERNAL_ERROR` plus `errorName` (the error's `name`, never its message); the error is rethrown unchanged |
 | `match.started` / `match.finished` / `match.corrected` / `match.deleted` | `info` | the match changed state and the change committed |
 | `league.created` | `info` | a league was created |
 | `rating.refreshed` | `info` | a league's rating projection was rewritten |

@@ -134,7 +134,12 @@ describe('defineCommand', () => {
         {
           level: 'error',
           event: 'usecase.failed',
-          fields: { useCase: 'things.touch', durationMs: 0, errorCode: 'INTERNAL_ERROR' },
+          fields: {
+            useCase: 'things.touch',
+            durationMs: 0,
+            errorCode: 'INTERNAL_ERROR',
+            errorName: 'Error',
+          },
         },
       ]);
     },
@@ -169,7 +174,12 @@ describe('defineCommand', () => {
       {
         level: 'error',
         event: 'usecase.failed',
-        fields: { useCase: 'players.create', durationMs: 0, errorCode: 'STORAGE_CORRUPTED' },
+        fields: {
+          useCase: 'players.create',
+          durationMs: 0,
+          errorCode: 'STORAGE_CORRUPTED',
+          kind: 'player',
+        },
       },
     ]);
   });

@@ -156,9 +156,9 @@ describe('dispatch', () => {
     ]);
   });
 
-  it('logs any other thrown value as INTERNAL_ERROR and rethrows it unchanged', async () => {
+  it('logs any other thrown error as INTERNAL_ERROR with its name, never its message, and rethrows it', async () => {
     const { deps, logger } = setup();
-    const thrown = new TypeError('boom');
+    const thrown = new TypeError('boom: Ann typed this');
     await expect(
       dispatch(deps, 'x.y', () => {
         return Promise.reject(thrown);
@@ -168,7 +168,39 @@ describe('dispatch', () => {
       {
         level: 'error',
         event: 'usecase.failed',
-        fields: { useCase: 'x.y', durationMs: 0, errorCode: 'INTERNAL_ERROR' },
+        fields: {
+          useCase: 'x.y',
+          durationMs: 0,
+          errorCode: 'INTERNAL_ERROR',
+          errorName: 'TypeError',
+        },
+      },
+    ]);
+  });
+
+  it('logs a thrown non-error as INTERNAL_ERROR without a name', async () => {
+    const { deps, logger } = setup();
+    await expect(dispatch(deps, 'x.y', () => Promise.reject('Ann typed this'))).rejects.toBe(
+      'Ann typed this',
+    );
+    expect(logger.lines.map((l) => l.fields)).toEqual([
+      { useCase: 'x.y', durationMs: 0, errorCode: 'INTERNAL_ERROR' },
+    ]);
+  });
+
+  it('logs the kind, id and reason of a StorageError, and no other detail', async () => {
+    const { deps, logger } = setup();
+    const details = { kind: 'player', id: 'p1', reason: 'dangling-reference', useCase: 'z', x: 1 };
+    const thrown = new StorageError('STORAGE_CORRUPTED', details);
+    await expect(dispatch(deps, 'x.y', () => Promise.reject(thrown))).rejects.toBe(thrown);
+    expect(logger.lines.map((l) => l.fields)).toEqual([
+      {
+        useCase: 'x.y',
+        durationMs: 0,
+        errorCode: 'STORAGE_CORRUPTED',
+        kind: 'player',
+        id: 'p1',
+        reason: 'dangling-reference',
       },
     ]);
   });

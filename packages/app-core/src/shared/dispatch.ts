@@ -32,6 +32,28 @@ export function logFieldsOf(error: AppCoreError): LogFields {
   return { ...fields, errorCode: error.code };
 }
 
+/** The `StorageError` details a failure line carries: ids and codes, never values read or written. */
+const STORAGE_DETAIL_FIELDS = ['kind', 'id', 'reason'] as const;
+
+/**
+ * The log fields of a throw: a `StorageError` gives its code plus its `kind`, `id` and `reason` details (no
+ * other detail); anything else is `INTERNAL_ERROR` plus, for an `Error`, its `name` as `errorName` — never its
+ * message, which may quote user input.
+ */
+export function failureFieldsOf(thrown: unknown): LogFields {
+  if (thrown instanceof StorageError) {
+    const fields: Record<string, Scalar> = { errorCode: thrown.code };
+    for (const key of STORAGE_DETAIL_FIELDS) {
+      const value = thrown.details[key];
+      if (value !== undefined) fields[key] = value;
+    }
+    return fields;
+  }
+  return thrown instanceof Error
+    ? { errorCode: 'INTERNAL_ERROR', errorName: thrown.name }
+    : { errorCode: 'INTERNAL_ERROR' };
+}
+
 /** Writes one log line; a failing logger never changes the outcome of the use case (it must not throw). */
 export function logSafely(write: (logger: CoreLogger) => void, deps: CoreDeps): void {
   try {
@@ -43,7 +65,8 @@ export function logSafely(write: (logger: CoreLogger) => void, deps: CoreDeps): 
 
 /**
  * Runs `work` and writes the one log line of the use case (spec 4a §4.3): `usecase.completed`,
- * `usecase.rejected` for an error value, or `usecase.failed` for a throw, which is then rethrown unchanged.
+ * `usecase.rejected` for an error value, or `usecase.failed` for a throw (`failureFieldsOf`), which is then
+ * rethrown unchanged.
  */
 export async function dispatch<O>(
   deps: CoreDeps,
@@ -56,8 +79,8 @@ export async function dispatch<O>(
   try {
     result = await work();
   } catch (thrown) {
-    const errorCode = thrown instanceof StorageError ? thrown.code : 'INTERNAL_ERROR';
-    logSafely((l) => l.error('usecase.failed', { ...base(), errorCode }), deps);
+    const fields = { ...base(), ...failureFieldsOf(thrown) };
+    logSafely((l) => l.error('usecase.failed', fields), deps);
     throw thrown;
   }
   if (result.ok) logSafely((l) => l.debug('usecase.completed', base()), deps);

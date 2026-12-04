@@ -176,9 +176,9 @@ describe('createAppCore (spec 4a §4, §5.3)', () => {
         errorCode: 'STORAGE_UNAVAILABLE',
       }) as unknown,
     });
-    expect(await createAppCore(s.deps).rating.verify(s.ctx, { leagueId: s.leagueId })).toMatchObject(
-      { ok: true, value: { fresh: false } },
-    );
+    expect(
+      await createAppCore(s.deps).rating.verify(s.ctx, { leagueId: s.leagueId }),
+    ).toMatchObject({ ok: true, value: { fresh: false } });
   });
 
   it('a non-storage throw of the follow-up refresh propagates', async () => {

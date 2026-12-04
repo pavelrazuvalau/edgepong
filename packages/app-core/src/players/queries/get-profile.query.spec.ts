@@ -26,6 +26,7 @@ describe('getProfile', () => {
     await s.deps.store.commit(ChangeSet.empty.remove('player', set.value.value.actor, 1));
     await expect(getProfile(s.deps)(s.ctx, {})).rejects.toMatchObject({
       code: 'STORAGE_CORRUPTED',
+      details: { kind: 'player', id: set.value.value.actor, reason: 'dangling-reference' },
     });
   });
 });
