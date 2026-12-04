@@ -1,5 +1,5 @@
 import { ratingCalculators } from '@edgepong/domain/rating';
-import type { LeagueRecord } from '../leagues/league.record.js';
+import type { LeagueRecord } from '../leagues/index.js';
 import type { RecordDraft } from '../shared/change-set.js';
 import { canonicalJson } from '../shared/canonical-json.js';
 import { StorageError } from '../shared/storage-error.js';

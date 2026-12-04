@@ -14,7 +14,8 @@ import { matchReader } from '../match-reader.js';
  * `matches.verify` (spec 4a §5.4): re-folds the event log of every live-mode match of a league that is not
  * deleted and compares the result with the stored status and outcome (level 1); each difference is a
  * mismatch of kind `match`. After-the-fact outcomes are level 0, nothing to compare. A log that does not fold
- * is level 0 itself broken: `STORAGE_CORRUPTED`. Never writes.
+ * is level 0 itself broken: `STORAGE_CORRUPTED`. A fold is written with its events, so the check is always
+ * `fresh`. Never writes.
  */
 export const verifyMatches = defineQuery<VerifyInput, VerifyView>(
   'matches.verify',
@@ -31,7 +32,7 @@ export const verifyMatches = defineQuery<VerifyInput, VerifyView>(
           mismatches.push({ level: 1, kind: 'match', id: m.id });
         }
       }
-      return ok({ leagueId: league.id, ok: mismatches.length === 0, mismatches });
+      return ok({ leagueId: league.id, ok: mismatches.length === 0, fresh: true, mismatches });
     }),
 );
 

@@ -100,7 +100,9 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   `ratingState` with its read version expected (a lost race is `CONCURRENT_MODIFICATION`); when current and not
   `full` it writes nothing. `rating.leaderboard` / `rating.playerHistory` never write: a stale projection is
   recomputed in memory and flagged `fresh: false`. `matches.verify` (level 1: re-fold of live matches) and
-  `rating.verify` (level 2: stored projection vs recompute) report mismatches by record kind and id, never write.
+  `rating.verify` (level 2: stored projection vs recompute) report mismatches by record kind and id, never write;
+  a stale projection is `fresh: false` with only its `ratingState` watermark reported, so staleness never looks
+  like corruption (`matches.verify` is always `fresh: true`).
 - **Stores:** `createInMemoryStore()` (in `@edgepong/app-core/testing`, copy-on-write, used by the core's own tests)
   and the IndexedDB store in `packages/storage-indexeddb`; both pass the same `describeStoreContract` suite.
 

@@ -94,11 +94,21 @@ describe('VerifyView', () => {
       { level: 1, kind: 'match', id: 'm' },
       { level: 2, kind: 'ratingStanding', id: 's' },
     ];
-    expect(VerifyView.parse({ leagueId, ok: false, mismatches }).mismatches).toEqual(mismatches);
+    expect(VerifyView.parse({ leagueId, ok: false, fresh: true, mismatches }).mismatches).toEqual(
+      mismatches,
+    );
+  });
+
+  it('needs fresh: a stale projection is told apart from a corrupt one', () => {
+    expect(VerifyView.safeParse({ leagueId, ok: true, mismatches: [] }).success).toBe(false);
+    expect(VerifyView.parse({ leagueId, ok: false, fresh: false, mismatches: [] }).fresh).toBe(
+      false,
+    );
   });
 
   it('rejects level 3 and an unknown record kind', () => {
-    const bad = (m: object) => VerifyView.safeParse({ leagueId, ok: false, mismatches: [m] });
+    const bad = (m: object) =>
+      VerifyView.safeParse({ leagueId, ok: false, fresh: true, mismatches: [m] });
     expect(bad({ level: 3, kind: 'match', id: 'm' }).success).toBe(false);
     expect(bad({ level: 1, kind: 'game', id: 'm' }).success).toBe(false);
   });

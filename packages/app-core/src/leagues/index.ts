@@ -8,3 +8,4 @@ export { leagueReader, toLeagueView, type LeagueReader } from './league-reader.j
 export { membershipReader, toMemberView, type MembershipReader } from './membership-reader.js';
 export { memberPort, type MemberPort } from './member-port.js';
 export { checkRules } from './validate-settings.js';
+export type { LeagueRecord } from './league.record.js';

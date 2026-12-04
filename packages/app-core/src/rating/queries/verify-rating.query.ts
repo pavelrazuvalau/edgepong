@@ -5,7 +5,8 @@ import { appError } from '../../shared/app-core-error.js';
 import { canonicalJson } from '../../shared/canonical-json.js';
 import type { RecordKind } from '../../shared/records.js';
 import { defineQuery } from '../../shared/use-case.js';
-import { entryFields, project, standingFields, stateFields } from '../project.js';
+import { isCurrent } from '../current-ratings.js';
+import { entryFields, paramsHash, project, standingFields, stateFields } from '../project.js';
 import { history } from '../rated-history-port.js';
 
 type Projected = { readonly id: string } & object;
@@ -13,8 +14,9 @@ type Projected = { readonly id: string } & object;
 /**
  * `rating.verify` (spec 4a §5.4): compares the stored rating projection of a league (level 2) with a full
  * recompute from its history and reports every record that is missing, extra or different, by kind and id
- * (entries, then standings, then the `ratingState` watermark; each by id). A stale projection is reported
- * too: it differs from the recompute until the next refresh. Never writes.
+ * (entries, then standings, then the `ratingState` watermark; each by id). A stale projection (watermark or
+ * params hash behind, spec 4a §5.3) is `fresh: false` and reports only its watermark: its rows differ from
+ * the recompute until the next refresh, which is not corruption. Never writes.
  */
 export const verifyRating = defineQuery<VerifyInput, VerifyView>(
   'rating.verify',
@@ -26,19 +28,21 @@ export const verifyRating = defineQuery<VerifyInput, VerifyView>(
         return err(appError('LEAGUE_NOT_FOUND', { leagueId: input.leagueId }));
       }
       const rated = await history.load(tx, league.id);
+      const state = await tx.get('ratingState', league.id);
+      if (!isCurrent(state, rated.version, paramsHash(league.rating))) {
+        const mismatches = [{ level: 2, kind: 'ratingState', id: league.id }] as const;
+        return ok({ leagueId: league.id, ok: false, fresh: false, mismatches });
+      }
       const want = project(league, rated);
       const entries = await tx.byIndex('ratingEntry', 'byLeague', league.id);
       const standings = await tx.byIndex('ratingStanding', 'byLeague', league.id);
-      const state = await tx.get('ratingState', league.id);
       const mismatches = [
         ...compare('ratingEntry', want.entries, entries.map(entryFields)),
         ...compare('ratingStanding', want.standings, standings.map(standingFields)),
-        // Without history and without a projection there is nothing to compare.
-        ...(state === undefined && rated.version === 0
-          ? []
-          : compare('ratingState', [want.state], state === undefined ? [] : [stateFields(state)])),
+        // A current league without history may have no projection at all: nothing to compare.
+        ...(state === undefined ? [] : compare('ratingState', [want.state], [stateFields(state)])),
       ];
-      return ok({ leagueId: league.id, ok: mismatches.length === 0, mismatches });
+      return ok({ leagueId: league.id, ok: mismatches.length === 0, fresh: true, mismatches });
     }),
 );
 

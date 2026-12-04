@@ -1,5 +1,6 @@
 import type { MatchId } from '@edgepong/domain';
 import { describe, expect, it } from 'vitest';
+import { updateLeagueSettings } from '../../leagues/index.js';
 import { appError } from '../../shared/app-core-error.js';
 import { leagueWithTwo, OPPONENT_ID, recordJ3 } from '../../testing/match-fixtures.js';
 import {
@@ -19,7 +20,17 @@ type Setup = Awaited<ReturnType<typeof leagueWithTwo>>;
 const verify = (s: Setup) => verifyRating(s.deps)(s.ctx, { leagueId: s.leagueId });
 const ok = (s: Setup, mismatches: readonly object[] = []) => ({
   ok: true,
-  value: { leagueId: s.leagueId, ok: mismatches.length === 0, mismatches },
+  value: { leagueId: s.leagueId, ok: mismatches.length === 0, fresh: true, mismatches },
+});
+/** A stale projection: only the watermark is reported, never its rows (staleness is not corruption). */
+const stale = (s: Setup) => ({
+  ok: true,
+  value: {
+    leagueId: s.leagueId,
+    ok: false,
+    fresh: false,
+    mismatches: [{ level: 2, kind: 'ratingState', id: s.leagueId }],
+  },
 });
 
 describe('rating.verify (spec 4a §5.4)', () => {
@@ -76,33 +87,40 @@ describe('rating.verify (spec 4a §5.4)', () => {
     );
   });
 
-  it('a stale projection differs from the recompute: the rows and the watermark are reported', async () => {
+  it('a stale projection is fresh: false and reports only the watermark, not its rows', async () => {
     const s = await leagueWithTwo();
     await recordJ3(s, { playedAt: 1000 });
     await refresh(s);
-    const added = (await recordJ3(s, { playedAt: 2000 })) as MatchId;
+    await recordJ3(s, { playedAt: 2000 });
 
-    expect(await verify(s)).toEqual(
-      ok(s, [
-        { level: 2, kind: 'ratingEntry', id: ratingEntryId(added, ACTOR_ID) },
-        { level: 2, kind: 'ratingEntry', id: ratingEntryId(added, OPPONENT_ID) },
-        { level: 2, kind: 'ratingStanding', id: ratingStandingId(s.leagueId, ACTOR_ID) },
-        { level: 2, kind: 'ratingStanding', id: ratingStandingId(s.leagueId, OPPONENT_ID) },
-        { level: 2, kind: 'ratingState', id: s.leagueId },
-      ]),
-    );
+    expect(await verify(s)).toEqual(stale(s));
   });
 
-  it('a history without any refresh reports the missing watermark', async () => {
+  it('a stale projection with a corrupt row still reports only the watermark', async () => {
+    const s = await leagueWithTwo();
+    await recordJ3(s, { playedAt: 1000 });
+    await refresh(s);
+    await overwrite(s.deps.store, 'ratingStanding', ratingStandingId(s.leagueId, OPPONENT_ID), {
+      rating: 1999,
+    });
+    await recordJ3(s, { playedAt: 2000 });
+
+    expect(await verify(s)).toEqual(stale(s));
+  });
+
+  it('a history without any refresh is stale: the missing watermark only', async () => {
     const s = await leagueWithTwo();
     await recordJ3(s);
-    const r = await verify(s);
-    expect(r).toMatchObject({ ok: true, value: { ok: false } });
-    expect(r.ok && r.value.mismatches.at(-1)).toEqual({
-      level: 2,
-      kind: 'ratingState',
-      id: s.leagueId,
-    });
+    expect(await verify(s)).toEqual(stale(s));
+  });
+
+  it('a params change makes the projection stale', async () => {
+    const s = await leagueWithTwo();
+    await recordJ3(s);
+    await refresh(s);
+    const eloParams = { initialRating: 1500, provisionalK: 30, provisionalMatches: 10, k: 20 };
+    await updateLeagueSettings(s.deps)(s.ctx, { leagueId: s.leagueId, eloParams });
+    expect(await verify(s)).toEqual(stale(s));
   });
 
   it('rejects an unknown league', async () => {

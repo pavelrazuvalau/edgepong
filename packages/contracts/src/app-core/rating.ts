@@ -92,11 +92,17 @@ export const VerifyMismatch = z
   .readonly();
 export type VerifyMismatch = z.infer<typeof VerifyMismatch>;
 
-/** The result of a data check of one league; `ok` = no mismatches. Nothing is written. */
+/**
+ * The result of a data check of one league; `ok` = no mismatches. Nothing is written. `fresh: false`: the
+ * checked derived data is behind its history (a stale rating projection, spec 4a §5.3) and only its
+ * watermark is reported, not its rows, so staleness never looks like corruption. Live match folds are
+ * written with their events, so `matches.verify` is always `fresh: true`.
+ */
 export const VerifyView = z
   .strictObject({
     leagueId: z.string(),
     ok: z.boolean(),
+    fresh: z.boolean(),
     mismatches: z.array(VerifyMismatch).readonly(),
   })
   .readonly();

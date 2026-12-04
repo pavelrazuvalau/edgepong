@@ -1,7 +1,7 @@
 import type { MatchId, PlayerId } from '@edgepong/domain';
 import { DEFAULT_ELO_PARAMS, eloCalculator, type RatedMatch } from '@edgepong/domain/rating';
 import { describe, expect, it } from 'vitest';
-import type { LeagueRecord } from '../leagues/league.record.js';
+import type { LeagueRecord } from '../leagues/index.js';
 import type { LeagueId } from '../shared/ids.js';
 import { StorageError } from '../shared/storage-error.js';
 import { paramsHash, project } from './project.js';

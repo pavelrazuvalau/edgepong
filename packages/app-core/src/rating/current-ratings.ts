@@ -1,4 +1,4 @@
-import type { LeagueRecord } from '../leagues/league.record.js';
+import type { LeagueRecord } from '../leagues/index.js';
 import { StorageError } from '../shared/storage-error.js';
 import type { ReadTx } from '../shared/store.js';
 import {

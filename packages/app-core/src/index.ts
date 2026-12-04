@@ -52,7 +52,6 @@ export {
 export type { ConcurrentModification, ReadTx, Store } from './shared/store.js';
 export { LOCAL_PROFILE_ID, type LocalProfileRecord } from './players/local-profile.record.js';
 export type { PlayerRecord } from './players/player.record.js';
-export type { LeagueRecord } from './leagues/league.record.js';
 export type { MembershipRecord } from './leagues/membership.record.js';
 export type { MatchRecord } from './matches/match.record.js';
 export type { MatchEventRecord } from './matches/match-event.record.js';
@@ -95,6 +94,7 @@ export {
   toMemberView,
   updateLeagueSettings,
   type LeagueReader,
+  type LeagueRecord,
   type MemberPort,
   type MembershipReader,
 } from './leagues/index.js';

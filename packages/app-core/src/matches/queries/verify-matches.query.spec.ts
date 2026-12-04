@@ -12,7 +12,7 @@ type Setup = Awaited<ReturnType<typeof leagueWithTwo>>;
 const verify = (s: Setup) => verifyMatches(s.deps)(s.ctx, { leagueId: s.leagueId });
 const result = (s: Setup, mismatches: readonly object[] = []) => ({
   ok: true,
-  value: { leagueId: s.leagueId, ok: mismatches.length === 0, mismatches },
+  value: { leagueId: s.leagueId, ok: mismatches.length === 0, fresh: true, mismatches },
 });
 
 /**

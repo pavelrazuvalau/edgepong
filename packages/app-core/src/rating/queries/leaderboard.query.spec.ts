@@ -4,7 +4,12 @@ import { describe, expect, it } from 'vitest';
 import { removeMember, updateLeagueSettings } from '../../leagues/index.js';
 import { renamePlayer } from '../../players/index.js';
 import { appError } from '../../shared/app-core-error.js';
-import { leagueWithTwo, OPPONENT_ID, recordJ3 } from '../../testing/match-fixtures.js';
+import {
+  commitsTogether,
+  leagueWithTwo,
+  OPPONENT_ID,
+  recordJ3,
+} from '../../testing/match-fixtures.js';
 import {
   insert,
   refresh,
@@ -15,6 +20,7 @@ import {
 import { ACTOR_ID } from '../../testing/use-case-setup.js';
 import { ratingEntryId } from '../rating-entry.record.js';
 import { ratingStandingId } from '../rating-standing.record.js';
+import { refreshRating } from '../commands/refresh-rating.command.js';
 import { leaderboard } from './leaderboard.query.js';
 
 type Setup = Awaited<ReturnType<typeof leagueWithTwo>>;
@@ -102,6 +108,23 @@ describe('rating.leaderboard (RT-3)', () => {
     ]);
     await refresh(s);
     expect(await board(s)).toEqual({ ...stale, fresh: true });
+  });
+
+  it('a result committed between the read and the commit of a refresh leaves the board fresh: false', async () => {
+    const s = await leagueWithTwo();
+    await recordJ3(s, { playedAt: 1000 });
+    const deps = { ...s.deps, store: commitsTogether(s.deps.store, 2) };
+
+    const [refreshed] = await Promise.all([
+      refreshRating(deps)(s.ctx, { leagueId: s.leagueId }),
+      recordJ3({ ...s, deps }, { playedAt: 2000 }),
+    ]);
+    expect(refreshed).toMatchObject({ ok: true, value: { value: { refreshed: true } } });
+    const after = await board(s);
+    expect(after.fresh).toBe(false);
+    expect(after.rows.map((r) => r.ratedMatches)).toEqual([2, 2]);
+    await refresh(s);
+    expect(await board(s)).toEqual({ ...after, fresh: true });
   });
 
   it('a stale league without any refresh is computed in memory', async () => {
