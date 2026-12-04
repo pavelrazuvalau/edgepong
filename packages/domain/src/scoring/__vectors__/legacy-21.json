@@ -1,0 +1,150 @@
+[
+  {
+    "name": "21-point game ends at 21:15",
+    "preset": "legacy-21",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "BBBBBBBBBBBBBBBAAAAAAAAAAAAAAAAAAAAA"
+      }
+    ],
+    "expect": {
+      "games": [[21, 15]],
+      "current": [0, 0],
+      "gamesWon": {
+        "A": 1,
+        "B": 0
+      }
+    }
+  },
+  {
+    "name": "20:15 is a game point, not yet a game",
+    "preset": "legacy-21",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "BBBBBBBBBBBBBBBAAAAAAAAAAAAAAAAAAAA"
+      }
+    ],
+    "expect": {
+      "games": [],
+      "current": [20, 15],
+      "gamePoint": "A"
+    }
+  },
+  {
+    "name": "20:20 is deuce",
+    "preset": "legacy-21",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBBBBB"
+      }
+    ],
+    "expect": {
+      "games": [],
+      "current": [20, 20],
+      "gamePoint": null
+    }
+  },
+  {
+    "name": "21:20 does not end the game",
+    "preset": "legacy-21",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBBBBBA"
+      }
+    ],
+    "expect": {
+      "games": [],
+      "current": [21, 20],
+      "gamePoint": "A"
+    }
+  },
+  {
+    "name": "22:20 ends the game",
+    "preset": "legacy-21",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBBBBBAA"
+      }
+    ],
+    "expect": {
+      "games": [[22, 20]],
+      "current": [0, 0]
+    }
+  },
+  {
+    "name": "Bo3 at 21 won 2:0",
+    "preset": "legacy-21",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "BBBBBBBBBBBBBBBAAAAAAAAAAAAAAAAAAAAA"
+      },
+      {
+        "points": "BBBBBBBBBBBBBBBBBBBAAAAAAAAAAAAAAAAAAAAA"
+      }
+    ],
+    "expect": {
+      "status": "finished",
+      "winner": "A",
+      "games": [
+        [21, 15],
+        [21, 19]
+      ],
+      "outcome": {
+        "kind": "played",
+        "winner": "A",
+        "games": [
+          [21, 15],
+          [21, 19]
+        ]
+      }
+    }
+  }
+]

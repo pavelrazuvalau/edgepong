@@ -1,0 +1,83 @@
+[
+  {
+    "name": "player crosses match 10: K 40 to 20",
+    "params": {
+      "initialRating": 1500,
+      "provisionalK": 40,
+      "provisionalMatches": 10,
+      "k": 20
+    },
+    "start": {
+      "p": {
+        "rating": 1500,
+        "ratedMatches": 9
+      },
+      "q": {
+        "rating": 1500,
+        "ratedMatches": 20
+      }
+    },
+    "matches": [
+      {
+        "matchId": "p1",
+        "playedAt": 1,
+        "a": "p",
+        "b": "q",
+        "winner": "A"
+      },
+      {
+        "matchId": "p2",
+        "playedAt": 2,
+        "a": "p",
+        "b": "q",
+        "winner": "A"
+      }
+    ],
+    "expect": {
+      "entries": [
+        {
+          "matchId": "p1",
+          "playerId": "p",
+          "before": 1500,
+          "after": 1520,
+          "delta": 20,
+          "k": 40
+        },
+        {
+          "matchId": "p1",
+          "playerId": "q",
+          "before": 1500,
+          "after": 1490,
+          "delta": -10,
+          "k": 20
+        },
+        {
+          "matchId": "p2",
+          "playerId": "p",
+          "before": 1520,
+          "after": 1529,
+          "delta": 9,
+          "k": 20
+        },
+        {
+          "matchId": "p2",
+          "playerId": "q",
+          "before": 1490,
+          "after": 1481,
+          "delta": -9,
+          "k": 20
+        }
+      ],
+      "standings": {
+        "p": {
+          "rating": 1529,
+          "ratedMatches": 11
+        },
+        "q": {
+          "rating": 1481,
+          "ratedMatches": 22
+        }
+      }
+    }
+  }
+]

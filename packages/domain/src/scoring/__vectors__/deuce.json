@@ -1,0 +1,119 @@
+[
+  {
+    "name": "10:10 is deuce: no game point",
+    "preset": "ittf-11",
+    "gamesToWin": 3,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAAABBBBBBBBBB"
+      }
+    ],
+    "expect": {
+      "current": [10, 10],
+      "gamePoint": null,
+      "games": []
+    }
+  },
+  {
+    "name": "11:10 does not end the game; it is a game point",
+    "preset": "ittf-11",
+    "gamesToWin": 3,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAAABBBBBBBBBBA"
+      }
+    ],
+    "expect": {
+      "current": [11, 10],
+      "gamePoint": "A",
+      "games": [],
+      "status": "in-progress"
+    }
+  },
+  {
+    "name": "12:10 ends the game",
+    "preset": "ittf-11",
+    "gamesToWin": 3,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAAABBBBBBBBBBAA"
+      }
+    ],
+    "expect": {
+      "games": [[12, 10]],
+      "current": [0, 0],
+      "gamesWon": {
+        "A": 1,
+        "B": 0
+      }
+    }
+  },
+  {
+    "name": "back to deuce at 11:11: no game point",
+    "preset": "ittf-11",
+    "gamesToWin": 3,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAAABBBBBBBBBBAB"
+      }
+    ],
+    "expect": {
+      "current": [11, 11],
+      "gamePoint": null,
+      "games": []
+    }
+  },
+  {
+    "name": "long deuce won by B 12:14",
+    "preset": "ittf-11",
+    "gamesToWin": 3,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAAABBBBBBBBBBABABBB"
+      }
+    ],
+    "expect": {
+      "games": [[12, 14]],
+      "current": [0, 0],
+      "gamesWon": {
+        "A": 0,
+        "B": 1
+      }
+    }
+  }
+]

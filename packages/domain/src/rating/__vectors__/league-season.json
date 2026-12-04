@@ -1,0 +1,312 @@
+[
+  {
+    "name": "12-match season, 4 players, default params",
+    "params": {
+      "initialRating": 1500,
+      "provisionalK": 40,
+      "provisionalMatches": 10,
+      "k": 20
+    },
+    "start": {},
+    "matches": [
+      {
+        "matchId": "m01",
+        "playedAt": 1000,
+        "a": "a",
+        "b": "b",
+        "winner": "A"
+      },
+      {
+        "matchId": "m02",
+        "playedAt": 2000,
+        "a": "c",
+        "b": "d",
+        "winner": "B"
+      },
+      {
+        "matchId": "m03",
+        "playedAt": 3000,
+        "a": "a",
+        "b": "c",
+        "winner": "A"
+      },
+      {
+        "matchId": "m04",
+        "playedAt": 4000,
+        "a": "b",
+        "b": "d",
+        "winner": "A"
+      },
+      {
+        "matchId": "m05",
+        "playedAt": 5000,
+        "a": "a",
+        "b": "d",
+        "winner": "B"
+      },
+      {
+        "matchId": "m06",
+        "playedAt": 6000,
+        "a": "b",
+        "b": "c",
+        "winner": "B"
+      },
+      {
+        "matchId": "m07",
+        "playedAt": 7000,
+        "a": "a",
+        "b": "b",
+        "winner": "B"
+      },
+      {
+        "matchId": "m08",
+        "playedAt": 8000,
+        "a": "c",
+        "b": "d",
+        "winner": "A"
+      },
+      {
+        "matchId": "m09",
+        "playedAt": 9000,
+        "a": "d",
+        "b": "a",
+        "winner": "A"
+      },
+      {
+        "matchId": "m10",
+        "playedAt": 10000,
+        "a": "c",
+        "b": "b",
+        "winner": "A"
+      },
+      {
+        "matchId": "m11",
+        "playedAt": 11000,
+        "a": "b",
+        "b": "a",
+        "winner": "A"
+      },
+      {
+        "matchId": "m12",
+        "playedAt": 12000,
+        "a": "d",
+        "b": "c",
+        "winner": "B"
+      }
+    ],
+    "expect": {
+      "entries": [
+        {
+          "matchId": "m01",
+          "playerId": "a",
+          "before": 1500,
+          "after": 1520,
+          "delta": 20,
+          "k": 40
+        },
+        {
+          "matchId": "m01",
+          "playerId": "b",
+          "before": 1500,
+          "after": 1480,
+          "delta": -20,
+          "k": 40
+        },
+        {
+          "matchId": "m02",
+          "playerId": "c",
+          "before": 1500,
+          "after": 1480,
+          "delta": -20,
+          "k": 40
+        },
+        {
+          "matchId": "m02",
+          "playerId": "d",
+          "before": 1500,
+          "after": 1520,
+          "delta": 20,
+          "k": 40
+        },
+        {
+          "matchId": "m03",
+          "playerId": "a",
+          "before": 1520,
+          "after": 1538,
+          "delta": 18,
+          "k": 40
+        },
+        {
+          "matchId": "m03",
+          "playerId": "c",
+          "before": 1480,
+          "after": 1462,
+          "delta": -18,
+          "k": 40
+        },
+        {
+          "matchId": "m04",
+          "playerId": "b",
+          "before": 1480,
+          "after": 1502,
+          "delta": 22,
+          "k": 40
+        },
+        {
+          "matchId": "m04",
+          "playerId": "d",
+          "before": 1520,
+          "after": 1498,
+          "delta": -22,
+          "k": 40
+        },
+        {
+          "matchId": "m05",
+          "playerId": "a",
+          "before": 1538,
+          "after": 1516,
+          "delta": -22,
+          "k": 40
+        },
+        {
+          "matchId": "m05",
+          "playerId": "d",
+          "before": 1498,
+          "after": 1520,
+          "delta": 22,
+          "k": 40
+        },
+        {
+          "matchId": "m06",
+          "playerId": "b",
+          "before": 1502,
+          "after": 1480,
+          "delta": -22,
+          "k": 40
+        },
+        {
+          "matchId": "m06",
+          "playerId": "c",
+          "before": 1462,
+          "after": 1484,
+          "delta": 22,
+          "k": 40
+        },
+        {
+          "matchId": "m07",
+          "playerId": "a",
+          "before": 1516,
+          "after": 1494,
+          "delta": -22,
+          "k": 40
+        },
+        {
+          "matchId": "m07",
+          "playerId": "b",
+          "before": 1480,
+          "after": 1502,
+          "delta": 22,
+          "k": 40
+        },
+        {
+          "matchId": "m08",
+          "playerId": "c",
+          "before": 1484,
+          "after": 1506,
+          "delta": 22,
+          "k": 40
+        },
+        {
+          "matchId": "m08",
+          "playerId": "d",
+          "before": 1520,
+          "after": 1498,
+          "delta": -22,
+          "k": 40
+        },
+        {
+          "matchId": "m09",
+          "playerId": "d",
+          "before": 1498,
+          "after": 1518,
+          "delta": 20,
+          "k": 40
+        },
+        {
+          "matchId": "m09",
+          "playerId": "a",
+          "before": 1494,
+          "after": 1474,
+          "delta": -20,
+          "k": 40
+        },
+        {
+          "matchId": "m10",
+          "playerId": "c",
+          "before": 1506,
+          "after": 1526,
+          "delta": 20,
+          "k": 40
+        },
+        {
+          "matchId": "m10",
+          "playerId": "b",
+          "before": 1502,
+          "after": 1482,
+          "delta": -20,
+          "k": 40
+        },
+        {
+          "matchId": "m11",
+          "playerId": "b",
+          "before": 1482,
+          "after": 1502,
+          "delta": 20,
+          "k": 40
+        },
+        {
+          "matchId": "m11",
+          "playerId": "a",
+          "before": 1474,
+          "after": 1454,
+          "delta": -20,
+          "k": 40
+        },
+        {
+          "matchId": "m12",
+          "playerId": "d",
+          "before": 1518,
+          "after": 1498,
+          "delta": -20,
+          "k": 40
+        },
+        {
+          "matchId": "m12",
+          "playerId": "c",
+          "before": 1526,
+          "after": 1546,
+          "delta": 20,
+          "k": 40
+        }
+      ],
+      "standings": {
+        "a": {
+          "rating": 1454,
+          "ratedMatches": 6
+        },
+        "b": {
+          "rating": 1502,
+          "ratedMatches": 6
+        },
+        "c": {
+          "rating": 1546,
+          "ratedMatches": 6
+        },
+        "d": {
+          "rating": 1498,
+          "ratedMatches": 6
+        }
+      }
+    }
+  }
+]

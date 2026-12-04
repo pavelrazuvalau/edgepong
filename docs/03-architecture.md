@@ -250,7 +250,7 @@ Enforced by ESLint/depcruise.
 
 | Point | Interface | MVP implementations | Future |
 |---|---|---|---|
-| Scoring rules | `ScoringRuleset` (`packages/domain/scoring`) | ITTF-11, legacy-21 | custom |
+| Scoring rules | `ScoringPreset` in `scoringPresets` (`@edgepong/domain/scoring`) | `ittf-11`, `legacy-21` | custom |
 | Rating | `RatingCalculator` | `elo` | `glicko2`, `trueskill`, seasons |
 | Tournament format | `TournamentFormat` | `round-robin-groups`, `single-elimination` | `double-elimination`, `swiss` |
 | Authenticator | `AuthenticatorVerifier` | `device-key:Ed25519`, `device-key:ES256` | `webauthn` |
@@ -261,14 +261,65 @@ Enforced by ESLint/depcruise.
 // packages/domain/src/tournament/format.ts — format plugin contract
 export interface TournamentFormat<Config, State> {
   readonly id: string;
-  validateConfig(input: unknown): Result<Config, DomainError>;
-  initialize(entries: SeededEntry[], config: Config): State;
-  pendingFixtures(state: State): Fixture[];
-  applyResult(state: State, result: FixtureResult): State;
-  standings(state: State): Standing[];
+  validateConfig(input: unknown): Result<Config, TournamentError>;
+  initialize(stageId: StageId, entries: readonly SeededEntry[], config: Config,
+             random: RandomSource): Result<State, TournamentError>;
+  fixtures(state: State): readonly Fixture[];          // all known fixtures, with status
+  pendingFixtures(state: State): readonly Fixture[];   // both sides known, no result yet
+  applyResult(state: State, result: FixtureResult): Result<State, TournamentError>; // RESULT_INVALID
+  standings(state: State): readonly Standing[];
   isComplete(state: State): boolean;
+  drawNotes?(state: State): DrawNotes;                 // optional: draw levels relaxed and why
+  readonly advancement?: {                             // optional: feeds a later stage
+    accepts?(config: Config, count: number): boolean;  // optional plan check of advance.count
+    slots(state: State, count: number): readonly Slot[];
+    resolve(state: State, slot: Slot): EntryId | null;
+  };
 }
 ```
+
+Stages form a pipeline (e.g. groups → knockout). The draw of a later stage is fixed when the stage is
+created: it is initialized with placeholder entries before its participants exist. `advancement.slots(state,
+count)` yields one `Slot` (opaque id `slot:<stage>:<group>:<position>`, seed, `separationKey` = source
+group, structured `source: { stageId, groupId?, position }`) per "group A, 1st place"; `resolve` maps a slot
+to the real `EntryId` once that group is complete. A projected fixture side fed by a slot carries that
+`source` as `aSlot` / `bSlot` — from the draw on, also once filled — so a bracket or a "next matches" list
+can show "1st of group g2" for a side that is still `null` without parsing ids. The knockout draw keeps every
+slot on its Reg 3.6.2.3 seeded place, always, and separates the slots of one group like the entries of
+one association, as far as possible (Reg 3.6.3.1, 3.6.3.3–4): 1st and 2nd in different halves, 3rd and
+4th in the quarters the first two leave, later ones only kept apart in round 1 — each level kept whenever
+some draw on the seeded places keeps it and the levels kept before it. A level is relaxed only when an
+exhaustive search proves no such draw exists, or when every one of its bounded searches (4 runs of max(256,
+16 · n) placements) runs out first — then a draw keeping it may exist. The draw reports both:
+`drawNotes: { relaxed: { kind: 'separation' | 'firstRound' | 'byes', level, reason: 'impossible' | 'budget'
+}[] }` on `KnockoutState` and on the stage's `StageProjection` (absent for formats without a draw; empty
+`relaxed` when every level held), so an organizer can see why two same-group players meet early and a
+`budget` relaxation can be logged. Plan
+validation asks `advancement.accepts(config, advance.count)` when the format has it: round-robin accepts
+only `count === qualifiersPerGroup`, because that value fixes the Reg 3.7.5.5 last-round pairing; any other
+count is `PLAN_INVALID { stageId, reason: 'advance-count' }`. Fixture ids start with `<stageId>-` and
+results are routed by that prefix, so a stage id that, followed by `-`, starts another stage id (`a` and
+`a-g1`) is `PLAN_INVALID { stageId, reason: 'stage-id', conflictsWith }`. Knockout
+fixtures become `ready` when the groups feeding both of their sides are complete, so a correction never
+redraws the bracket. Final standings are the last stage's, then the non-advancing entries of earlier
+stages; groups keep their stage order. A group tie that only a lot can break is drawn per tie: the seed is
+derived from the group's `lotSeed` and the tied entry ids, so one tie's outcome does not depend on another.
+Every stage config carries the stage's `rules: MatchRules` (checked with scoring's `validateRules`; a bad
+field is `CONFIG_INVALID { field: 'rules.<field>' }`), so the plan answers "which rules does this match use"
+for the scorer (TR-8) and for after-the-fact results (MT-2). `applyResult` checks every outcome with
+scoring's `validateOutcome(rules, outcome)` and rejects an invalid one with `RESULT_INVALID { fixtureId,
+game, problem }` (a winner contradicting its games, a best-of-1 score in a best-of-5 stage, negative points);
+`rules.gamesToWin` and `rules.pointsPerGame` also give the tie-break credits of walkovers and retirements.
+
+A result correction in an earlier stage is checked with `simulateCorrection(input)`: it takes one object
+(plan, entries, seed, results, the corrected `FixtureResult` and the set of `started` fixtures) and returns
+`{ projection, voided, ignoredStarted }` — the projection after the correction, the sorted ids of the
+fixtures to void (positional ids, so they stay comparable) and the sorted `started` ids that are no fixture
+of the tournament (stale caller data: returned for the caller to log, never silently dropped). Nothing is written until the caller confirms. See
+`docs/specs/2026-11-29-domain-design.md` §4.5.
+
+The domain package exposes four entry points: `@edgepong/domain` (shared kernel: `Result`, errors, ids,
+random, registry), `@edgepong/domain/scoring`, `@edgepong/domain/rating` and `@edgepong/domain/tournament`.
 
 A new format = a new folder in `packages/domain/src/tournament/formats/` + registration in the registry.
 The tournaments module core does not change.

@@ -7,6 +7,18 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./scoring": {
+      "types": "./dist/scoring/index.d.ts",
+      "default": "./dist/scoring/index.js"
+    },
+    "./rating": {
+      "types": "./dist/rating/index.d.ts",
+      "default": "./dist/rating/index.js"
+    },
+    "./tournament": {
+      "types": "./dist/tournament/index.d.ts",
+      "default": "./dist/tournament/index.js"
     }
   },
   "files": [
@@ -16,7 +28,8 @@
     "build": "tsc -p tsconfig.build.json",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --coverage"
+    "test": "vitest run --coverage",
+    "bench": "vitest bench --run --reporter=verbose"
   },
   "devDependencies": {
     "@edgepong/config": "workspace:*",

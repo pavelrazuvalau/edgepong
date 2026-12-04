@@ -1,6 +1,6 @@
 # 05. Live scoring: scorer, scoreboard, offline
 
-## 1. Scoring rules (`packages/domain/scoring`)
+## 1. Scoring rules (`@edgepong/domain/scoring`)
 
 ```ts
 interface MatchRules {
@@ -13,26 +13,30 @@ interface MatchRules {
 }
 ```
 
-Match state is a **pure fold over events**: `state = events.reduce(applyEvent, initial(rules))`.
-The same function runs on the scorer (instant feedback, offline) and on the server (authoritative check).
+Match state is a **pure fold over events**: `foldMatch(rules, events)` first resolves every
+`event.undone` over the whole log (undo normalization), then folds the remaining events in order from the
+empty state with one handler per event type; the first rejected event stops the fold (its `atIndex` is the
+index in the log). The same function runs on the scorer (instant feedback, offline) and on the server
+(authoritative check).
 
 | Event | Payload | Note |
 |---|---|---|
-| `match.started` | `firstServer: 'A' \| 'B'`, `sides` | |
-| `point.won` | `side: 'A' \| 'B'`, `reason?: PointReason` | end of game/match is computed, not sent; `reason` defaults to `rally` |
-| `let.called` | `reason?: 'net-serve' \| 'disturbance' \| 'other'` | rally replayed: no score or serve change, logged only |
-| `timeout.taken` | `side` | 1 per player per match (ITTF); a second one is rejected |
+| `match.started` | `firstServer: 'A' \| 'B'`, `sides: { left: Side }` | `left` = the side at the left end |
+| `point.won` | `side: 'A' \| 'B'`, `reason?: PointReason` except `penalty` | end of game/match is computed, not sent; `reason` defaults to `rally`; `penalty` is rejected (`POINT_REASON_INVALID`): penalty points are derived from cards (§1.1) |
+| `let.called` | `reason?: 'net-serve' \| 'disturbance' \| 'other'` | rally replayed: no score or serve change; a let rally is a rally (Law 2.5), so it counts for the time-out gate and is the preceding rally that `expedite.started {ballInPlay: false}` takes the next server from (Law 2.15.3) |
+| `timeout.taken` | `side: 'A' \| 'B' \| 'both'` | 1 per player per match (ITTF); a second one is rejected (`TIMEOUT_ALREADY_TAKEN`); `both` needs both unused; only between rallies after the start of a game: at least one rally (`point.won` or `let.called`) must have been played in the current game, so not right after `match.started`, between games, or in a game opened at 0:1 by a carried-over penalty point: `TIMEOUT_NOT_ALLOWED` |
 | `card.issued` | `side`, `card: 'yellow' \| 'yellow-red' \| 'red'`, `note?` | see §1.1 for penalty points |
-| `expedite.started` | — | expedite system from now to the end of the match (§1.1) |
+| `expedite.started` | `ballInPlay: boolean` | expedite system from now to the end of the match; `ballInPlay` = the ball was in play when the time limit was reached (§1.1) |
 | `server.corrected` | `server: 'A' \| 'B'` | fixes a wrong serving order; score stays as played (ITTF) |
 | `sides.swapped` | — | manual change of ends (if not playing by the rule) |
-| `event.undone` | — | undoes the last undoable event (point, let, timeout, card, …), including across a game boundary |
-| `match.abandoned` | `reason: 'retired' \| 'walkover' \| 'disqualified' \| 'other'`, `winner?` | not Elo-rated; tournament points per TR-10 |
-| `result.corrected` | `games: [a, b][]`, `winner`, `reason` | organizer correction after the match; overrides the folded result, kept in the log for audit |
+| `event.undone` | — | undoes the last undoable event (point, let, timeout, card, …), including across a game boundary, the final point of a match and `match.abandoned` |
+| `match.abandoned` | `reason: 'retired' \| 'walkover' \| 'disqualified' \| 'other'`, `winner?` | not Elo-rated; tournament points per TR-10. `winner` is required except for `other` (`WINNER_REQUIRED`); accepted in play and while suspended by a red card; `walkover` also before `match.started`, other reasons before it are `MATCH_NOT_STARTED`; after the match ended `MATCH_FINISHED`. `retired`/`disqualified` keep the completed games plus the game in play if a point was scored; `other` has no outcome. Undoable (resumes play) |
+| `result.corrected` | `outcome: MatchOutcome`, `reason` | organizer correction; any outcome kind (`played` with games, `retired`/`disqualified`, `walkover`), validated like an after-the-fact result (`RESULT_INVALID`, details `{game, problem}`); needs a started match or a walkover; sets status `finished`; afterwards only another `result.corrected` is accepted (`MATCH_FINISHED`; undo → `UNDO_AFTER_CORRECTION`); kept in the log for audit |
 
 `PointReason`: `rally` · `service-fault` · `obstruction` · `double-bounce` · `volley` · `penalty` ·
 `expedite-13-returns` · `other`. Reasons do not change the score logic; they make the log readable and
-feed future statistics.
+feed future statistics. `penalty` is reserved: penalty points are derived from `card.issued` and are not
+labelled in the state or the log, and a `point.won` carrying it is rejected.
 
 Derived (computed) facts: current server, game score, games won, `gamePoint` / `matchPoint`,
 timeouts and cards per player, expedite mode, `isFinished`, winner. Test vectors:
@@ -41,16 +45,32 @@ guarantee of correctness.
 
 ### 1.1 Referee rules applied by the fold (ITTF baseline)
 
-- **Cards.** First offence: `yellow` (warning, no points). Next offence: `yellow-red` — the fold
-  awards the penalty itself: 1 point to the opponent the first time, 2 points every further time. The
-  penalty points are **derived** from the stored `card.issued` (counted with reason `penalty`), not stored
-  as separate events — so undoing the card also removes its penalty. `red` = disqualification: the organizer ends the match
-  with `match.abandoned {reason: 'disqualified'}`.
-- **Timeouts.** One per player per match; the scorer shows a 1-minute countdown; no score change.
-- **Expedite.** Started by the scorer (the scorer suggests it when a game is unfinished after 10 minutes,
-  unless both players have at least 9 points). From then on the serve alternates every point; the scorer shows a
-  return counter, and 13 successful returns by the receiver give the receiver the point
-  (`reason: 'expedite-13-returns'`). It stays on until the end of the match.
+- **Cards.** First offence: `yellow` (warning, no points). After a warning: `yellow-red` — the fold
+  awards the penalty itself: 1 point to the opponent the first time, 2 points the second time; further
+  misbehaviour is referred to the referee (a third `yellow-red`, a second `yellow` or a `yellow-red`
+  without a warning is `CARD_SEQUENCE_INVALID`). Penalty points are **derived** from the stored
+  `card.issued`, not stored as separate events — so undoing the card also removes its penalty. They are
+  awarded one at a time (ITTF Handbook for Match Officials (HMO), 18th ed. 2026, 17.3.2): if one ends the game the rest opens the next game, if one ends the
+  match the rest is ignored; a card issued between games applies to the next game. A penalty point is not a rally: it
+  never sets the last rally's server (it matters for the expedite server below) and does not change the derived service order (HMO 17.3.2). `red` =
+  suspension: the state keeps `suspendedBy` and every event except `match.abandoned` and `event.undone` is
+  rejected with `MATCH_SUSPENDED`; the referee either ends the match with
+  `match.abandoned {reason: 'disqualified', winner}` or resumes play by undoing the red card. Cards to coaches or advisers (Reg 3.5.2.7) are not modelled: only player cards are recorded.
+- **Timeouts.** One per player per match, only between rallies after the start of a game (HMO 13.1.1): a rally, i.e. a scored point or a let, must have been played in the current game (penalty points are not rallies); the scorer shows a 1-minute countdown; no score change.
+- **Expedite.** Started by the scorer (the scorer suggests it when a game is unfinished after 10
+  minutes); not introduced once 18 points in total have been scored in the game (Law 2.15.2; for
+  legacy 21-point games the project's own extension 2 × (21 − 2) = 38), else `EXPEDITE_NOT_ALLOWED`; starting it twice is rejected too. The next server
+  (Law 2.15.3, HMO 15.2.1) is the server of the interrupted rally when `ballInPlay` is true (the scorer
+  also logs `let.called` for that rally), else the receiver of the preceding rally in the game — a scored
+  point (`point.won`) or a let (`let.called`, a let is a rally, Law 2.5); penalty points are not rallies —
+  or the game's first server by match order if no rally was played yet in it (HMO 15.1.3). Whether the
+  ball was in play is never inferred from a preceding `let.called`: only `ballInPlay` decides. A later
+  `server.corrected` does not rewrite who
+  served that rally. From then on the serve alternates every point, and every later game starts with the
+  server due by the match sequence (HMO 15.1.3). The scorer shows a return counter; 13 successful
+  returns by the receiver give the receiver the point (`reason: 'expedite-13-returns'`, accepted only
+  with expedite on and for the receiver, else `POINT_REASON_INVALID`). It stays on until the end of the
+  match.
 - **Wrong server.** `server.corrected` sets the correct server from the next point; points already played stand.
 
 **Scorer UI:** the main screen keeps only big `+1` buttons and undo (casual play). Referee actions —

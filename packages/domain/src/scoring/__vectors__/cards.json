@@ -1,0 +1,362 @@
+[
+  {
+    "name": "yellow warns without changing the score",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "card.issued", "side": "A", "card": "yellow" }
+    ],
+    "expect": {
+      "current": [0, 0],
+      "cards": { "A": { "warned": true, "yellowReds": 0, "penaltyPointsAwarded": 0 } }
+    }
+  },
+  {
+    "name": "yellow-red after a warning gives the opponent 1 point",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "card.issued", "side": "A", "card": "yellow" },
+      { "type": "card.issued", "side": "A", "card": "yellow-red" }
+    ],
+    "expect": {
+      "current": [0, 1],
+      "cards": { "A": { "warned": true, "yellowReds": 1, "penaltyPointsAwarded": 1 } }
+    }
+  },
+  {
+    "name": "the second yellow-red gives 2 points",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "card.issued", "side": "A", "card": "yellow" },
+      { "type": "card.issued", "side": "A", "card": "yellow-red" },
+      { "type": "card.issued", "side": "A", "card": "yellow-red" }
+    ],
+    "expect": {
+      "current": [0, 3],
+      "cards": { "A": { "yellowReds": 2, "penaltyPointsAwarded": 3 } }
+    }
+  },
+  {
+    "name": "a third yellow-red is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "card.issued", "side": "A", "card": "yellow" },
+      { "type": "card.issued", "side": "A", "card": "yellow-red" },
+      { "type": "card.issued", "side": "A", "card": "yellow-red" },
+      { "type": "card.issued", "side": "A", "card": "yellow-red" }
+    ],
+    "expectError": { "code": "CARD_SEQUENCE_INVALID", "atIndex": 4 }
+  },
+  {
+    "name": "yellow-red without a warning is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "card.issued", "side": "A", "card": "yellow-red" }
+    ],
+    "expectError": { "code": "CARD_SEQUENCE_INVALID", "atIndex": 1 }
+  },
+  {
+    "name": "a second yellow is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "card.issued", "side": "A", "card": "yellow" },
+      { "type": "card.issued", "side": "A", "card": "yellow" }
+    ],
+    "expectError": { "code": "CARD_SEQUENCE_INVALID", "atIndex": 2 }
+  },
+  {
+    "name": "a yellow after a yellow-red is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "card.issued", "side": "A", "card": "yellow" },
+      { "type": "card.issued", "side": "A", "card": "yellow-red" },
+      { "type": "card.issued", "side": "A", "card": "yellow" }
+    ],
+    "expectError": { "code": "CARD_SEQUENCE_INVALID", "atIndex": 3 }
+  },
+  {
+    "name": "cards are tracked per side",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "card.issued", "side": "A", "card": "yellow" },
+      { "type": "card.issued", "side": "B", "card": "yellow" }
+    ],
+    "expect": { "cards": { "A": { "warned": true }, "B": { "warned": true } } }
+  },
+  {
+    "name": "a 2-point penalty that ends the game carries the rest into the next game",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "card.issued", "side": "B", "card": "yellow" },
+      { "type": "card.issued", "side": "B", "card": "yellow-red" },
+      { "points": "ABABABABABABABABAB" },
+      { "type": "card.issued", "side": "B", "card": "yellow-red" }
+    ],
+    "expect": {
+      "games": [[11, 9]],
+      "current": [1, 0],
+      "gamesWon": { "A": 1, "B": 0 },
+      "server": "B",
+      "receiver": "A",
+      "cards": { "B": { "yellowReds": 2, "penaltyPointsAwarded": 3 } }
+    }
+  },
+  {
+    "name": "a 2-point penalty at match point ends the match and the rest is ignored",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "card.issued", "side": "B", "card": "yellow" },
+      { "type": "card.issued", "side": "B", "card": "yellow-red" },
+      { "points": "AAAAAAAAAA" },
+      { "points": "AAAAAAAAAABBBBB" },
+      { "type": "card.issued", "side": "B", "card": "yellow-red" }
+    ],
+    "expect": {
+      "status": "finished",
+      "winner": "A",
+      "games": [
+        [11, 0],
+        [11, 5]
+      ],
+      "current": [0, 0],
+      "outcome": {
+        "kind": "played",
+        "winner": "A",
+        "games": [
+          [11, 0],
+          [11, 5]
+        ]
+      },
+      "cards": { "B": { "yellowReds": 2, "penaltyPointsAwarded": 2 } }
+    }
+  },
+  {
+    "name": "a point after the penalty ended the match is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "card.issued", "side": "B", "card": "yellow" },
+      { "type": "card.issued", "side": "B", "card": "yellow-red" },
+      { "points": "AAAAAAAAAA" },
+      { "points": "AAAAAAAAAABBBBB" },
+      { "type": "card.issued", "side": "B", "card": "yellow-red" },
+      { "points": "A" }
+    ],
+    "expectError": { "code": "MATCH_FINISHED", "atIndex": 29 }
+  },
+  {
+    "name": "undoing the yellow-red removes its points",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "card.issued", "side": "A", "card": "yellow" },
+      { "type": "card.issued", "side": "A", "card": "yellow-red" },
+      { "type": "event.undone" }
+    ],
+    "expect": {
+      "current": [0, 0],
+      "cards": { "A": { "warned": true, "yellowReds": 0, "penaltyPointsAwarded": 0 } }
+    }
+  },
+  {
+    "name": "undoing a game-ending penalty reopens the game",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "card.issued", "side": "B", "card": "yellow" },
+      { "type": "card.issued", "side": "B", "card": "yellow-red" },
+      { "points": "ABABABABABABABABAB" },
+      { "type": "card.issued", "side": "B", "card": "yellow-red" },
+      { "type": "event.undone" }
+    ],
+    "expect": {
+      "games": [],
+      "current": [10, 9],
+      "gamesWon": { "A": 0, "B": 0 },
+      "cards": { "B": { "yellowReds": 1, "penaltyPointsAwarded": 1 } }
+    }
+  },
+  {
+    "name": "red suspends play",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "card.issued", "side": "A", "card": "red" }
+    ],
+    "expect": { "status": "in-progress", "suspendedBy": "A" }
+  },
+  {
+    "name": "a point during suspension is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "card.issued", "side": "A", "card": "red" },
+      { "points": "A" }
+    ],
+    "expectError": { "code": "MATCH_SUSPENDED", "atIndex": 2 }
+  },
+  {
+    "name": "a time-out during suspension is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "card.issued", "side": "A", "card": "red" },
+      { "type": "timeout.taken", "side": "A" }
+    ],
+    "expectError": { "code": "MATCH_SUSPENDED", "atIndex": 2 }
+  },
+  {
+    "name": "a second red during suspension is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "card.issued", "side": "A", "card": "red" },
+      { "type": "card.issued", "side": "B", "card": "red" }
+    ],
+    "expectError": { "code": "MATCH_SUSPENDED", "atIndex": 2 }
+  },
+  {
+    "name": "undoing the red card resumes play",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "card.issued", "side": "A", "card": "red" },
+      { "type": "event.undone" },
+      { "points": "A" }
+    ],
+    "expect": { "suspendedBy": null, "current": [1, 0] }
+  },
+  {
+    "name": "red leaves score and card status untouched",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "points": "AB" },
+      { "type": "card.issued", "side": "A", "card": "red" }
+    ],
+    "expect": {
+      "current": [1, 1],
+      "cards": { "A": { "warned": false, "yellowReds": 0, "penaltyPointsAwarded": 0 } }
+    }
+  },
+  {
+    "name": "a card after the match ended is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 1,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "points": "AAAAAAAAAAA" },
+      { "type": "card.issued", "side": "A", "card": "yellow" }
+    ],
+    "expectError": { "code": "MATCH_FINISHED", "atIndex": 12 }
+  },
+  {
+    "name": "a red card after the match ended is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 1,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "points": "AAAAAAAAAAA" },
+      { "type": "card.issued", "side": "A", "card": "red" }
+    ],
+    "expectError": { "code": "MATCH_FINISHED", "atIndex": 12 }
+  },
+  {
+    "name": "a card before the match starts is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [{ "type": "card.issued", "side": "A", "card": "yellow" }],
+    "expectError": { "code": "MATCH_NOT_STARTED", "atIndex": 0 }
+  },
+  {
+    "name": "a penalty point is not a rally: expedite continues with the receiver of the last rally played",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "points": "AA" },
+      { "type": "card.issued", "side": "A", "card": "yellow" },
+      { "type": "card.issued", "side": "A", "card": "yellow-red" },
+      { "type": "expedite.started", "ballInPlay": false }
+    ],
+    "expect": { "current": [2, 1], "expedite": true, "server": "B", "receiver": "A" }
+  },
+  {
+    "name": "a penalty point after the only rally does not move the expedite server",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "B", "sides": { "left": "A" } },
+      { "points": "AA" },
+      { "type": "card.issued", "side": "B", "card": "yellow" },
+      { "type": "card.issued", "side": "B", "card": "yellow-red" },
+      { "type": "expedite.started", "ballInPlay": false }
+    ],
+    "expect": { "current": [3, 0], "expedite": true, "server": "A", "receiver": "B" }
+  },
+  {
+    "name": "a game opened at 0:1 by a carried penalty: expedite starts with the game's first server",
+    "preset": "ittf-11",
+    "gamesToWin": 3,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "type": "card.issued", "side": "A", "card": "yellow" },
+      { "points": "BBBBBBBBB" },
+      { "type": "card.issued", "side": "A", "card": "yellow-red" },
+      { "type": "card.issued", "side": "A", "card": "yellow-red" },
+      { "type": "expedite.started", "ballInPlay": false }
+    ],
+    "expect": {
+      "games": [[0, 11]],
+      "current": [0, 1],
+      "expedite": true,
+      "server": "B",
+      "receiver": "A"
+    }
+  },
+  {
+    "name": "a card issued between games applies to the next game",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      { "type": "match.started", "firstServer": "A", "sides": { "left": "A" } },
+      { "points": "AAAAAAAAAAA" },
+      { "type": "card.issued", "side": "B", "card": "yellow" },
+      { "type": "card.issued", "side": "B", "card": "yellow-red" }
+    ],
+    "expect": {
+      "games": [[11, 0]],
+      "current": [1, 0],
+      "gamesWon": { "A": 1, "B": 0 },
+      "cards": { "B": { "warned": true, "yellowReds": 1, "penaltyPointsAwarded": 1 } }
+    }
+  }
+]

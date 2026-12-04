@@ -1,0 +1,76 @@
+/**
+ * Correction simulation (TR-11, spec §4.5). Re-projects the tournament with one result replaced
+ * and lists the fixtures whose match has to be voided. Fixture ids are positional, so the same
+ * id names the same bracket position before and after; the draw is fixed by slots, so only the
+ * fixtures whose real participants change (and everything downstream of them) are affected.
+ */
+import { domainError } from '../shared/domain-error.js';
+import { err, ok, type Result } from '../shared/result.js';
+import type { Fixture, FixtureResult, TournamentError } from './format.js';
+import type { FixtureId } from './ids.js';
+import {
+  fixturesById,
+  projectLeniently,
+  projectTournament,
+  sameSides,
+  type ProjectionInput,
+  type TournamentProjection,
+} from './pipeline/project.js';
+
+export interface CorrectionInput extends ProjectionInput {
+  /** Replaces the result of `correction.fixtureId` in `results`. */
+  correction: FixtureResult;
+  /** Fixtures whose match has started (may have no result yet). */
+  started: ReadonlySet<FixtureId>;
+}
+
+export interface CorrectionSimulation {
+  /** The tournament after the correction, without the results of `voided` fixtures. */
+  projection: TournamentProjection;
+  /** Sorted by id. */
+  voided: readonly FixtureId[];
+  /**
+   * Ids in `started` that are no fixture of the current tournament (stale or mismatched caller
+   * data), sorted by id. They cannot be voided; the caller should log them.
+   */
+  ignoredStarted: readonly FixtureId[];
+}
+
+const live = (f: Fixture | undefined): boolean => f?.status === 'ready' || f?.status === 'done';
+
+/**
+ * `correction.fixtureId` must have a result in `results` (else `UNKNOWN_FIXTURE`
+ * `{ fixtureId }`); errors of the current projection pass through. The corrected results are
+ * re-projected leniently against the current projection (`projectLeniently`): a result whose
+ * fixture changed participants or is no longer ready is dropped, which in turn drops what
+ * waits on it. `voided` = fixtures with a result or in `started` (never the corrected one) that
+ * were dropped, whose real sides changed, or that were `ready`/`done` and are neither now. A
+ * started `bye` or `waiting` fixture with unchanged sides is not voided. Ids in `started` that
+ * are no fixture of the current tournament are returned as `ignoredStarted`, not an error.
+ */
+export function simulateCorrection(
+  input: CorrectionInput,
+): Result<CorrectionSimulation, TournamentError> {
+  const { plan, entries, seed, results, correction, started } = input;
+  const current = projectTournament(plan, entries, seed, results);
+  if (!current.ok) return current;
+  const { fixtureId } = correction;
+  if (!results.some((r) => r.fixtureId === fixtureId)) {
+    return err(domainError('UNKNOWN_FIXTURE', { fixtureId }));
+  }
+  const corrected = results.map((r) => (r.fixtureId === fixtureId ? correction : r));
+  const next = projectLeniently({ plan, entries, seed, results: corrected }, current.value);
+  if (!next.ok) return next;
+  const { projection, dropped } = next.value;
+  const before = fixturesById(current.value);
+  const after = fixturesById(projection);
+  const touched = new Set([...results.map((r) => r.fixtureId), ...started]);
+  const voided = [...touched].filter((id) => {
+    const was = before.get(id);
+    const now = after.get(id);
+    if (id === fixtureId || was === undefined) return false;
+    return dropped.includes(id) || !sameSides(was, now) || (live(was) && !live(now));
+  });
+  const ignoredStarted = [...started].filter((id) => !before.has(id));
+  return ok({ projection, voided: voided.sort(), ignoredStarted: ignoredStarted.sort() });
+}

@@ -1,0 +1,128 @@
+[
+  {
+    "name": "first game serve order 11-point",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AA"
+      }
+    ],
+    "expect": {
+      "server": "B",
+      "receiver": "A"
+    }
+  },
+  {
+    "name": "server alternates every point at deuce",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAAABBBBBBBBBB"
+      }
+    ],
+    "expect": {
+      "current": [10, 10],
+      "server": "A"
+    }
+  },
+  {
+    "name": "deuce: next point changes server",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAAABBBBBBBBBBA"
+      }
+    ],
+    "expect": {
+      "server": "B"
+    }
+  },
+  {
+    "name": "second game starts with the first receiver",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAAAA"
+      }
+    ],
+    "expect": {
+      "server": "B",
+      "receiver": "A"
+    }
+  },
+  {
+    "name": "21-point: five serves per turn",
+    "preset": "legacy-21",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAA"
+      }
+    ],
+    "expect": {
+      "server": "B"
+    }
+  },
+  {
+    "name": "second game server also in a flipped-free sequence (game 3 back to first server)",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAAAA"
+      },
+      {
+        "points": "BBBBBBBBBBB"
+      }
+    ],
+    "expect": {
+      "server": "A"
+    }
+  }
+]

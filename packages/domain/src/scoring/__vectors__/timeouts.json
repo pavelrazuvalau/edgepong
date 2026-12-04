@@ -1,0 +1,385 @@
+[
+  {
+    "name": "a second time-out for A is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "A"
+      },
+      {
+        "type": "timeout.taken",
+        "side": "A"
+      },
+      {
+        "type": "timeout.taken",
+        "side": "A"
+      }
+    ],
+    "expectError": {
+      "code": "TIMEOUT_ALREADY_TAKEN",
+      "atIndex": 3
+    }
+  },
+  {
+    "name": "B can still take a time-out after A",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "A"
+      },
+      {
+        "type": "timeout.taken",
+        "side": "A"
+      },
+      {
+        "type": "timeout.taken",
+        "side": "B"
+      }
+    ],
+    "expect": {
+      "timeoutsUsed": {
+        "A": true,
+        "B": true
+      }
+    }
+  },
+  {
+    "name": "a time-out for one side leaves the other unused",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "A"
+      },
+      {
+        "type": "timeout.taken",
+        "side": "B"
+      }
+    ],
+    "expect": {
+      "timeoutsUsed": {
+        "A": false,
+        "B": true
+      }
+    }
+  },
+  {
+    "name": "both uses up both time-outs",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "A"
+      },
+      {
+        "type": "timeout.taken",
+        "side": "both"
+      }
+    ],
+    "expect": {
+      "timeoutsUsed": {
+        "A": true,
+        "B": true
+      }
+    }
+  },
+  {
+    "name": "a time-out after both is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "A"
+      },
+      {
+        "type": "timeout.taken",
+        "side": "both"
+      },
+      {
+        "type": "timeout.taken",
+        "side": "A"
+      }
+    ],
+    "expectError": {
+      "code": "TIMEOUT_ALREADY_TAKEN",
+      "atIndex": 3
+    }
+  },
+  {
+    "name": "both after one side used its time-out is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "A"
+      },
+      {
+        "type": "timeout.taken",
+        "side": "A"
+      },
+      {
+        "type": "timeout.taken",
+        "side": "both"
+      }
+    ],
+    "expectError": {
+      "code": "TIMEOUT_ALREADY_TAKEN",
+      "atIndex": 3
+    }
+  },
+  {
+    "name": "a time-out does not change the score",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AB"
+      },
+      {
+        "type": "timeout.taken",
+        "side": "A"
+      }
+    ],
+    "expect": {
+      "current": [1, 1],
+      "server": "B"
+    }
+  },
+  {
+    "name": "a time-out before the match starts is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "timeout.taken",
+        "side": "A"
+      }
+    ],
+    "expectError": {
+      "code": "MATCH_NOT_STARTED",
+      "atIndex": 0
+    }
+  },
+  {
+    "name": "a time-out right after match.started is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "type": "timeout.taken",
+        "side": "A"
+      }
+    ],
+    "expectError": {
+      "code": "TIMEOUT_NOT_ALLOWED",
+      "atIndex": 1
+    }
+  },
+  {
+    "name": "a time-out at 0:0 between games is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAAAA"
+      },
+      {
+        "type": "timeout.taken",
+        "side": "B"
+      }
+    ],
+    "expectError": {
+      "code": "TIMEOUT_NOT_ALLOWED",
+      "atIndex": 12
+    }
+  },
+  {
+    "name": "a time-out at 1:0 is accepted",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "A"
+      },
+      {
+        "type": "timeout.taken",
+        "side": "B"
+      }
+    ],
+    "expect": {
+      "current": [1, 0],
+      "timeoutsUsed": {
+        "A": false,
+        "B": true
+      }
+    }
+  },
+  {
+    "name": "a time-out in the second game after a point is accepted",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAAAAB"
+      },
+      {
+        "type": "timeout.taken",
+        "side": "A"
+      }
+    ],
+    "expect": {
+      "current": [0, 1],
+      "timeoutsUsed": {
+        "A": true,
+        "B": false
+      }
+    }
+  },
+  {
+    "name": "a time-out after a let rally at 0:0 is accepted (a let rally is a rally, Law 2.5)",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "type": "let.called"
+      },
+      {
+        "type": "timeout.taken",
+        "side": "A"
+      }
+    ],
+    "expect": {
+      "current": [0, 0],
+      "timeoutsUsed": {
+        "A": true,
+        "B": false
+      }
+    }
+  },
+  {
+    "name": "a time-out in a game opened at 0:1 by a carried-over penalty point is rejected (no rally yet)",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "BBBBBBBBB"
+      },
+      {
+        "type": "card.issued",
+        "side": "A",
+        "card": "yellow"
+      },
+      {
+        "type": "card.issued",
+        "side": "A",
+        "card": "yellow-red"
+      },
+      {
+        "type": "card.issued",
+        "side": "A",
+        "card": "yellow-red"
+      },
+      {
+        "type": "timeout.taken",
+        "side": "A"
+      }
+    ],
+    "expectError": {
+      "code": "TIMEOUT_NOT_ALLOWED",
+      "atIndex": 13
+    }
+  }
+]

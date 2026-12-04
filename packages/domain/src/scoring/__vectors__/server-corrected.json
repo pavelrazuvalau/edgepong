@@ -1,0 +1,188 @@
+[
+  {
+    "name": "server.corrected to the current server is a no-op",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "A"
+      },
+      {
+        "type": "server.corrected",
+        "server": "A"
+      }
+    ],
+    "expect": {
+      "server": "A",
+      "current": [1, 0]
+    }
+  },
+  {
+    "name": "server.corrected to the other side flips the server now",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "A"
+      },
+      {
+        "type": "server.corrected",
+        "server": "B"
+      }
+    ],
+    "expect": {
+      "server": "B",
+      "receiver": "A",
+      "current": [1, 0]
+    }
+  },
+  {
+    "name": "server.corrected twice to the same server is not a flip back",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "A"
+      },
+      {
+        "type": "server.corrected",
+        "server": "B"
+      },
+      {
+        "type": "server.corrected",
+        "server": "B"
+      }
+    ],
+    "expect": {
+      "server": "B"
+    }
+  },
+  {
+    "name": "server.corrected carries into the next game",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "A"
+      },
+      {
+        "type": "server.corrected",
+        "server": "B"
+      },
+      {
+        "points": "AAAAAAAAAA"
+      }
+    ],
+    "expect": {
+      "games": [[11, 0]],
+      "current": [0, 0],
+      "server": "A"
+    }
+  },
+  {
+    "name": "server.corrected before the match starts is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "server.corrected",
+        "server": "A"
+      }
+    ],
+    "expectError": {
+      "code": "MATCH_NOT_STARTED",
+      "atIndex": 0
+    }
+  },
+  {
+    "name": "sides.swapped after the match ended is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 1,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAAAA"
+      },
+      {
+        "type": "sides.swapped"
+      }
+    ],
+    "expectError": {
+      "code": "MATCH_FINISHED",
+      "atIndex": 12
+    }
+  },
+  {
+    "name": "server.corrected after the match finished is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 1,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAAAA"
+      },
+      {
+        "type": "server.corrected",
+        "server": "B"
+      }
+    ],
+    "expectError": {
+      "code": "MATCH_FINISHED",
+      "atIndex": 12
+    }
+  },
+  {
+    "name": "sides.swapped before match.started is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "sides.swapped"
+      }
+    ],
+    "expectError": {
+      "code": "MATCH_NOT_STARTED",
+      "atIndex": 0
+    }
+  }
+]

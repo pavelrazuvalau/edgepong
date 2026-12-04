@@ -1,0 +1,808 @@
+[
+  {
+    "name": "expedite at 9:8 (17 points) is accepted",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAABBBBBBBB"
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": false
+      }
+    ],
+    "expect": {
+      "expedite": true,
+      "current": [9, 8]
+    }
+  },
+  {
+    "name": "expedite at 10:8 (18 points) is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAAABBBBBBBB"
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": false
+      }
+    ],
+    "expectError": {
+      "code": "EXPEDITE_NOT_ALLOWED",
+      "atIndex": 19
+    }
+  },
+  {
+    "name": "expedite twice is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": false
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": false
+      }
+    ],
+    "expectError": {
+      "code": "EXPEDITE_NOT_ALLOWED",
+      "atIndex": 2
+    }
+  },
+  {
+    "name": "expedite before the match starts is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "expedite.started",
+        "ballInPlay": false
+      }
+    ],
+    "expectError": {
+      "code": "MATCH_NOT_STARTED",
+      "atIndex": 0
+    }
+  },
+  {
+    "name": "expedite at 0:0 keeps the first server, then alternates every point",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": false
+      },
+      {
+        "points": "A"
+      }
+    ],
+    "expect": {
+      "expedite": true,
+      "server": "B",
+      "receiver": "A"
+    }
+  },
+  {
+    "name": "expedite at 4:3 between rallies: the receiver of the last rally serves",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAABBB"
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": false
+      }
+    ],
+    "expect": {
+      "current": [4, 3],
+      "expedite": true,
+      "server": "A",
+      "receiver": "B"
+    }
+  },
+  {
+    "name": "after expedite at 4:3 service alternates every point (1)",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAABBB"
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": false
+      },
+      {
+        "points": "A"
+      }
+    ],
+    "expect": {
+      "current": [5, 3],
+      "server": "B"
+    }
+  },
+  {
+    "name": "after expedite at 4:3 service alternates every point (2)",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAABBB"
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": false
+      },
+      {
+        "points": "AB"
+      }
+    ],
+    "expect": {
+      "current": [5, 4],
+      "server": "A"
+    }
+  },
+  {
+    "name": "expedite with the ball in play (the interrupted rally was a let): its server serves",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAABBB"
+      },
+      {
+        "type": "let.called"
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": true
+      }
+    ],
+    "expect": {
+      "current": [4, 3],
+      "server": "B"
+    }
+  },
+  {
+    "name": "expedite after a let at 0:0",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "type": "let.called"
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": true
+      }
+    ],
+    "expect": {
+      "server": "A"
+    }
+  },
+  {
+    "name": "expedite with the ball not in play after a let and a later point: the receiver of that point's rally serves",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAABB"
+      },
+      {
+        "type": "let.called"
+      },
+      {
+        "points": "B"
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": false
+      }
+    ],
+    "expect": {
+      "current": [4, 3],
+      "server": "A"
+    }
+  },
+  {
+    "name": "expedite with the ball not in play right after a let at 1:1 (B serving): the let's receiver A serves (Law 2.15.3, a let is a rally, Law 2.5)",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AB"
+      },
+      {
+        "type": "let.called"
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": false
+      }
+    ],
+    "expect": {
+      "current": [1, 1],
+      "server": "A",
+      "receiver": "B"
+    }
+  },
+  {
+    "name": "expedite with the ball not in play right after a let at 2:0 (B serving): the let's receiver A serves",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AA"
+      },
+      {
+        "type": "let.called"
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": false
+      }
+    ],
+    "expect": {
+      "current": [2, 0],
+      "server": "A",
+      "receiver": "B"
+    }
+  },
+  {
+    "name": "expedite carries into the next game, which starts with its sequence server",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAABBB"
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": false
+      },
+      {
+        "points": "AAAAAAA"
+      }
+    ],
+    "expect": {
+      "games": [[11, 3]],
+      "current": [0, 0],
+      "expedite": true,
+      "server": "B"
+    }
+  },
+  {
+    "name": "the next game alternates every point under expedite",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAABBB"
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": false
+      },
+      {
+        "points": "AAAAAAAA"
+      }
+    ],
+    "expect": {
+      "games": [[11, 3]],
+      "current": [1, 0],
+      "server": "A"
+    }
+  },
+  {
+    "name": "expedite from 0:0 closes game one and game two starts with B",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": false
+      },
+      {
+        "points": "AAAAAAAAAAA"
+      }
+    ],
+    "expect": {
+      "games": [[11, 0]],
+      "server": "B"
+    }
+  },
+  {
+    "name": "expedite right after server.corrected flipped the sequence (p=3)",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AA"
+      },
+      {
+        "type": "server.corrected",
+        "server": "A"
+      },
+      {
+        "points": "A"
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": false
+      }
+    ],
+    "expect": {
+      "current": [3, 0],
+      "server": "B",
+      "receiver": "A"
+    }
+  },
+  {
+    "name": "after expedite with a flipped sequence service alternates (p=3)",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AA"
+      },
+      {
+        "type": "server.corrected",
+        "server": "A"
+      },
+      {
+        "points": "A"
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": false
+      },
+      {
+        "points": "A"
+      }
+    ],
+    "expect": {
+      "server": "A"
+    }
+  },
+  {
+    "name": "expedite after server.corrected: the receiver of the rally actually played serves (p=1)",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "A"
+      },
+      {
+        "type": "server.corrected",
+        "server": "B"
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": false
+      }
+    ],
+    "expect": {
+      "server": "B",
+      "receiver": "A"
+    }
+  },
+  {
+    "name": "expedite-13-returns for the server is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": false
+      },
+      {
+        "type": "point.won",
+        "side": "A",
+        "reason": "expedite-13-returns"
+      }
+    ],
+    "expectError": {
+      "code": "POINT_REASON_INVALID",
+      "atIndex": 2
+    }
+  },
+  {
+    "name": "expedite-13-returns for the receiver scores",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": false
+      },
+      {
+        "type": "point.won",
+        "side": "B",
+        "reason": "expedite-13-returns"
+      }
+    ],
+    "expect": {
+      "current": [0, 1],
+      "server": "B"
+    }
+  },
+  {
+    "name": "expedite-13-returns without expedite is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "type": "point.won",
+        "side": "B",
+        "reason": "expedite-13-returns"
+      }
+    ],
+    "expectError": {
+      "code": "POINT_REASON_INVALID",
+      "atIndex": 1
+    }
+  },
+  {
+    "name": "let.called does not change score or server",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAB"
+      },
+      {
+        "type": "let.called"
+      }
+    ],
+    "expect": {
+      "current": [2, 1],
+      "server": "B"
+    }
+  },
+  {
+    "name": "let.called after the match ended is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 1,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAAAA"
+      },
+      {
+        "type": "let.called"
+      }
+    ],
+    "expectError": {
+      "code": "MATCH_FINISHED",
+      "atIndex": 12
+    }
+  },
+  {
+    "name": "let.called before the match starts is rejected",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "let.called"
+      }
+    ],
+    "expectError": {
+      "code": "MATCH_NOT_STARTED",
+      "atIndex": 0
+    }
+  },
+  {
+    "name": "game rollover under expedite with a flipped sequence starts with the flipped game-first server",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "type": "server.corrected",
+        "server": "B"
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": false
+      },
+      {
+        "points": "AAAAAAAAAAA"
+      }
+    ],
+    "expect": {
+      "games": [[11, 0]],
+      "current": [0, 0],
+      "server": "A",
+      "receiver": "B"
+    }
+  },
+  {
+    "name": "under expedite with a flipped sequence the new game alternates every point",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "type": "server.corrected",
+        "server": "B"
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": false
+      },
+      {
+        "points": "AAAAAAAAAAAA"
+      }
+    ],
+    "expect": {
+      "games": [[11, 0]],
+      "current": [1, 0],
+      "server": "B",
+      "receiver": "A"
+    }
+  },
+  {
+    "name": "expedite with the ball not in play after a completed let: the receiver of the let rally serves (Law 2.15.3)",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "A"
+      },
+      {
+        "type": "let.called",
+        "reason": "net-serve"
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": false
+      }
+    ],
+    "expect": {
+      "expedite": true,
+      "current": [1, 0],
+      "server": "B",
+      "receiver": "A"
+    }
+  },
+  {
+    "name": "expedite with the ball in play and no let logged: the server of the rally in progress serves",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAABBB"
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": true
+      }
+    ],
+    "expect": {
+      "expedite": true,
+      "current": [4, 3],
+      "server": "B",
+      "receiver": "A"
+    }
+  },
+  {
+    "name": "expedite with the ball not in play at the start of a game: the first server by match order serves",
+    "preset": "ittf-11",
+    "gamesToWin": 2,
+    "events": [
+      {
+        "type": "match.started",
+        "firstServer": "A",
+        "sides": {
+          "left": "A"
+        }
+      },
+      {
+        "points": "AAAAAAAAAAA"
+      },
+      {
+        "type": "expedite.started",
+        "ballInPlay": false
+      }
+    ],
+    "expect": {
+      "expedite": true,
+      "current": [0, 0],
+      "server": "B"
+    }
+  }
+]
