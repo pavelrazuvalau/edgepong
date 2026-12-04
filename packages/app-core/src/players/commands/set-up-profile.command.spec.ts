@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { appError } from '../../shared/app-core-error.js';
 import { LOCAL_PROFILE_ID } from '../local-profile.record.js';
 import { setUpProfile } from './set-up-profile.command.js';
-import { ann, setup } from '../players-fixture.js';
+import { ann, setup } from '../../testing/players-fixture.js';
 
 describe('setUpProfile', () => {
   it('creates the player and the local profile in one commit', async () => {

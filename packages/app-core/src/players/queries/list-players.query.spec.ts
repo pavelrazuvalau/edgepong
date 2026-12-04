@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createPlayer } from '../commands/create-player.command.js';
 import { setUpProfile } from '../commands/set-up-profile.command.js';
-import { ann, setup } from '../players-fixture.js';
+import { ann, setup } from '../../testing/players-fixture.js';
 import { listPlayers } from './list-players.query.js';
 
 describe('listPlayers', () => {

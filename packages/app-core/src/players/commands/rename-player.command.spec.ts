@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { appError } from '../../shared/app-core-error.js';
 import { createPlayer } from './create-player.command.js';
 import { renamePlayer } from './rename-player.command.js';
-import { ann, setup } from '../players-fixture.js';
+import { ann, setup } from '../../testing/players-fixture.js';
 
 const create = async (s: ReturnType<typeof setup>) => {
   const r = await createPlayer(s.deps)(s.ctx, ann);

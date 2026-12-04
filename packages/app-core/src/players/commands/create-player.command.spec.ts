@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createPlayer } from './create-player.command.js';
-import { ann, setup } from '../players-fixture.js';
+import { ann, setup } from '../../testing/players-fixture.js';
 
 describe('createPlayer', () => {
   it('stores a trimmed player with a null account and returns its view', async () => {

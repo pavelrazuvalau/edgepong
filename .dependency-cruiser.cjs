@@ -177,6 +177,17 @@ module.exports = {
       to: { path: VITEST },
     },
     {
+      name: 'app-core-testing-only-in-tests',
+      comment:
+        'Production code of packages/app-core never imports its src/testing/** (test wiring must not ship in dist); only test files and testing/** itself may.',
+      severity: 'error',
+      from: {
+        path: '(?:^|/)packages/app-core/src/',
+        pathNot: ['(?:^|/)packages/app-core/src/testing/', NOT_TEST],
+      },
+      to: { path: '(?:^|/)packages/app-core/src/testing/' },
+    },
+    {
       name: 'pkg-no-node-builtins',
       comment:
         'domain, contracts, auth-protocol, app-core and storage-indexeddb must not use Node built-ins (test files may).',

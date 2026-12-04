@@ -55,7 +55,8 @@ Packages:
 - `packages/contracts` → `zod` only (`pkg-contracts-zod-only`).
 - `packages/auth-protocol` → `contracts`; no Node- or DOM-specific APIs (encodings implemented by hand) (`pkg-auth-protocol-contracts-only`).
 - `packages/app-core` → `domain`, `contracts`, `zod` (`pkg-app-core-deps`); only `src/testing/**` may import `vitest`
-  (`app-core-vitest-only-in-testing`). No Node built-ins; no browser/DOM globals, `Date`, `crypto` or `Math.random`
+  (`app-core-vitest-only-in-testing`), and production code never imports `src/testing/**` — test wiring lives
+  there and only test files use it (`app-core-testing-only-in-tests`). No Node built-ins; no browser/DOM globals, `Date`, `crypto` or `Math.random`
   outside spec files (ESLint `no-restricted-globals` / `no-restricted-properties`): time, ids and storage come
   through ports.
 - `packages/storage-indexeddb` → `app-core`, `contracts`, `zod`; no Node built-ins (`pkg-storage-indexeddb-deps`).

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ChangeSet } from '../../shared/change-set.js';
 import { createPlayer } from '../commands/create-player.command.js';
 import { setUpProfile } from '../commands/set-up-profile.command.js';
-import { ann, setup } from '../players-fixture.js';
+import { ann, setup } from '../../testing/players-fixture.js';
 import { getProfile } from './get-profile.query.js';
 
 describe('getProfile', () => {

@@ -24,6 +24,7 @@ const RULES = [
   'pkg-app-core-deps',
   'pkg-storage-indexeddb-deps',
   'app-core-vitest-only-in-testing',
+  'app-core-testing-only-in-tests',
   'fsd-layer-order',
   'fsd-no-same-layer-slices',
   'fsd-slice-via-index',
@@ -150,6 +151,10 @@ const EXPECTED: Record<string, string[]> = {
   'app-core-vitest-only-in-testing': at(
     'app-core-vitest-only-in-testing',
     'packages/app-core/src/shared/x.ts',
+  ),
+  'app-core-testing-only-in-tests': at(
+    'app-core-testing-only-in-tests',
+    'packages/app-core/src/players/players-fixture.ts',
   ),
   'fsd-layer-order': layerOrder,
   'fsd-no-same-layer-slices': at(
