@@ -86,6 +86,7 @@ Golden vectors that quote the Handbook verbatim: `packages/domain/src/scoring/__
 | D4 | Group ratios with walkover/retirement | Walkover: winner credited the games needed, 0 points; retirement: games played + winner raised to the games needed, points as played | spec 2026-11-29 §4.5 |
 | D5 | Penalty points | Count for the score and the normal serving order (HMO 17.3.2), but are not rallies (T2, E3) | spec 2026-12-01 §2 |
 | D6 | Expedite trigger | The 10-minute clock is the client's job; the domain validates and applies `expedite.started` | spec 2026-11-29 §2 |
+| D7 | Draw search limit | A separation (K4) or bye-spread (K2) level is kept whenever a draw keeping it exists, but the search is bounded: if the bound runs out first the rule is relaxed and reported as `budget` in `drawNotes` (a draw keeping it may exist); proven impossibility is reported as `impossible` | spec 2026-12-04 §2 |
 
 ## 7. Pitfalls found in past audits (check these first)
 

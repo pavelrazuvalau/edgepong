@@ -6,3 +6,16 @@ Design documents for individual features and roadmap phases, produced by brainst
 - Reference the PRD requirement IDs the spec covers and the ADRs it relies on.
 - Snapshot: once its plan has been executed, a spec is not edited — a later change gets a new spec.
   Durable outcomes (contracts, boundaries, decisions) are moved into the living docs and ADRs.
+
+## Index
+
+A later spec that changes an earlier one names it under **Supersedes**; the earlier one is left as written. For the
+rules as they are now, read the living docs (`docs/01…07`) and, for ITTF rules, the
+[audit checklist](../references/ittf/audit-checklist.md) — not this chain.
+
+| Spec | Phase / topic | Superseded in part by |
+|---|---|---|
+| [2026-11-29-monorepo-skeleton-design](2026-11-29-monorepo-skeleton-design.md) | Phase 2: monorepo skeleton | — |
+| [2026-11-29-domain-design](2026-11-29-domain-design.md) | Phase 3: `packages/domain` | 2026-12-01 (§4.3, §4.5) |
+| [2026-12-01-ittf-compliance-design](2026-12-01-ittf-compliance-design.md) | Phase 3 addendum: ITTF compliance corrections | 2026-12-04 (§2 expedite row, §3 intro) |
+| [2026-12-04-ittf-compliance-followups-design](2026-12-04-ittf-compliance-followups-design.md) | Phase 3 addendum 2: follow-ups from the PR #10 review | — |
