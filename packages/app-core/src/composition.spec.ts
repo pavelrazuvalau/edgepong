@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createAppCore, refreshingCommand } from './composition.js';
 import { createLeague } from './leagues/index.js';
 import { appError } from './shared/app-core-error.js';
+import { StorageError } from './shared/storage-error.js';
 import type { LeagueId } from './shared/ids.js';
 import type { RecordKind } from './shared/records.js';
 import type { Store } from './shared/store.js';
@@ -35,6 +36,22 @@ function leaguesVanishAfterCommit(inner: Store): Store {
           byIndex: (kind, index, key) => tx.byIndex(kind, index, key),
         }),
       ),
+    commit: async (changes) => {
+      const r = await inner.commit(changes);
+      committed = true;
+      return r;
+    },
+  };
+}
+
+/** A store whose reads throw `STORAGE_UNAVAILABLE` once a commit went through: the follow-up refresh fails. */
+function readsFailAfterCommit(inner: Store): Store {
+  let committed = false;
+  return {
+    read: (fn) => {
+      if (committed) throw new StorageError('STORAGE_UNAVAILABLE', { reason: 'test-outage' });
+      return inner.read(fn);
+    },
     commit: async (changes) => {
       const r = await inner.commit(changes);
       committed = true;
@@ -137,6 +154,50 @@ describe('createAppCore (spec 4a §4, §5.3)', () => {
       ok: true,
       value: { fresh: false, rows: [{ ratedMatches: 2 }, { ratedMatches: 2 }] },
     });
+  });
+
+  it('a storage failure of the follow-up refresh still returns the committed result (logged, stale)', async () => {
+    const s = await leagueWithTwo();
+    const core = createAppCore({ ...s.deps, store: readsFailAfterCommit(s.deps.store) });
+    const lines = s.logger.lines.length;
+
+    const recorded = await core.matches.recordResult(s.ctx, j3(s));
+
+    expect(recorded).toMatchObject({ ok: true, value: { status: 'finished' } });
+    const matchId = recorded.ok ? recorded.value.id : '';
+    expect(await s.deps.store.read((tx) => tx.get('match', matchId))).toMatchObject({
+      id: matchId,
+    });
+    expect(s.logger.lines.slice(lines)).toContainEqual({
+      level: 'error',
+      event: 'usecase.failed',
+      fields: expect.objectContaining({
+        useCase: 'rating.refresh',
+        errorCode: 'STORAGE_UNAVAILABLE',
+      }) as unknown,
+    });
+    expect(await createAppCore(s.deps).rating.verify(s.ctx, { leagueId: s.leagueId })).toMatchObject(
+      { ok: true, value: { fresh: false } },
+    );
+  });
+
+  it('a non-storage throw of the follow-up refresh propagates', async () => {
+    const s = await leagueWithTwo();
+    let committed = false;
+    const store: Store = {
+      read: (fn) => {
+        if (committed) throw new TypeError('boom');
+        return s.deps.store.read(fn);
+      },
+      commit: async (changes) => {
+        const r = await s.deps.store.commit(changes);
+        committed = true;
+        return r;
+      },
+    };
+    const core = createAppCore({ ...s.deps, store });
+
+    await expect(core.matches.recordResult(s.ctx, j3(s))).rejects.toThrow(TypeError);
   });
 
   it('any other refresh failure is a bug: it throws with the error as cause', async () => {

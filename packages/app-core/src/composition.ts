@@ -31,6 +31,7 @@ import type { CoreEvent } from './shared/core-event.js';
 import type { Ctx } from './shared/ctx.js';
 import type { CoreDeps } from './shared/deps.js';
 import { logSafely } from './shared/dispatch.js';
+import { StorageError } from './shared/storage-error.js';
 import type { Command, Query } from './shared/use-case.js';
 
 /** The output of a command (its `value`) or of a query. */
@@ -39,7 +40,12 @@ type OutputOf<U> = U extends Command<infer O> ? O : U extends Query<infer O> ? O
 /** One use case as the facade offers it: the caller sees the value of a command, never its events. */
 export type Member<U> = (ctx: Ctx, input: unknown) => Promise<Result<OutputOf<U>, AppCoreError>>;
 
-/** The use cases of the app core by context (spec 4a §4, §7), wired to one set of `CoreDeps`. */
+/**
+ * The use cases of the app core by context (spec 4a §4, §7), wired to one set of `CoreDeps`. A command's result
+ * reflects its commit: once the change set is written the command returns ok, even when the follow-up rating
+ * refresh then fails on storage. That failure is logged (`error usecase.failed`, `useCase: rating.refresh`) and
+ * leaves the projection stale (`rating.verify` → `fresh: false`) until the next refresh heals it.
+ */
 export interface AppCore {
   readonly players: {
     readonly create: Member<typeof createPlayer>;
@@ -79,7 +85,10 @@ export interface AppCore {
 
 /**
  * The composition root of the app core (spec 4a §4): every use case bound to `deps`. A command that succeeds
- * with events has the rating of each league in its events refreshed before it returns (spec 4a §5.3).
+ * with events has the rating of each league in its events refreshed before it returns (spec 4a §5.3). A command's
+ * result reflects its commit: a refresh that fails afterwards (storage, lost race) leaves the projection stale
+ * (`rating.verify` → `fresh: false`) for the next refresh to heal, and never turns a committed write into a
+ * failure — retrying a non-idempotent command such as `matches.recordResult` would duplicate it.
  */
 export function createAppCore(deps: CoreDeps): AppCore {
   const command = <O>(c: Command<O>) => refreshingCommand(deps, c);
@@ -134,15 +143,25 @@ export function refreshingCommand<O>(
 }
 
 /**
- * Refreshes the rating of each distinct league in `events`, in order (spec 4a §5.3). A lost race
- * (`CONCURRENT_MODIFICATION`) is not an error: the projection stays detectably stale (queries recompute,
- * `fresh: false`) until the next refresh, so it is logged as `info rating.refresh.conflict` and ignored. Any
- * other error value is a bug (e.g. an event naming a league the refresh cannot find): thrown.
+ * Refreshes the rating of each distinct league in `events`, in order (spec 4a §5.3), after their command has
+ * committed. Neither of these turns the committed command into a failure; the projection stays detectably stale
+ * (queries recompute, `fresh: false`) until the next refresh:
+ * - a thrown `StorageError` — already logged by the refresh's own dispatch as `error usecase.failed` — is not
+ *   rethrown; the remaining leagues are still refreshed;
+ * - a lost race (`CONCURRENT_MODIFICATION`) is logged as `info rating.refresh.conflict`.
+ * Any other throw propagates. Any other error value cannot be an expected failure after a successful commit
+ * (e.g. an event naming a league the refresh cannot find): it is a programming error and is thrown.
  */
 async function refreshAfter(deps: CoreDeps, ctx: Ctx, events: readonly CoreEvent[]): Promise<void> {
   const refresh = refreshRating(deps);
   for (const leagueId of new Set(events.map((e) => e.leagueId))) {
-    const r = await refresh(ctx, { leagueId });
+    let r: Awaited<ReturnType<typeof refresh>>;
+    try {
+      r = await refresh(ctx, { leagueId });
+    } catch (thrown) {
+      if (thrown instanceof StorageError) continue;
+      throw thrown;
+    }
     if (r.ok) continue;
     if (r.error.code !== 'CONCURRENT_MODIFICATION') {
       throw new Error('rating refresh failed', { cause: r.error });
