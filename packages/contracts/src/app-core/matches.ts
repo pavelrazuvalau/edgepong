@@ -6,7 +6,10 @@ import { plainObject } from './plain-object.js';
 
 const Side = z.enum(['A', 'B']);
 const id = z.string().min(1);
-/** Mirrors `UUID_V7` in `@edgepong/domain`: lower-case only, as ids are stored. */
+/**
+ * Mirrors `UUID_V7` in `@edgepong/domain` (the contracts cannot import it): lower-case only, as ids are stored.
+ * app-core's `contracts-compat.spec.ts` proves both accept the same ids.
+ */
 const uuidV7 = z
   .string()
   .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/, {

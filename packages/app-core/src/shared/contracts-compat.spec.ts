@@ -1,9 +1,11 @@
 import type { LiveMatchState, MatchOutcome, MatchRules, ScoreEvent } from '@edgepong/contracts';
 import { eloCalculator, type EloParams } from '@edgepong/domain/rating';
 import {
+  AppendEventsInput,
   EloParams as ContractEloParams,
   MatchRules as ContractMatchRules,
 } from '@edgepong/contracts';
+import { isUuidV7 } from '@edgepong/domain';
 import { validateRules } from '@edgepong/domain/scoring';
 import type * as Domain from '@edgepong/domain/scoring';
 import { describe, expect, expectTypeOf, it } from 'vitest';
@@ -105,5 +107,26 @@ describe('MatchRules: contracts ↔ domain', () => {
     const input = { ...base, extra: 1 };
     expect(ContractMatchRules.safeParse(input).success).toBe(false);
     expect(validateRules(input)).toEqual({ ok: true, value: base });
+  });
+});
+
+// The contracts' UUID v7 check (event ids) is a copy of the domain's `UUID_V7`: prove both accept the same ids.
+describe('UUID v7: contracts ↔ domain', () => {
+  const eventId = AppendEventsInput.shape.events.element.shape.eventId;
+  it.each([
+    ['a lower-case v7', '0190a6f3-7b2c-7def-8abc-0123456789ab'],
+    ['variant 9', '0190a6f3-7b2c-7def-9abc-0123456789ab'],
+    ['variant b', '0190a6f3-7b2c-7def-babc-0123456789ab'],
+    ['upper case', '0190A6F3-7B2C-7DEF-8ABC-0123456789AB'],
+    ['upper case in one group', '0190A6F3-7b2c-7def-8abc-0123456789ab'],
+    ['upper-case variant', '0190a6f3-7b2c-7def-8ABC-0123456789ab'],
+    ['a v4', '0190a6f3-7b2c-4def-8abc-0123456789ab'],
+    ['variant c', '0190a6f3-7b2c-7def-cabc-0123456789ab'],
+    ['too short', '0190a6f3-7b2c-7def-8abc-0123456789a'],
+    ['no dashes', '0190a6f37b2c7def8abc0123456789ab'],
+    ['padded', ' 0190a6f3-7b2c-7def-8abc-0123456789ab'],
+    ['empty', ''],
+  ])('judge %s alike', (_name, id) => {
+    expect(eventId.safeParse(id).success).toBe(isUuidV7(id));
   });
 });
