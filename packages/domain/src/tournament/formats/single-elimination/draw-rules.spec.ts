@@ -6,11 +6,15 @@
  * draw keeping them exists. Small brackets are checked against an exhaustive oracle written
  * independently of draw.ts.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { seededRandom, type RandomSource } from '../../../shared/random.js';
 import type { SeededEntry } from '../../format.js';
 import type { EntryId } from '../../ids.js';
 import { bracketSize, drawBracket } from './draw.js';
+
+// Seeded property runs (up to 100 draws per test) take 1–3 s on a CI runner under coverage, near
+// Vitest's 5 s default; the work is deterministic, so only the ceiling is raised.
+vi.setConfig({ testTimeout: 30_000 });
 
 type Draw = readonly (EntryId | null)[];
 
