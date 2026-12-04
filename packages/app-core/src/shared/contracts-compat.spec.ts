@@ -3,6 +3,7 @@ import type { EloParams } from '@edgepong/domain/rating';
 import type * as Domain from '@edgepong/domain/scoring';
 import { describe, expectTypeOf, it } from 'vitest';
 import type { z } from 'zod';
+import type { EloParams as ContractEloParamsSchema } from '@edgepong/contracts';
 import { EloParamsField } from '../leagues/league.record.js';
 
 // Compile-time proof that the zod-only contracts and the domain types describe the same values
@@ -22,5 +23,9 @@ describe('contracts ↔ domain types', () => {
 
   it('EloParams of the league record', () => {
     expectTypeOf<z.infer<typeof EloParamsField>>().toEqualTypeOf<EloParams>();
+  });
+
+  it('EloParams of the league contract', () => {
+    expectTypeOf<ContractEloParamsSchema>().toEqualTypeOf<EloParams>();
   });
 });

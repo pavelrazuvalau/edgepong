@@ -81,3 +81,19 @@ export {
   type PlayerReader,
   type Profile,
 } from './players/index.js';
+export {
+  addMember,
+  createLeague,
+  leagueReader,
+  listLeagues,
+  listMembers,
+  memberPort,
+  membershipReader,
+  removeMember,
+  toLeagueView,
+  toMemberView,
+  updateLeagueSettings,
+  type LeagueReader,
+  type MemberPort,
+  type MembershipReader,
+} from './leagues/index.js';
