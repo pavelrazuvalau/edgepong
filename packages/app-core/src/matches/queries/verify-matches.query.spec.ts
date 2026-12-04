@@ -1,3 +1,4 @@
+import type { ScoreEvent } from '@edgepong/contracts';
 import { describe, expect, it } from 'vitest';
 import { appError } from '../../shared/app-core-error.js';
 import { batch, leagueWithTwo, points, recordJ3, startBo1 } from '../../testing/match-fixtures.js';
@@ -31,6 +32,19 @@ async function finishedLive(s: Setup, from = 1): Promise<string> {
   return matchId;
 }
 
+/** A live Bo1 match abandoned by `abandon` after A's two points; returns its id. */
+async function abandonedLive(s: Setup, from: number, abandon: ScoreEvent): Promise<string> {
+  const matchId = await startBo1(s);
+  const events = batch(from, [...points('A', 2), abandon]);
+  const r = await appendEvents(s.deps)(s.ctx, {
+    matchId,
+    events,
+    confirmation: { confirmed: true },
+  });
+  if (!r.ok) throw new Error(`abandonedLive: ${r.error.code}`);
+  return matchId;
+}
+
 describe('matches.verify (spec 4a §5.4)', () => {
   it('live matches in progress, finished, corrected and deleted, and after-the-fact ones, all match', async () => {
     const s = await leagueWithTwo();
@@ -50,6 +64,42 @@ describe('matches.verify (spec 4a §5.4)', () => {
     await recordJ3(s);
 
     expect(await verify(s)).toEqual(result(s));
+  });
+
+  it('abandoned live matches — retired, disqualified, and without an outcome — all match', async () => {
+    const s = await leagueWithTwo();
+    await abandonedLive(s, 1, { type: 'match.abandoned', reason: 'retired', winner: 'A' });
+    await abandonedLive(s, 10, { type: 'match.abandoned', reason: 'disqualified', winner: 'B' });
+    const noOutcome = await abandonedLive(s, 20, { type: 'match.abandoned', reason: 'other' });
+    expect(await s.deps.store.read((tx) => tx.get('match', noOutcome))).toMatchObject({
+      status: 'abandoned',
+      outcome: null,
+    });
+
+    expect(await verify(s)).toEqual(result(s));
+  });
+
+  it('reports an abandoned live match whose stored outcome differs from its log', async () => {
+    const s = await leagueWithTwo();
+    const retired = await abandonedLive(s, 1, {
+      type: 'match.abandoned',
+      reason: 'retired',
+      winner: 'A',
+    });
+    const noOutcome = await abandonedLive(s, 10, { type: 'match.abandoned', reason: 'other' });
+    await overwrite(s.deps.store, 'match', retired, {
+      outcome: { kind: 'retired', winner: 'B', games: [[2, 0]] },
+    });
+    await overwrite(s.deps.store, 'match', noOutcome, {
+      outcome: { kind: 'disqualified', winner: 'A', games: [[2, 0]] },
+    });
+
+    expect(await verify(s)).toEqual(
+      result(
+        s,
+        [retired, noOutcome].map((id) => ({ level: 1, kind: 'match', id })),
+      ),
+    );
   });
 
   it('a league without matches has no mismatches', async () => {

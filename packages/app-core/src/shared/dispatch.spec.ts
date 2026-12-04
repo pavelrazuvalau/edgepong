@@ -180,9 +180,9 @@ describe('dispatch', () => {
 
   it('logs a thrown non-error as INTERNAL_ERROR without a name', async () => {
     const { deps, logger } = setup();
-    await expect(dispatch(deps, 'x.y', () => Promise.reject('Ann typed this'))).rejects.toBe(
-      'Ann typed this',
-    );
+    const thrown = 'Ann typed this';
+    // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the case under test: a non-Error
+    await expect(dispatch(deps, 'x.y', () => Promise.reject(thrown))).rejects.toBe(thrown);
     expect(logger.lines.map((l) => l.fields)).toEqual([
       { useCase: 'x.y', durationMs: 0, errorCode: 'INTERNAL_ERROR' },
     ]);

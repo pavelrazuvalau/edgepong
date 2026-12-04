@@ -18,7 +18,8 @@ export interface FreshEvent extends SubmittedEvent {
 
 /**
  * Splits a batch by `eventId`: an id already in the match's log is acknowledged (a retried batch), the rest
- * is fresh, in submitted order.
+ * is fresh, in submitted order. The acknowledgement goes by `eventId` alone: a resent id whose payload differs
+ * from the stored event is still acknowledged, and the stored event stays (the log is append-only).
  */
 export function splitBatch(
   stored: readonly MatchEventRecord[],

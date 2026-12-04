@@ -12,7 +12,11 @@ export interface Profile {
   readonly player: PlayerView;
 }
 
-/** `profile.setUp` (LM-1): first start; creates "me" and the `localProfile` in one change set. */
+/**
+ * `profile.setUp` (LM-1): first start; creates "me" and the `localProfile` in one change set. Like every use case
+ * it takes a `Ctx`, although no actor exists yet: the caller passes any placeholder actor, which is not read
+ * (the new player's id is returned as `actor` for every later call).
+ */
 export const setUpProfile = defineCommand<SetUpProfileInput, Profile>(
   'profile.setUp',
   SetUpProfileInput,
