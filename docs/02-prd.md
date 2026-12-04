@@ -258,9 +258,9 @@ Each phase from 2 onward goes through its own spec (`docs/specs/`) and plan (`do
 | 1 | Requirements, stack, architecture (this set) | docs/ | — |
 | 2 | Monorepo skeleton: packages, linters, depcruise, CI, Docker, empty modules | green CI, `docker compose up` | — |
 | 3 | `packages/domain`: scoring rules, Elo, tournament formats + test vectors | ≥ 90% coverage | — |
-| 4 | Application core (`packages/app-core`): use cases, repository ports, in-memory and IndexedDB adapters ([ADR-0011](adr/0011-local-mode-and-shared-app-core.md)) | J2, J3, J8 pass as core-level tests, no UI | — |
+| 4 | Application core (`packages/app-core`): use cases, repository ports, in-memory and IndexedDB adapters ([ADR-0011](adr/0011-local-mode-and-shared-app-core.md)) | the local parts of J2, J3 and J8 (record and score matches, Elo, separate ratings per league) pass as core-level tests, no UI | — |
 | 5 | Design: research, design system, key flows, clickable mock-ups, a thin prototype on the real stack | design spec | — |
-| 6 | Local client: PWA + Android APK over the app core (LM-1…LM-3) | local mode end-to-end | **local pilot** (J9; J2, J3, J8 on one device) |
+| 6 | Local client: PWA + Android APK over the app core (LM-1…LM-3) | local mode end-to-end | **local pilot** (J9) |
 | 7 | `identity`: invites, keys, sessions, devices, recovery | sign-in works on Web and APK | — |
 | 8 | Server `leagues`, `matches` (after-the-fact), `rating`, `notifications` over the same app core; online mode in the client | leagues, leaderboard online | **v0.1** — online dogfooding starts (J1–J3, J6, J8) |
 | 9 | Live: scorer, scoreboard, WS, offline queue | live match end-to-end | **v0.2** (+ J5, J7) |
@@ -277,7 +277,7 @@ Every release from the local pilot on is a real, upgradeable install: data migra
   Every **S** ("should") requirement is either implemented or moved to §6 v1.x by an explicit,
   recorded decision — never silently dropped.
 - Journeys J1–J8 pass as Playwright e2e tests against the released Docker image (J2, J7 also on the APK
-  manually). A journey step that relies on an **S** requirement moved to v1.x is adjusted in the same decision.
+  manually); J9 passes as a Playwright e2e test on the PWA build with no server, and on the APK manually. A journey step that relies on an **S** requirement moved to v1.x is adjusted in the same decision.
 - A fresh VPS goes from nothing to a working instance by following the self-hosting guide in ≤ 15 minutes.
 - Dogfooding: one real group keeps its rating for 4 weeks and runs one tournament with no manual database edits.
 - Final security audit (security-guidance plugin + manual review of `identity`) has no open high-severity findings.

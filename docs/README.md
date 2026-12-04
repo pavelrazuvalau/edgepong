@@ -37,4 +37,4 @@ Reading order: **PRD → stack → architecture → auth → live scoring → en
 
 | Area | Decision | ADR |
 |---|---|---|
-| Local mode | Permanent serverless mode on web and Android with the full feature set; use cases in a shared, framework-free application core; IndexedDB on the device, the same core on the server later | [0011](adr/0011-local-mode-and-shared-app-core.md) |
+| Local mode | Permanent serverless mode on web and Android: leagues, matches, live scoring, rating and tournaments on one device; use cases in a shared, framework-free application core; IndexedDB on the device, the same core on the server later | [0011](adr/0011-local-mode-and-shared-app-core.md) |
