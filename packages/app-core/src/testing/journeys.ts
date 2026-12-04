@@ -1,6 +1,7 @@
 import { describe, it } from 'vitest';
 import type { MakeStore } from './journey-harness.js';
 import { journeyJ2 } from './journey-live.js';
+import { journeyPaging } from './journey-paging.js';
 import { journeyJ3, journeyJ8 } from './journey-results.js';
 import { journeyStale } from './journey-stale.js';
 
@@ -10,7 +11,7 @@ export interface JourneyOptions {
 }
 
 /**
- * The product journeys of spec 4a §10 (J2, J3, J8 and a lost refresh) end to end through `createAppCore`, each
+ * The product journeys of spec 4a §10 (J2, J3, J8, a lost refresh) plus MT-5 paging end to end through `createAppCore`, each
  * on a new store from `makeStore`. They use only the `Store` port, so they run against every implementation.
  */
 export function describeJourneys(
@@ -25,6 +26,8 @@ export function describeJourneys(
       journeyJ3(makeStore));
     it('J8: one player in two leagues has a rating in each; a match in one leaves the other untouched', () =>
       journeyJ8(makeStore));
+    it('MT-5: history paged over several pages keeps one order; a deleted cursor keeps its place', () =>
+      journeyPaging(makeStore));
     it('a refresh that loses its race leaves a right leaderboard, fresh: false; the next refresh persists it', () =>
       journeyStale(makeStore, options.printLog === true));
   });

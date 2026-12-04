@@ -130,7 +130,7 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
 - **Stores:** `createInMemoryStore()` (in `@edgepong/app-core/testing`, copy-on-write, used by the core's own tests)
   and `openIndexedDbStore({ name?, factory? })` in `packages/storage-indexeddb` (local mode; database `edgepong`);
   both pass the same `describeStoreContract` suite, journeys and invariants. The testing entry has
-  `describeJourneys` (J2, J3, J8, a lost refresh) and `describeInvariants` (seeded random commands; the
+  `describeJourneys` (J2, J3, J8, a lost refresh, MT-5 paging) and `describeInvariants` (seeded random commands; the
   levels-of-truth checks of spec §5.4 after every step; an error thrown by a step or a check names the seed, step
   and command), each taking a store factory.
 - **IndexedDB store** (`storage-indexeddb`, spec §5.5): one object store per record kind (key path `id`) with the
