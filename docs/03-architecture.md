@@ -20,7 +20,7 @@
 edgepong/
 ├─ apps/
 │  ├─ server/                 NestJS app (HTTP + WS + serving the SPA)
-│  └─ web/                    React + Vite (PWA); Capacitor `android/` arrives in Phase 4, `ios/` later
+│  └─ web/                    React + Vite (PWA); Capacitor `android/` arrives in Phase 6, `ios/` later
 ├─ packages/
 │  ├─ domain/                 pure TS: scoring, rating, tournament, shared
 │  ├─ contracts/              Zod schemas: REST DTOs, WS protocol, error codes
@@ -91,7 +91,7 @@ apps/server/src/
 
 - `shared/` is imported by `platform/` and by every module layer except `domain/`; it imports neither of them.
   Modules log through an `AppLogger` port in `src/shared/logging`, implemented by `platform/observability`;
-  the port arrives with the first module command in Phase 4.
+  the port arrives with the first module command (Phase 7, `identity`).
 - `createApp` also calls `app.init()`, so anything that must exist before init (adapters, `@fastify/static`,
   hooks, not-found handlers) is installed inside `createApp`, never by the caller. The SPA fallback is an
   `onRequest` hook gated on `request.is404`; `/api` misses fall through to Nest's own not-found handler, so they

@@ -46,7 +46,7 @@ Rules live in `.dependency-cruiser.cjs` (rule name in parentheses); each has a f
 - No cycles (`no-circular`).
 - `platform/**` does not import `modules/**` (`platform-not-modules`).
 - `apps/server/src/shared/**` (`AppError`, later the `AppLogger` port in `shared/logging`, implemented by
-  `platform/observability` and introduced with the first module command in Phase 4) imports no `@nestjs/*`,
+  `platform/observability` and introduced with the first module command in Phase 7, `identity`) imports no `@nestjs/*`,
   `drizzle-orm`, `platform/**` or `modules/**` (`server-shared-pure`).
 
 Packages:
@@ -124,11 +124,13 @@ Pipeline: `check` -> `build` -> `e2e` -> `publish`. The image is built exactly o
   `X.Y.Z+<sha7>`), tagged `edgepong:ci` plus the metadata-action tags, exported as a tar artifact (`image`, 1 day). No push.
 - `e2e` (after `build`, all events): loads that tar, starts `infra/dev/compose.e2e.yml` (`EDGEPONG_IMAGE=edgepong:ci`), asserts
   PID 1 runs as uid 1000 and owns its data dir, then Playwright (HTTPS via Caddy `tls internal`, CA trusted in an isolated NSS
-  db). The spec reads the expected version from `/healthz` and rejects the `0.0.0+dev` default.
+  db). The spec reads the expected version from `/healthz` and rejects the `0.0.0+dev` default. On GitHub Actions the
+  reporter `e2e/reporters/step-summary.ts` adds a results table (counts, failures, every test) to the job summary, next to
+  the Vitest tables; its renderer is unit-tested by `pnpm test`.
 - `publish` (after `e2e`, only push to `main` / `v*` tags; the only job with `packages: write`): loads the same tar and pushes
   every metadata tag to GHCR. It never builds.
 
-Android APK build (`cap sync android` + Gradle, on tags) joins the pipeline in Phase 4 with the Capacitor shell.
+Android APK build (`cap sync android` + Gradle, on tags) joins the pipeline in Phase 6 with the Capacitor shell.
 
 ## 7. Git and ADRs
 

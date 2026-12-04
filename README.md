@@ -4,8 +4,9 @@ A self-hosted app for local table-tennis communities (offices, clubs, groups of 
 leagues, Elo rating, tournaments (groups + playoffs), live scoring with **Scorer** and **Scoreboard**
 modes, and **passwordless** sign-in via per-device cryptographic keys and one-time invite codes.
 
-> **Status:** Phase 2 complete — monorepo skeleton: a running server (health, static SPA, WebSocket ping), a PWA shell,
-> Docker image, CI and e2e. No product features yet; see the [roadmap](docs/02-prd.md).
+> **Status:** Phase 3 complete — `packages/domain`: scoring rules, Elo and tournament formats as a pure TypeScript
+> library, on top of the Phase 2 skeleton (server, PWA shell, Docker image, CI, e2e). No user-facing features yet; next
+> is the shared application core for the serverless local mode — see the [roadmap](docs/02-prd.md#7-implementation-roadmap).
 
 ## Documentation
 

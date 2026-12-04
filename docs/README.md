@@ -32,3 +32,9 @@ Reading order: **PRD → stack → architecture → auth → live scoring → en
 | UI language | English only in MVP; i18n infrastructure from day one | [02-prd](02-prd.md) |
 | Elo defaults | Start 1500, K = 40 for the first 10 matches, then 20 | [0008](adr/0008-elo-as-projection.md) |
 | Results entered after the fact | Count immediately; opponent notified and can flag a dispute | [02-prd](02-prd.md) |
+
+## Later decisions
+
+| Area | Decision | ADR |
+|---|---|---|
+| Local mode | Permanent serverless mode on web and Android: leagues, matches, live scoring, rating and tournaments on one device; use cases in a shared, framework-free application core; IndexedDB on the device, export/import to a file; APK on phones, a local Node.js server for the web; the same core on the server later | [0011](adr/0011-local-mode-and-shared-app-core.md) |
