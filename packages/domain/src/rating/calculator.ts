@@ -1,4 +1,4 @@
-import type { DomainError } from '../shared/domain-error.js';
+import type { DomainErrorOf } from '../shared/domain-error.js';
 import type { MatchId, PlayerId } from '../shared/ids.js';
 import type { Result } from '../shared/result.js';
 import type { Side } from '../shared/side.js';
@@ -43,10 +43,18 @@ export interface RecomputeOutput {
   readonly standings: readonly StartingRating[];
 }
 
-export type RatingErrorCode = 'RATING_PARAMS_INVALID' | 'SAME_PLAYER';
+export type RatingErrorDetails = {
+  /** `field` = the first invalid params field, or `params` when the input is not an object. */
+  readonly RATING_PARAMS_INVALID: { readonly field: string };
+  /** A match with the same player on both sides. */
+  readonly SAME_PLAYER: { readonly matchId: MatchId };
+};
+
+export type RatingErrorCode = keyof RatingErrorDetails;
+export type RatingError = DomainErrorOf<RatingErrorDetails>;
 
 export interface RatingCalculator<P> {
   readonly id: string;
-  validateParams(input: unknown): Result<P, DomainError<RatingErrorCode>>;
-  recompute(input: RecomputeInput<P>): Result<RecomputeOutput, DomainError<RatingErrorCode>>;
+  validateParams(input: unknown): Result<P, RatingError>;
+  recompute(input: RecomputeInput<P>): Result<RecomputeOutput, RatingError>;
 }

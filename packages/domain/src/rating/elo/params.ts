@@ -1,6 +1,6 @@
-import { domainError, type DomainError } from '../../shared/domain-error.js';
+import { domainError } from '../../shared/domain-error.js';
 import { err, ok, type Result } from '../../shared/result.js';
-import type { RatingErrorCode } from '../calculator.js';
+import type { RatingError } from '../calculator.js';
 
 export interface EloParams {
   readonly initialRating: number;
@@ -19,11 +19,11 @@ export const DEFAULT_ELO_PARAMS: EloParams = {
 const inRange = (v: unknown, min: number, max: number): v is number =>
   typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
 
-const invalid = (field: string): Result<never, DomainError<RatingErrorCode>> =>
+const invalid = (field: string): Result<never, RatingError> =>
   err(domainError('RATING_PARAMS_INVALID', { field }));
 
 /** Checks fields in declaration order, reports the first bad one, returns a fresh object. */
-export function validateEloParams(input: unknown): Result<EloParams, DomainError<RatingErrorCode>> {
+export function validateEloParams(input: unknown): Result<EloParams, RatingError> {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) {
     return invalid('params');
   }

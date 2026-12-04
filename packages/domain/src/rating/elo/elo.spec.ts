@@ -1,6 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { MatchId, PlayerId } from '../../shared/ids.js';
-import type { PlayerRating, RatedMatch, StartingRating } from '../calculator.js';
+import type {
+  PlayerRating,
+  RatedMatch,
+  RatingError,
+  RatingErrorDetails,
+  StartingRating,
+} from '../calculator.js';
 import { ratingCalculators } from '../registry.js';
 import { kFactor } from './k-factor.js';
 import { DEFAULT_ELO_PARAMS, type EloParams } from './params.js';
@@ -221,5 +227,16 @@ describe('recompute (single match)', () => {
       ok: false,
       error: { code: 'RATING_PARAMS_INVALID', details: { field: 'initialRating' } },
     });
+  });
+});
+
+describe('RatingError details (types)', () => {
+  it('types rating details per code', () => {
+    expectTypeOf<Extract<RatingError, { code: 'SAME_PLAYER' }>['details']>().toEqualTypeOf<
+      RatingErrorDetails['SAME_PLAYER']
+    >();
+    expectTypeOf<RatingErrorDetails['RATING_PARAMS_INVALID']>().toEqualTypeOf<{
+      readonly field: string;
+    }>();
   });
 });
