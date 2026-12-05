@@ -4,9 +4,11 @@ export {
   parseEventId,
   parseLeagueId,
   parseMembershipId,
+  parseTournamentId,
   type EventId,
   type LeagueId,
   type MembershipId,
+  type TournamentId,
 } from './shared/ids.js';
 export type { Clock } from './shared/clock.js';
 export type { IdGenerator } from './shared/id-generator.js';
@@ -60,6 +62,9 @@ export type { MembershipRecord } from './leagues/membership.record.js';
 export type { MatchRecord } from './matches/match.record.js';
 export type { MatchEventRecord } from './matches/match-event.record.js';
 export type { LeagueHistoryRecord } from './matches/league-history.record.js';
+export type { TournamentHistoryRecord } from './matches/tournament-history.record.js';
+export type { TournamentRecord } from './tournaments/tournament.record.js';
+export type { TournamentEntryRecord } from './tournaments/tournament-entry.record.js';
 export { ratingEntryId, type RatingEntryRecord } from './rating/rating-entry.record.js';
 export { ratingStandingId, type RatingStandingRecord } from './rating/rating-standing.record.js';
 export type { RatingStateRecord } from './rating/rating-state.record.js';

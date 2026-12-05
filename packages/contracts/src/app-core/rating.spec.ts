@@ -134,6 +134,9 @@ describe('VerifyView', () => {
       'ratingEntry',
       'ratingStanding',
       'ratingState',
+      'tournament',
+      'tournamentEntry',
+      'tournamentHistory',
     ]);
   });
 });

@@ -31,6 +31,9 @@ export function emptyTables(): Tables {
     ratingEntry: none,
     ratingStanding: none,
     ratingState: none,
+    tournament: none,
+    tournamentEntry: none,
+    tournamentHistory: none,
   };
 }
 

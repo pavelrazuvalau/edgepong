@@ -76,10 +76,15 @@ The use cases of local mode and, from Phase 8, of the server ([ADR-0011](adr/001
 design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
 
 - **Contexts** `players`, `leagues`, `matches`, `rating` mirror the future server modules (§3); `shared/` is the
-  kernel: branded ids (`LeagueId`, `MembershipId`, `EventId`), the `Clock` / `IdGenerator` ports, `AppCoreError`
+  kernel: branded ids (`LeagueId`, `MembershipId`, `EventId`, `TournamentId`), the `Clock` / `IdGenerator` ports, `AppCoreError`
   (typed details per catalog code), `StorageError`, the record catalog and the store port. Every record schema lives
   in the context that owns it and is collected in `shared/records.ts` (`RECORD_SCHEMAS`); `shared/indexes.ts`
-  (`INDEXES`) is the one index catalog every store builds.
+  (`INDEXES`) is the one index catalog every store builds (a key path may be dotted, one level into an object
+  field: `match.byTournament` on `['tournament.tournamentId', 'tournament.fixtureId']` holds only linked matches,
+  since a record whose path meets a missing or null step has no entry — both stores resolve it so). `tournaments/`
+  owns `tournament` and `tournamentEntry` (one per `[tournamentId, playerId]`); `matches` owns
+  `tournamentHistory` (like `leagueHistory`) and links a match to a fixture by `match.tournament` (null for a
+  league match); a match `status` may be `voided` (spec 4b §4.1).
 - **Read → decide → commit.** A use case reads a consistent snapshot through `Store.read(tx => …)` (awaiting nothing
   but `ReadTx` inside it: an IndexedDB transaction ends at any other await), decides with pure code, and commits one
   immutable `ChangeSet` (an empty one is not committed: e.g. a resent batch of already stored match events; a
@@ -151,7 +156,8 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   version is compared (`STORAGE_CORRUPTED { kind, id }`, never skipped or taken for a conflict; a malformed id is
   reported as `'<invalid>'`). Versioned migrations (`MIGRATIONS`, `DB_VERSION` = their count,
   LM-3) run in `onupgradeneeded` from the stored version; a shipped migration is written out, never derived from
-  `INDEXES`. A newer database is `STORAGE_VERSION_UNSUPPORTED`; an upgrade blocked by another tab is
+  `INDEXES`. v2 (spec 4b §4.3) adds the tournament stores and `match.byTournament`, and rewrites every stored match
+  with `tournament: null` through a cursor in the `versionchange` transaction (`version` and `updatedAt` kept). A newer database is `STORAGE_VERSION_UNSUPPORTED`; an upgrade blocked by another tab is
   `STORAGE_UNAVAILABLE { reason: 'blocked' }` (a migration that fails after that surfaces on the next open). A
   connection closes itself on `versionchange`; a call on a closed connection is `STORAGE_UNAVAILABLE` with the
   reason it closed: `closed` (`close()`), `version-change` (another connection upgraded) or `closed-by-browser`.

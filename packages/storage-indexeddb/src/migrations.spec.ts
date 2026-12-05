@@ -70,16 +70,16 @@ const failureOf = (p: Promise<unknown>): Promise<unknown> =>
 
 describe('migrations', () => {
   it('has one migration per version', () => {
-    expect(DB_VERSION).toBe(1);
+    expect(DB_VERSION).toBe(2);
     expect(MIGRATIONS).toHaveLength(DB_VERSION);
   });
 
-  it('upgrades a new database (version 0, no stores) to v1 with every store and index', async () => {
+  it('upgrades a new database (version 0, no stores) to the latest version with every store and index', async () => {
     const name = nextName();
     const store = await openIndexedDbStore({ name });
     store.close();
-    const db = await rawOpen(name, 1);
-    expect(db.version).toBe(1);
+    const db = await rawOpen(name, DB_VERSION);
+    expect(db.version).toBe(DB_VERSION);
     expect(layoutOf(db)).toEqual(expectedLayout());
     db.close();
   });
@@ -134,8 +134,8 @@ describe('migrations over existing data', () => {
     accountId: null,
   };
 
-  /** A v1 database holding `ann`. */
-  async function v1WithAnn(name: string): Promise<void> {
+  /** A database at `DB_VERSION` holding `ann`. */
+  async function latestWithAnn(name: string): Promise<void> {
     const store = await openIndexedDbStore({ name });
     expect(await store.commit(ChangeSet.empty.put('player', ann, null))).toEqual({
       ok: true,
@@ -146,20 +146,20 @@ describe('migrations over existing data', () => {
 
   it('a later migration that throws reports its version and leaves the data and the version', async () => {
     const name = nextName();
-    await v1WithAnn(name);
-    const broken = new Error('v2 bug');
-    const v2: Migration = (_db, tx) => {
+    await latestWithAnn(name);
+    const broken = new Error('next bug');
+    const next: Migration = (_db, tx) => {
       tx.objectStore('player').createIndex('byName', 'displayName');
       throw broken;
     };
-    const failure = await failureOf(openDatabase(indexedDB, name, [...MIGRATIONS, v2]));
+    const failure = await failureOf(openDatabase(indexedDB, name, [...MIGRATIONS, next]));
     expect(failure).toMatchObject({
       code: 'STORAGE_UNAVAILABLE',
-      details: { reason: 'migration-failed', version: 2 },
+      details: { reason: 'migration-failed', version: DB_VERSION + 1 },
       cause: broken,
     });
-    const db = await rawOpen(name, 1);
-    expect(db.version).toBe(1);
+    const db = await rawOpen(name, DB_VERSION);
+    expect(db.version).toBe(DB_VERSION);
     expect(layoutOf(db)).toEqual(expectedLayout());
     db.close();
     const store = await openIndexedDbStore({ name });
@@ -167,16 +167,18 @@ describe('migrations over existing data', () => {
     store.close();
   });
 
-  it('a failing third migration from version 0 rolls back the first two as well', async () => {
+  it('a failing migration from version 0 rolls back every one before it as well', async () => {
     const name = nextName();
-    const ok2: Migration = (db) => {
+    const extra: Migration = (db) => {
       db.createObjectStore('extra', { keyPath: 'id' });
     };
-    const bad3: Migration = () => {
-      throw new Error('v3 bug');
+    const bad: Migration = () => {
+      throw new Error('last bug');
     };
-    const failure = await failureOf(openDatabase(indexedDB, name, [...MIGRATIONS, ok2, bad3]));
-    expect(failure).toMatchObject({ details: { reason: 'migration-failed', version: 3 } });
+    const failure = await failureOf(openDatabase(indexedDB, name, [...MIGRATIONS, extra, bad]));
+    expect(failure).toMatchObject({
+      details: { reason: 'migration-failed', version: DB_VERSION + 2 },
+    });
     let upgradedFromZero = false;
     const db = await rawOpen(name, 1, () => {
       upgradedFromZero = true;
@@ -188,11 +190,11 @@ describe('migrations over existing data', () => {
 
   it('a migration that adds an index over stored data indexes the existing records', async () => {
     const name = nextName();
-    await v1WithAnn(name);
-    const v2: Migration = (_db, tx) => {
+    await latestWithAnn(name);
+    const next: Migration = (_db, tx) => {
       tx.objectStore('player').createIndex('byName', 'displayName');
     };
-    const db = await openDatabase(indexedDB, name, [...MIGRATIONS, v2]);
+    const db = await openDatabase(indexedDB, name, [...MIGRATIONS, next]);
     const found = await new Promise<unknown[]>((resolve, reject) => {
       const req = db
         .transaction('player', 'readonly')
@@ -208,7 +210,7 @@ describe('migrations over existing data', () => {
 });
 
 describe('opening the store', () => {
-  it('reopens v1 with its data', async () => {
+  it('reopens the database with its data', async () => {
     const name = nextName();
     const first = await openIndexedDbStore({ name });
     const ann: RecordDraft<'player'> = {
@@ -268,7 +270,7 @@ describe('opening the store', () => {
 
   it('reports an upgrade blocked by another connection, and closes the late connection', async () => {
     const name = nextName();
-    const holder = await rawOpen(name, 1); // another tab: no versionchange handler
+    const holder = await rawOpen(name, DB_VERSION); // another tab: no versionchange handler
     const upgrade = [...MIGRATIONS, () => undefined];
     const failure = await failureOf(openDatabase(indexedDB, name, upgrade));
     expect(failure).toBeInstanceOf(StorageError);
@@ -277,11 +279,11 @@ describe('opening the store', () => {
     // The blocked open completes once the holder is gone; the store closes it at once, so the next
     // upgrade is not blocked by it.
     const next = await new Promise<IDBDatabase>((resolve, reject) => {
-      const req = indexedDB.open(name, 3);
+      const req = indexedDB.open(name, DB_VERSION + 2);
       req.onblocked = () => reject(new Error('blocked by a leaked connection'));
       req.onsuccess = () => resolve(req.result);
     });
-    expect(next.version).toBe(3);
+    expect(next.version).toBe(DB_VERSION + 2);
     next.close();
   });
 

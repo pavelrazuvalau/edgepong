@@ -73,6 +73,7 @@ async function decide(
     playedAt: input.playedAt ?? now,
     confirmation: confirmation.value,
     deletedAt: null,
+    tournament: null,
     createdAt: now,
     updatedAt: now,
   };

@@ -80,6 +80,9 @@ export const RecordKind = z.enum([
   'ratingEntry',
   'ratingStanding',
   'ratingState',
+  'tournament',
+  'tournamentEntry',
+  'tournamentHistory',
 ]);
 export type RecordKind = z.infer<typeof RecordKind>;
 

@@ -110,7 +110,7 @@ export const MatchView = z
     rules: MatchRules,
     rated: z.boolean(),
     mode: z.enum(['live', 'after-the-fact']),
-    status: z.enum(['live', 'finished', 'abandoned']),
+    status: z.enum(['live', 'finished', 'abandoned', 'voided']),
     outcome: MatchOutcome.nullable(),
     playedAt: z.number().int().nonnegative(),
     confirmation: z

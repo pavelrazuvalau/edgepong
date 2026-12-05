@@ -7,11 +7,19 @@ import {
 } from '@edgepong/domain';
 import { DEFAULT_ELO_PARAMS } from '@edgepong/domain/rating';
 import type { MatchRules } from '@edgepong/domain/scoring';
+import type { FixtureId } from '@edgepong/domain/tournament';
 import { expect } from 'vitest';
 import { ratingEntryId } from '../rating/rating-entry.record.js';
 import { ratingStandingId } from '../rating/rating-standing.record.js';
 import type { RecordDraft } from '../shared/change-set.js';
-import { parseEventId, parseLeagueId, parseMembershipId, type LeagueId } from '../shared/ids.js';
+import {
+  parseEventId,
+  parseLeagueId,
+  parseMembershipId,
+  parseTournamentId,
+  type LeagueId,
+  type TournamentId,
+} from '../shared/ids.js';
 import type { ConcurrentModification } from '../shared/store.js';
 import { FakeClock } from './fake-clock.js';
 import { SequentialIds } from './sequential-ids.js';
@@ -91,6 +99,7 @@ const match = (
   playedAt,
   confirmation: { by: a, at: playedAt },
   deletedAt: null,
+  tournament: null,
 });
 
 const matchEvent = (
@@ -139,6 +148,35 @@ const entry = (
   k: 20,
 });
 
+/** A drawn single-stage knockout of `leagueId`, created by `by`. */
+const tournament = (gen: Gen, leagueId: LeagueId, by: PlayerId): RecordDraft<'tournament'> => ({
+  id: brand(parseTournamentId, gen.ids.next()),
+  ...stamps(gen),
+  leagueId,
+  name: 'Spring Cup',
+  startsOn: '2026-12-01',
+  endsOn: '2026-12-02',
+  rated: true,
+  plan: { stages: [{ stageId: 'main', formatId: 'knockout', config: { thirdPlace: false } }] },
+  status: 'drawn',
+  draw: { method: 'random', seed: 'seed-1', at: gen.clock.now() },
+  createdBy: by,
+});
+
+const tournamentEntry = (
+  gen: Gen,
+  tournamentId: TournamentId,
+  playerId: PlayerId,
+  seed: number | null,
+): RecordDraft<'tournamentEntry'> => ({
+  id: gen.ids.next(),
+  ...stamps(gen),
+  tournamentId,
+  playerId,
+  seed,
+  withdrawnAt: null,
+});
+
 /** Valid record drafts with deterministic ids and times, for the store contract suite. */
 export function contractFixtures() {
   const gen: Gen = { ids: new SequentialIds(), clock: new FakeClock() };
@@ -151,6 +189,24 @@ export function contractFixtures() {
     membership: (leagueId: LeagueId, playerId: PlayerId) => membership(gen, leagueId, playerId),
     match: (leagueId: LeagueId, pair: readonly [PlayerId, PlayerId], playedAt: number) =>
       match(gen, leagueId, pair, playedAt),
+    tournamentId: (): TournamentId => brand(parseTournamentId, gen.ids.next()),
+    tournament: (leagueId: LeagueId, by: PlayerId) => tournament(gen, leagueId, by),
+    tournamentEntry: (tournamentId: TournamentId, playerId: PlayerId, seed: number | null = null) =>
+      tournamentEntry(gen, tournamentId, playerId, seed),
+    tournamentHistory: (tournamentId: TournamentId): RecordDraft<'tournamentHistory'> => ({
+      id: tournamentId,
+      ...stamps(gen),
+    }),
+    /** A match of `leagueId` linked to fixture `fixtureId` of `tournamentId`. */
+    linkedMatch: (
+      leagueId: LeagueId,
+      pair: readonly [PlayerId, PlayerId],
+      playedAt: number,
+      link: { readonly tournamentId: TournamentId; readonly fixtureId: string },
+    ): RecordDraft<'match'> => ({
+      ...match(gen, leagueId, pair, playedAt),
+      tournament: { tournamentId: link.tournamentId, fixtureId: link.fixtureId as FixtureId },
+    }),
     matchEvent: (matchId: MatchId, seq: number, eventId = gen.ids.next()) =>
       matchEvent(gen, matchId, seq, eventId),
     standing: (leagueId: LeagueId, playerId: PlayerId, rating: number) =>

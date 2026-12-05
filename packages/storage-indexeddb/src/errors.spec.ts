@@ -25,7 +25,7 @@ const failureOf = (p: Promise<unknown>): Promise<unknown> =>
 /** Writes `value` into object store `kind` of database `name`, bypassing the store. */
 function rawPut(name: string, kind: string, value: unknown): Promise<void> {
   return new Promise((resolve, reject) => {
-    const open = indexedDB.open(name, 1);
+    const open = indexedDB.open(name);
     open.onerror = () => reject(open.error ?? new Error('open failed'));
     open.onsuccess = () => {
       const db = open.result;

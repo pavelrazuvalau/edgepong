@@ -6,8 +6,20 @@ const isPart = (v: unknown): v is IndexKeyPart =>
 
 const isList = (k: IndexKey): k is readonly IndexKeyPart[] => typeof k === 'object';
 
-const field = (record: AnyRecord, name: string): unknown =>
-  (record as Readonly<Record<string, unknown>>)[name];
+/**
+ * The value at key path `path` of `record`, resolved as IndexedDB does: a dotted path walks nested objects, and
+ * a missing or null step yields undefined (the record then has no entry in the index).
+ */
+const field = (record: AnyRecord, path: string): unknown =>
+  path
+    .split('.')
+    .reduce<unknown>(
+      (value, step) =>
+        typeof value === 'object' && value !== null
+          ? (value as Readonly<Record<string, unknown>>)[step]
+          : undefined,
+      record,
+    );
 
 /**
  * The entries `record` has in index `def`, as IndexedDB stores them: one key, one per distinct element of a

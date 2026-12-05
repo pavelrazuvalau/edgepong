@@ -58,6 +58,7 @@ async function seeded() {
         playedAt: now - random.nextInt(365 * 86_400_000),
         confirmation: { by: ACTOR_ID, at: now },
         deletedAt: null,
+        tournament: null,
         createdAt: now,
         updatedAt: now,
       };

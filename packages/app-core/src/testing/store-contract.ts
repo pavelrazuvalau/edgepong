@@ -12,6 +12,7 @@ import {
   describeOrderContract,
   describeSnapshotContract,
 } from './store-contract-read.js';
+import { describeTournamentContract } from './store-contract-tournaments.js';
 import { describeUniqueContract } from './store-contract-unique.js';
 
 /**
@@ -29,5 +30,6 @@ export function describeStoreContract(name: string, makeStore: () => Promise<Sto
     describeLookupContract(makeStore);
     describeOrderContract(makeStore);
     describeSnapshotContract(makeStore);
+    describeTournamentContract(makeStore);
   });
 }
