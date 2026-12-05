@@ -87,6 +87,11 @@ Business lines are written after the commit, so a line never claims a change tha
 | `usecase.failed` | `error` | a throw: a `StorageError` with its `STORAGE_*` code plus its `kind`, `id`, `reason`, `version`, `supported` details; anything else `INTERNAL_ERROR` plus `errorName` (the error's `name`, never its message); either adds `causeName` (the `name` of an `Error` cause, never its message); the error is rethrown unchanged |
 | `match.started` / `match.finished` / `match.corrected` / `match.deleted` | `info` | the match changed state and the change committed |
 | `league.created` | `info` | a league was created |
+| `tournament.created` / `tournament.drawn` / `tournament.draw_undone` / `tournament.cancelled` | `info` | the tournament changed state and the change committed (`tournamentId`, `leagueId`; `drawn` adds the entry count) |
+| `tournament.withdrawal` | `info` | an entry was withdrawn (`tournamentId`, `playerId`) |
+| `tournament.corrected` | `info` | a fixture result was corrected (`tournamentId`, `fixtureId`, `voidedCount`: later fixtures whose results were voided) |
+| `match.voided` | `info` | a live tournament match was voided (`matchId`, `tournamentId`) |
+| `data.exported` / `data.imported` | `info` | a data export or import completed; counts per kind only, never names or file contents |
 | `rating.refreshed` | `info` | a league's rating projection was rewritten |
 | `rating.refresh.conflict` | `warn` | a refresh after a command lost a race (`CONCURRENT_MODIFICATION`, `leagueId`); not retried, the projection may stay stale (queries recompute, `fresh: false`) until the next refresh |
 | `rating.refresh.failed` | `error` | a refresh after a command returned any other error value (`leagueId`, `errorCode`): a bug; the committed result is still returned and the projection stays stale |
@@ -115,6 +120,21 @@ infrastructure failures are thrown as `StorageError` with the original error as 
 | `CONFIRMATION_REQUIRED` | a result needs the MT-7 confirmation; in 4a the acting player confirms it in the input (`confirmation: { confirmed: true }`) | returned |
 | `PROFILE_EXISTS` | the local profile is already set | returned |
 | `CONCURRENT_MODIFICATION` | a record changed since it was read (two tabs or requests); never retried by the core | returned |
+| `TOURNAMENT_NOT_FOUND` | a referenced tournament does not exist | returned |
+| `TOURNAMENT_NOT_DRAFT` | the command needs a draft tournament (entries, plan, draw, delete) | returned |
+| `TOURNAMENT_NOT_DRAWN` | the command needs a drawn tournament (matches, withdraw, undo draw, cancel) | returned |
+| `TOURNAMENT_HAS_MATCHES` | the draw cannot be undone: a fixture already has a match | returned |
+| `ALREADY_ENTERED` | the player is already entered in the tournament | returned |
+| `NOT_ENTERED` | the player is not entered in the tournament | returned |
+| `ALREADY_WITHDRAWN` | the entry is already withdrawn | returned |
+| `PLAN_INVALID` | a tournament plan fails the domain's validation (`stageId`, `field`) | returned |
+| `ENTRIES_INVALID` | the entries cannot be drawn: too few for the plan, or a manual order that is not every entry once | returned |
+| `FIXTURE_NOT_READY` | the fixture is unknown, waiting, a bye, done, or a side is withdrawn | returned |
+| `FIXTURE_HAS_MATCH` | the fixture already has a live or finished match | returned |
+| `MATCH_MANAGED_BY_TOURNAMENT` | `correctResult`, `delete` or `setRated` on a match linked to a tournament fixture | returned |
+| `CORRECTION_AFFECTS_BRACKET` | a correction would void fixtures that already have results; they are listed in `details` and must be confirmed with `confirmVoided` | returned |
+| `IMPORT_INVALID` | the import file fails validation (nothing is written) | returned |
+| `IMPORT_VERSION_UNSUPPORTED` | the import file's `formatVersion` is newer than this code understands | returned |
 | `STORAGE_UNAVAILABLE` | the storage backend cannot be opened or used | thrown (`StorageError`) |
 | `STORAGE_VERSION_UNSUPPORTED` | stored data is from a newer or unknown schema version | thrown (`StorageError`) |
 | `STORAGE_CORRUPTED` | stored data fails its schema or invariants, or a level-0 record names a missing one (`reason: dangling-reference`), or the database lacks a store or index the code expects (`reason: schema-mismatch`) | thrown (`StorageError`) |
