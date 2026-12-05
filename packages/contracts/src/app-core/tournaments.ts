@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { MatchOutcome } from '../matches/match-outcome.js';
+import { IsoDate } from './iso-date.js';
 import { plainObject } from './plain-object.js';
 
 const Side = z.enum(['A', 'B']);
@@ -8,7 +9,6 @@ const epochMs = z.number().int().nonnegative();
 const count = z.number().int().nonnegative();
 /** MT-7: the acting player confirms the result; required while either player has no account. */
 const confirmation = z.strictObject({ confirmed: z.literal(true) }).optional();
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: 'expected YYYY-MM-DD' });
 const name = z.string().trim().min(1).max(60);
 /** A fixture id is minted by the format that owns the stage; only its shape is checked here. */
 const fixtureId = z.string().min(1).max(64);
@@ -47,12 +47,12 @@ export const TournamentPlan = z
   .readonly();
 export type TournamentPlan = z.infer<typeof TournamentPlan>;
 
-/** A draft tournament in a league (TR-1). Dates are `YYYY-MM-DD`. */
+/** A draft tournament in a league (TR-1). Dates are calendar days (`IsoDate`). */
 export const CreateTournamentInput = z.strictObject({
   leagueId: id,
   name,
-  startsOn: isoDate.optional(),
-  endsOn: isoDate.optional(),
+  startsOn: IsoDate.optional(),
+  endsOn: IsoDate.optional(),
   rated: z.boolean(),
   plan: TournamentPlan,
 });
@@ -62,8 +62,8 @@ export type CreateTournamentInput = z.infer<typeof CreateTournamentInput>;
 export const UpdateTournamentInput = z.strictObject({
   tournamentId: id,
   name: name.optional(),
-  startsOn: isoDate.optional(),
-  endsOn: isoDate.optional(),
+  startsOn: IsoDate.optional(),
+  endsOn: IsoDate.optional(),
   rated: z.boolean().optional(),
   plan: TournamentPlan.optional(),
 });

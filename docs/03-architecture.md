@@ -125,6 +125,16 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   not. A voided match counts for nothing (`countsForRating` is false, like a deleted match), takes no events
   (`MATCH_NOT_LIVE`) and no correction; `matches.verify` compares only its outcome with the fold of its log, since
   `voided` is a decision, not a fold result.
+- **Tournaments** (`tournaments/`, spec 4b §4.2, §5): only decisions are stored — the tournament (settings, plan,
+  `status`, `draw`) and its entries; fixtures, standings and `complete` are projected on every read
+  (`project.ts`): the tournament, its entries and its kept linked matches (`tournamentMatchPort.linked`) become
+  the domain's `ProjectionInput` — entries by seed (`entryId` = player id), the draw's lot seed, the results
+  `fixtureResult` gives in play order (stage, round, fixture id; never storage or finish-time order), the
+  withdrawn entries, and the fixtures a live match occupies — and `projectTournament` decides. A draft has no
+  projection; a domain error on stored data throws `STORAGE_CORRUPTED` naming the tournament and the domain code.
+  Plans are judged by the domain (`validatePlan` → `PLAN_INVALID` with its details) and stored as given. Only a
+  draft changes (`TOURNAMENT_NOT_DRAFT`); an entry change also puts the tournament record, so the view version
+  `"<tournament.version>.<tournamentHistory.version or 0>"` moves with every change to the projection's inputs.
 - **Rating projection** (`rating/`): `rating` reads match history only through `RatedHistoryPort`, which `matches`
   implements (rated, ratable matches neither deleted nor voided, in `playedAt`, id order, plus `leagueHistory.version`).
   `project(league, history)` is a pure full recompute (`ratingCalculators`); the params hash is the canonical JSON

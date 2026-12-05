@@ -1,4 +1,4 @@
-import { TournamentPlan } from '@edgepong/contracts';
+import { IsoDate, TournamentPlan } from '@edgepong/contracts';
 import { z } from 'zod';
 import {
   commonFields,
@@ -7,9 +7,6 @@ import {
   PlayerIdField,
   TournamentIdField,
 } from '../shared/record-fields.js';
-
-/** A calendar day, `YYYY-MM-DD`: compared as text, which is calendar order. */
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: 'expected YYYY-MM-DD' });
 
 /**
  * A tournament of a league (spec 4b §4.1, TR-1). Only decisions are stored: the plan, the entries' draw and

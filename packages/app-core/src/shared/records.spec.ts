@@ -116,6 +116,9 @@ describe('tournament record schemas', () => {
     ['2026-12-01', null, []],
     [null, '2026-12-01', []],
     ['1 Dec', null, ['startsOn']],
+    ['2026-02-29', null, ['startsOn']],
+    [null, '2026-04-31', ['endsOn']],
+    ['2028-02-29', null, []],
   ])('starts on %j, ends on %j → issues %j', (startsOn, endsOn, issues) => {
     expect(issuesOf({ ...cup, startsOn, endsOn })).toEqual(issues);
   });

@@ -1,6 +1,7 @@
 import type { ErrorCode } from '@edgepong/contracts';
 import type { RatingErrorCode } from '@edgepong/domain/rating';
 import type { ScoringErrorCode } from '@edgepong/domain/scoring';
+import type { TournamentErrorCode } from '@edgepong/domain/tournament';
 import type { RecordKind } from './records.js';
 
 export type StorageErrorCode = Extract<ErrorCode, `STORAGE_${string}`>;
@@ -10,7 +11,8 @@ export type StorageErrorCode = Extract<ErrorCode, `STORAGE_${string}`>;
  * `STORAGE_CORRUPTED`: a record fails its schema (`invalid-record`), names a missing one (`dangling-reference`),
  * the database lacks a store or index the code expects (`schema-mismatch`), a stored match log does not fold
  * (`log-not-started`, `live-log-ended`, or the domain's `ScoringErrorCode`), or the rating projection or its
- * inputs are inconsistent (`not-in-rated-history`, `no-rating-entries`, a `RatingErrorCode`, `UNKNOWN_STRATEGY`).
+ * inputs are inconsistent (`not-in-rated-history`, `no-rating-entries`, a `RatingErrorCode`, `UNKNOWN_STRATEGY`),
+ * or a tournament's stored plan, entries and linked results do not project (a `TournamentErrorCode`).
  * `STORAGE_UNAVAILABLE`: the backend cannot be opened or used (the IndexedDB store's reasons).
  */
 export type StorageFailureReason =
@@ -24,6 +26,7 @@ export type StorageFailureReason =
   | ScoringErrorCode
   | RatingErrorCode
   | 'UNKNOWN_STRATEGY'
+  | TournamentErrorCode
   | 'no-indexeddb'
   | 'open-failed'
   | 'blocked'

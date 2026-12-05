@@ -81,6 +81,8 @@ describe('CreateTournamentInput / UpdateTournamentInput', () => {
   it.each([
     ['endsOn not a date', { endsOn: '2026-13' }],
     ['startsOn not a date', { startsOn: 'tomorrow' }],
+    ['startsOn not a calendar day', { startsOn: '2026-02-29' }],
+    ['endsOn not a calendar day', { endsOn: '2026-04-31' }],
     ['empty name', { name: '   ' }],
     ['61-char name', { name: 'x'.repeat(61) }],
     ['no rated', { rated: undefined }],
@@ -90,6 +92,9 @@ describe('CreateTournamentInput / UpdateTournamentInput', () => {
   it('update needs only the id and rejects a bad date', () => {
     expect(UpdateTournamentInput.safeParse({ tournamentId: t }).success).toBe(true);
     expect(UpdateTournamentInput.safeParse({ tournamentId: t, endsOn: 'x' }).success).toBe(false);
+    expect(
+      UpdateTournamentInput.safeParse({ tournamentId: t, startsOn: '2026-13-01' }).success,
+    ).toBe(false);
     expect(UpdateTournamentInput.safeParse({ tournamentId: t, plan }).success).toBe(true);
   });
 });
