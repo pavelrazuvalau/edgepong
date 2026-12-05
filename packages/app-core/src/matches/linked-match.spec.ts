@@ -5,7 +5,7 @@ import { leaderboard, refreshRating } from '../rating/index.js';
 import { appError } from '../shared/app-core-error.js';
 import { ChangeSet } from '../shared/change-set.js';
 import type { LeagueId, TournamentId } from '../shared/ids.js';
-import type { Store } from '../shared/store.js';
+import type { ReadTx, Store } from '../shared/store.js';
 import { commitVoid, seedLinkedMatch } from '../testing/linked-matches.js';
 import {
   batch,
@@ -18,7 +18,9 @@ import {
 import { ACTOR_ID } from '../testing/use-case-setup.js';
 import { appendEvents } from './commands/append-events.command.js';
 import { verifyMatches } from './queries/verify-matches.query.js';
+import { bumpHistory } from './history.js';
 import { correctLinkedMatch, linkedMatchDraft, voidMatch } from './linked-match.js';
+import { bumpTournamentHistory } from './tournament-history.js';
 
 type Setup = Awaited<ReturnType<typeof leagueWithTwo>>;
 
@@ -303,6 +305,91 @@ describe('correctLinkedMatch (TR-11): the correction of matches.correctResult', 
       ok: false,
       error: appError('MATCH_NOT_FINISHED', { matchId: match.id, status }),
     });
+  });
+});
+
+describe('several match changes in one change set (ruling R13)', () => {
+  const watermarks = (s: Setup) =>
+    s.deps.store.read(async (tx) => ({
+      league: (await tx.get('leagueHistory', s.leagueId))?.version,
+      tournament: (await tx.get('tournamentHistory', T))?.version,
+    }));
+  const readMatch = async (tx: ReadTx, id: string) => {
+    const m = await tx.get('match', id);
+    if (m === undefined) throw new Error('no match');
+    return m;
+  };
+  const commitBuilt = async (s: Setup, build: (tx: ReadTx) => Promise<ChangeSet>) => {
+    const changes = await s.deps.store.read(build);
+    expect(await s.deps.store.commit(changes)).toEqual({ ok: true, value: undefined });
+  };
+
+  it('two voidMatch calls of one tournament and league: one commit, each watermark moved by 1', async () => {
+    const s = await leagueWithTwo();
+    const [x, y] = [await seed(s, { outcome: played }), await seed(s, { outcome: played })];
+    const before = await watermarks(s);
+    await commitBuilt(s, async (tx) => {
+      const once = await voidMatch(tx, ChangeSet.empty, await readMatch(tx, x.id), s.clock.now());
+      return voidMatch(tx, once, await readMatch(tx, y.id), s.clock.now());
+    });
+    expect(await watermarks(s)).toEqual({
+      league: (before.league ?? 0) + 1,
+      tournament: (before.tournament ?? 0) + 1,
+    });
+    expect((await stored(s, y.id)).match?.status).toBe('voided');
+  });
+
+  it('correctLinkedMatch and voidMatch in one set: one commit, each watermark moved by 1', async () => {
+    const s = await leagueWithTwo();
+    const [x, y] = [await seed(s, { outcome: played }), await seed(s, { outcome: played })];
+    const before = await watermarks(s);
+    await commitBuilt(s, async (tx) => {
+      const corrected = await correctLinkedMatch(tx, s.deps, ChangeSet.empty, {
+        match: await readMatch(tx, x.id),
+        outcome: reversed,
+        reason: null,
+        confirmation: { by: ACTOR_ID, at: s.clock.now() },
+        now: s.clock.now(),
+      });
+      if (!corrected.ok) throw new Error(corrected.error.code);
+      return voidMatch(tx, corrected.value.changes, await readMatch(tx, y.id), s.clock.now());
+    });
+    expect(await watermarks(s)).toEqual({
+      league: (before.league ?? 0) + 1,
+      tournament: (before.tournament ?? 0) + 1,
+    });
+  });
+
+  it('a bump of both watermarks, then voidMatch: one commit, each moved by 1', async () => {
+    const s = await leagueWithTwo();
+    const x = await seed(s, { outcome: played });
+    const before = await watermarks(s);
+    await commitBuilt(s, async (tx) => {
+      const bumped = await bumpTournamentHistory(
+        tx,
+        await bumpHistory(tx, ChangeSet.empty, s.leagueId, s.clock.now()),
+        T,
+        s.clock.now(),
+      );
+      return voidMatch(tx, bumped, await readMatch(tx, x.id), s.clock.now());
+    });
+    expect(await watermarks(s)).toEqual({
+      league: (before.league ?? 0) + 1,
+      tournament: (before.tournament ?? 0) + 1,
+    });
+  });
+
+  it('an expect of the tournament watermark before voidMatch still commits', async () => {
+    const s = await leagueWithTwo();
+    const x = await seed(s, { outcome: played });
+    const before = await watermarks(s);
+    await commitBuilt(s, async (tx) => {
+      const history = await tx.get('tournamentHistory', T);
+      if (history === undefined) throw new Error('no history');
+      const checked = ChangeSet.empty.expect('tournamentHistory', T, history.version);
+      return voidMatch(tx, checked, await readMatch(tx, x.id), s.clock.now());
+    });
+    expect((await watermarks(s)).tournament).toBe((before.tournament ?? 0) + 1);
   });
 });
 

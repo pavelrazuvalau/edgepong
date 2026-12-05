@@ -62,6 +62,11 @@ export class ChangeSet {
     return this.changes.length === 0;
   }
 
+  /** True when the set already writes the record `id` of `kind` (a `put`). */
+  puts(kind: RecordKind, id: string): boolean {
+    return this.changes.some((c) => c.op === 'put' && c.kind === kind && c.record.id === id);
+  }
+
   /** Writes `record` with `version` = 1 when `expectedVersion` is null, else `expectedVersion + 1`. */
   put<K extends RecordKind>(
     kind: K,

@@ -44,7 +44,9 @@ export type LinkedMatchArgs = LinkedMatchCommon &
 /**
  * The record of a new tournament match (spec 4b §5.2), linked to its fixture. No membership check: the field of a
  * tournament froze at its draw, so a player who left the league since still plays. The caller has judged the
- * rules, the outcome and the confirmation; a live match also needs its `startedEvent`.
+ * rules, the outcome and the confirmation; a live match also needs its `startedEvent`. Building the draft writes
+ * nothing: the caller puts it and bumps the tournament watermark (`bumpMatchHistories` with `before: null`, which
+ * also bumps the league's when the match counts for the rating) in the same change set.
  */
 export function linkedMatchDraft(
   deps: Pick<CoreDeps, 'ids'>,
@@ -75,7 +77,9 @@ export function linkedMatchDraft(
  * Adds the voiding of a linked match to `changes` (spec 4b §4.1, TR-11): `status: 'voided'`, its events and
  * outcome kept as they were. It leaves the tournament's results and the rating like a deleted match: the
  * tournament watermark is bumped, the league's too when the match counted for the rating. Which matches may be
- * voided is the tournament's decision; a match without a link is a programming error.
+ * voided is the tournament's decision. The caller passes the match as read, neither voided nor deleted (a match
+ * without a link is a programming error and throws). Several voids (and corrections) may share one change set:
+ * the watermarks are bumped once per set.
  */
 export async function voidMatch(
   tx: ReadTx,

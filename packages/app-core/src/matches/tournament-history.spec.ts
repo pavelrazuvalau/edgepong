@@ -47,4 +47,17 @@ describe('bumpTournamentHistory', () => {
     );
     expect(after.changes.map((c) => c.kind)).toEqual(['player', 'tournamentHistory']);
   });
+
+  it('bumps once per change set: a second bump of the same tournament adds nothing', async () => {
+    const { deps, clock } = setup();
+    const twice = await deps.store.read(async (tx) =>
+      bumpTournamentHistory(
+        tx,
+        await bumpTournamentHistory(tx, ChangeSet.empty, tournamentId, clock.now()),
+        tournamentId,
+        clock.now(),
+      ),
+    );
+    expect(twice.changes.map((c) => c.kind)).toEqual(['tournamentHistory']);
+  });
 });

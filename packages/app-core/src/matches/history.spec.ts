@@ -43,4 +43,17 @@ describe('bumpHistory', () => {
     const after = await deps.store.read((tx) => bumpHistory(tx, before, leagueId, clock.now()));
     expect(after.changes.map((c) => c.kind)).toEqual(['player', 'leagueHistory']);
   });
+
+  it('bumps once per change set: a second bump of the same league adds nothing', async () => {
+    const { deps, clock } = setup();
+    const twice = await deps.store.read(async (tx) =>
+      bumpHistory(
+        tx,
+        await bumpHistory(tx, ChangeSet.empty, leagueId, clock.now()),
+        leagueId,
+        clock.now(),
+      ),
+    );
+    expect(twice.changes.map((c) => c.kind)).toEqual(['leagueHistory']);
+  });
 });

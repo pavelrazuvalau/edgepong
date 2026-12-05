@@ -3,6 +3,18 @@ import { contractFixtures } from '../testing/store-contract-fixtures.js';
 import { ChangeSet } from './change-set.js';
 
 describe('ChangeSet', () => {
+  it('puts: whether the set writes a record, not merely checks or removes it', () => {
+    const f = contractFixtures();
+    const [ann, bob] = [f.player(), f.player()];
+    const set = ChangeSet.empty
+      .expect('player', bob.id, 1)
+      .remove('league', ann.id, 1)
+      .put('player', ann, null);
+    expect(set.puts('player', ann.id)).toBe(true);
+    expect(set.puts('player', bob.id)).toBe(false);
+    expect(set.puts('league', ann.id)).toBe(false);
+  });
+
   const f = contractFixtures();
 
   it('sets version 1 on a new record and expectedVersion + 1 on an update', () => {
