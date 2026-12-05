@@ -39,6 +39,13 @@ describe('roundRobinGroups.validateConfig', () => {
     expect(roundRobinGroups.id).toBe('round-robin-groups');
   });
 
+  it('gives the stage match rules from the config', () => {
+    const cfg = roundRobinGroups.validateConfig({ ...base, rules: legacy(3), groupCount: 1 });
+    if (!cfg.ok) throw new Error(cfg.error.code);
+    expect(roundRobinGroups.matchRules(cfg.value)).toEqual(cfg.value.rules);
+    expect(roundRobinGroups.matchRules(cfg.value)).toEqual(legacy(3));
+  });
+
   it('accepts groupCount', () => {
     expect(roundRobinGroups.validateConfig({ ...base, groupCount: 3 })).toEqual({
       ok: true,
@@ -480,6 +487,47 @@ describe('roundRobinGroups.standings', () => {
     const s = roundRobinGroups.standings(state);
     expect(s.map((x) => x.entryId)).toEqual(expected);
     expect(s.every((x) => x.decidedBy === 'lot')).toBe(true);
+  });
+
+  it('marks lot-decided rows provisional while their group has a fixture without a result', () => {
+    const fresh = init(3, { qualifiersPerGroup: 1, rules: ittf(2), groupCount: 1 });
+    const empty = roundRobinGroups.standings(fresh);
+    expect(empty.map((x) => [x.decidedBy, x.provisional])).toEqual([
+      ['lot', true],
+      ['lot', true],
+      ['lot', true],
+    ]);
+    // e1 beats both: e2 and e3 tie on 1 point with no match between them → a lot, e2-e3 unplayed.
+    let state = apply(fresh, 'e1', 'e2', 'a');
+    state = apply(state, 'e1', 'e3', 'a');
+    const partial = roundRobinGroups.standings(state);
+    expect(partial.map((x) => [x.entryId, x.decidedBy, x.provisional])).toEqual([
+      ['e1', 'matchPoints', false],
+      ...partial.slice(1).map((x) => [x.entryId, 'lot', true]),
+    ]);
+  });
+
+  it('keeps a lot final once its group is complete', () => {
+    let state = init(3, { qualifiersPerGroup: 1, rules: ittf(2), groupCount: 1 });
+    state = apply(state, 'e1', 'e2', 'a');
+    state = apply(state, 'e2', 'e3', 'a');
+    state = apply(state, 'e3', 'e1', 'a');
+    const s = roundRobinGroups.standings(state);
+    expect(s.map((x) => [x.decidedBy, x.provisional])).toEqual([
+      ['lot', false],
+      ['lot', false],
+      ['lot', false],
+    ]);
+  });
+
+  it('marks no row provisional when no lot decides it', () => {
+    let state = init(3, { qualifiersPerGroup: 1, rules: ittf(2), groupCount: 1 });
+    state = apply(state, 'e1', 'e2', 'a');
+    expect(roundRobinGroups.standings(state).map((x) => x.provisional)).toEqual([
+      false,
+      false,
+      false,
+    ]);
   });
 
   it('credits a walkover with the configured gamesToWin', () => {

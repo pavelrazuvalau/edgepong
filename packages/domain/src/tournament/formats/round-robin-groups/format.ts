@@ -4,6 +4,7 @@ import { err, ok, type Result } from '../../../shared/result.js';
 import type {
   Fixture,
   FixtureResult,
+  InitializeError,
   SeededEntry,
   Slot,
   Standing,
@@ -19,18 +20,18 @@ import { tallyOutcome } from './tally.js';
 import { outcomeError } from '../../stage-rules.js';
 
 export interface RoundRobinGroup {
-  id: string;
+  readonly id: string;
   /** Entries in group-position order (seed order inside the group). */
-  entries: EntryId[];
+  readonly entries: readonly EntryId[];
   /** Drawn at initialize; seeds the group's tie lots, one stream per tie (`rankGroup`). */
-  lotSeed: number;
+  readonly lotSeed: number;
 }
 
 export interface RoundRobinState {
-  stageId: StageId;
-  config: RoundRobinConfig;
-  groups: RoundRobinGroup[];
-  fixtures: Fixture[];
+  readonly stageId: StageId;
+  readonly config: RoundRobinConfig;
+  readonly groups: readonly RoundRobinGroup[];
+  readonly fixtures: readonly Fixture[];
 }
 
 function buildFixtures(stageId: StageId, group: RoundRobinGroup, g: number, q: number): Fixture[] {
@@ -54,10 +55,10 @@ function initialize(
   entries: readonly SeededEntry[],
   config: RoundRobinConfig,
   random: RandomSource,
-): Result<RoundRobinState, TournamentError> {
+): Result<RoundRobinState, InitializeError> {
   const ids = new Set(entries.map((e) => e.entryId));
   if (ids.size !== entries.length)
-    return err(domainError('ENTRIES_INVALID', { reason: 'duplicate' }));
+    return err(domainError('ENTRIES_INVALID', { reason: 'duplicate' } as const));
   const groupCount = config.groupCount ?? Math.ceil(entries.length / (config.groupSize ?? 1));
   // Every group needs 2 entries; no entries (or no group) would give an empty, "complete" stage.
   if (groupCount < 1 || entries.length < 2 * groupCount) {
@@ -107,14 +108,23 @@ function groupMatches(state: RoundRobinState, groupId: string): GroupMatch[] {
   );
 }
 
-/** Per group, ITTF order from the results so far (TR-5, TR-9); groups in group order. */
+const groupComplete = (state: RoundRobinState, groupId: string): boolean =>
+  state.fixtures.every((f) => f.groupId !== groupId || f.status === 'done');
+
+/**
+ * Per group, ITTF order from the results so far (TR-5, TR-9); groups in group order. A row placed
+ * by lot is `provisional` until every fixture of its group has a result.
+ */
 function standings(state: RoundRobinState): readonly Standing[] {
-  return state.groups.flatMap((group) =>
-    rankGroup(group.entries, groupMatches(state, group.id), group.lotSeed).map((s): Standing => ({
+  return state.groups.flatMap((group) => {
+    const complete = groupComplete(state, group.id);
+    const rows = rankGroup(group.entries, groupMatches(state, group.id), group.lotSeed);
+    return rows.map((s): Standing => ({
       ...s,
       groupId: group.id,
-    })),
-  );
+      provisional: s.decidedBy === 'lot' && !complete,
+    }));
+  });
 }
 
 const slotId = (stageId: StageId, groupId: string, position: number): EntryId =>
@@ -144,8 +154,7 @@ function resolve(state: RoundRobinState, slot: Slot): EntryId | null {
   const { stageId, groupId, position } = slot.source;
   const group = state.groups.find((g) => g.id === groupId);
   if (stageId !== state.stageId || group === undefined) return null;
-  const fixtures = state.fixtures.filter((f) => f.groupId === group.id);
-  if (fixtures.some((f) => f.status !== 'done')) return null;
+  if (!groupComplete(state, group.id)) return null;
   const ranked = rankGroup(group.entries, groupMatches(state, group.id), group.lotSeed);
   return ranked[position - 1]?.entryId ?? null;
 }
@@ -153,6 +162,7 @@ function resolve(state: RoundRobinState, slot: Slot): EntryId | null {
 export const roundRobinGroups: TournamentFormat<RoundRobinConfig, RoundRobinState> = {
   id: 'round-robin-groups',
   validateConfig: validateRoundRobinConfig,
+  matchRules: (config) => config.rules,
   initialize,
   fixtures: (state) => state.fixtures,
   pendingFixtures: (state) => state.fixtures.filter((f) => f.status === 'ready'),

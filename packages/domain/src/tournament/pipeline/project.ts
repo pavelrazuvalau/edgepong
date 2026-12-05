@@ -10,6 +10,7 @@ import type {
   DrawNotes,
   Fixture,
   FixtureResult,
+  InitializeError,
   SeededEntry,
   Slot,
   Standing,
@@ -26,24 +27,24 @@ import {
 import { validatePlan, type TournamentPlan, type ValidStage } from './plan.js';
 
 export interface StageProjection {
-  stageId: StageId;
-  formatId: string;
+  readonly stageId: StageId;
+  readonly formatId: string;
   /** Real entries; a side whose slot is not filled yet is `null`. */
-  fixtures: readonly Fixture[];
+  readonly fixtures: readonly Fixture[];
   /** Fixtures that accept a result now: format-ready with both sides filled. */
-  pending: readonly Fixture[];
+  readonly pending: readonly Fixture[];
   /** Rows of entries already known (real ids). */
-  standings: readonly Standing[];
-  complete: boolean;
+  readonly standings: readonly Standing[];
+  readonly complete: boolean;
   /** Formats with a draw (knockout): which draw levels were relaxed and why; absent otherwise. */
-  drawNotes?: DrawNotes;
+  readonly drawNotes?: DrawNotes;
 }
 
 export interface TournamentProjection {
-  stages: readonly StageProjection[];
-  complete: boolean;
+  readonly stages: readonly StageProjection[];
+  readonly complete: boolean;
   /** See `finalStandings` (advancement.ts). */
-  finalStandings: readonly Standing[];
+  readonly finalStandings: readonly Standing[];
 }
 
 const asEntry = (slot: Slot): SeededEntry => ({
@@ -53,9 +54,19 @@ const asEntry = (slot: Slot): SeededEntry => ({
 });
 
 /**
+ * A format's initialize error with the stage that raised it added to its details. One branch per
+ * code: a spread over the union would lose which details belong to which code.
+ */
+const inStage = (error: InitializeError, stageId: StageId): InitializeError =>
+  error.code === 'CONFIG_INVALID'
+    ? domainError(error.code, { ...error.details, stageId })
+    : domainError(error.code, { ...error.details, stageId });
+
+/**
  * Every stage up front: stage 1 from `entries`, stage k + 1 from stage k's slots; each stage
  * draws from `deriveRandom(seed, '<stageId>/draw')`. The format's initialize errors pass through
- * (round-robin: `qualifiersPerGroup`, and so `advance.count`, must be below the smallest group).
+ * with the stage's `stageId` added to their details (round-robin: `qualifiersPerGroup`, and so
+ * `advance.count`, must be below the smallest group).
  */
 export function initializeRuns(
   stages: readonly ValidStage[],
@@ -68,7 +79,7 @@ export function initializeRuns(
   for (const stage of stages) {
     const random = deriveRandom(seed, `${stage.stageId}/draw`);
     const init = stage.format.initialize(stage.stageId, current, stage.config, random);
-    if (!init.ok) return init;
+    if (!init.ok) return err(inStage(init.error, stage.stageId));
     runs.push({ stage, state: init.value, slots });
     const next =
       stage.advance === undefined
@@ -109,7 +120,7 @@ export function applyToRuns(
   const run = runs[k];
   if (run === undefined) return err(domainError('UNKNOWN_FIXTURE', { fixtureId }));
   if (projectedFixture(runs, fixtureId)?.status === 'waiting') {
-    return err(domainError('FIXTURE_NOT_READY', { fixtureId, status: 'waiting' }));
+    return err(domainError('FIXTURE_NOT_READY', { fixtureId, status: 'waiting' } as const));
   }
   const next = run.stage.format.applyResult(run.state, result);
   if (!next.ok) return next;
@@ -140,10 +151,10 @@ export function projectRuns(runs: readonly StageRun[]): TournamentProjection {
 }
 
 export interface ProjectionInput {
-  plan: TournamentPlan;
-  entries: readonly SeededEntry[];
-  seed: string;
-  results: readonly FixtureResult[];
+  readonly plan: TournamentPlan;
+  readonly entries: readonly SeededEntry[];
+  readonly seed: string;
+  readonly results: readonly FixtureResult[];
 }
 
 /** Plan validation (`PLAN_INVALID`) and every stage initialized, no result applied yet. */
@@ -181,9 +192,9 @@ export const sameSides = (x: Fixture | undefined, y: Fixture | undefined): boole
   x !== undefined && y !== undefined && x.a === y.a && x.b === y.b;
 
 export interface LenientProjection {
-  projection: TournamentProjection;
+  readonly projection: TournamentProjection;
   /** Fixture ids of the results left out, in the order of `results`. */
-  dropped: readonly FixtureId[];
+  readonly dropped: readonly FixtureId[];
 }
 
 /**

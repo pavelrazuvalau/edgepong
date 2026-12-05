@@ -364,8 +364,9 @@ Enforced by ESLint/depcruise.
 export interface TournamentFormat<Config, State> {
   readonly id: string;
   validateConfig(input: unknown): Result<Config, TournamentError>;
+  matchRules(config: Config): MatchRules;              // the stage's match rules (TR-8)
   initialize(stageId: StageId, entries: readonly SeededEntry[], config: Config,
-             random: RandomSource): Result<State, TournamentError>;
+             random: RandomSource): Result<State, InitializeError>; // CONFIG_/ENTRIES_INVALID
   fixtures(state: State): readonly Fixture[];          // all known fixtures, with status
   pendingFixtures(state: State): readonly Fixture[];   // both sides known, no result yet
   applyResult(state: State, result: FixtureResult): Result<State, TournamentError>; // RESULT_INVALID
@@ -405,7 +406,11 @@ results are routed by that prefix, so a stage id that, followed by `-`, starts a
 fixtures become `ready` when the groups feeding both of their sides are complete, so a correction never
 redraws the bracket. Final standings are the last stage's, then the non-advancing entries of earlier
 stages; groups keep their stage order. A group tie that only a lot can break is drawn per tie: the seed is
-derived from the group's `lotSeed` and the tied entry ids, so one tie's outcome does not depend on another.
+derived from the group's `lotSeed` and the tied entry ids, so one tie's outcome does not depend on another. A
+row placed by lot while its group still has a fixture without a result is `provisional: true` on its
+`Standing` (a later result may change it). The pipeline adds the stage's `stageId` to a format's `initialize` error; `validatePlan` is
+exported so a caller can check a draft plan, and `format.matchRules(config)` gives a stage's match rules
+without reading its config.
 Every stage config carries the stage's `rules: MatchRules` (checked with scoring's `validateRules`; a bad
 field is `CONFIG_INVALID { field: 'rules.<field>' }`), so the plan answers "which rules does this match use"
 for the scorer (TR-8) and for after-the-fact results (MT-2). `applyResult` checks every outcome with

@@ -1,53 +1,50 @@
 import { domainError } from '../../shared/domain-error.js';
 import { err, ok, type Result } from '../../shared/result.js';
-import type { AnyTournamentFormat, TournamentError } from '../format.js';
+import type {
+  AnyTournamentFormat,
+  PlanInvalidReason,
+  TournamentError,
+  TournamentErrorDetails,
+} from '../format.js';
 import type { StageId } from '../ids.js';
 import { tournamentFormats } from '../registry.js';
 
 /** How entries move from a stage into the next one. */
 export interface Advancement {
-  kind: 'top-per-group';
-  count: number;
+  readonly kind: 'top-per-group';
+  readonly count: number;
 }
 
 export interface StagePlan {
-  stageId: StageId;
-  formatId: string;
-  config: unknown;
+  readonly stageId: StageId;
+  readonly formatId: string;
+  readonly config: unknown;
   /** Required on every stage but the last; forbidden on the last. */
-  advance?: Advancement;
+  readonly advance?: Advancement;
 }
 
 export interface TournamentPlan {
-  stages: readonly StagePlan[];
+  readonly stages: readonly StagePlan[];
 }
 
 /** A stage whose format is known and whose config that format accepted. */
 export interface ValidStage {
-  stageId: StageId;
-  format: AnyTournamentFormat;
-  config: unknown;
-  advance?: Advancement;
+  readonly stageId: StageId;
+  readonly format: AnyTournamentFormat;
+  readonly config: unknown;
+  readonly advance?: Advancement;
 }
 
-export type PlanInvalidReason =
-  | 'empty'
-  | 'duplicate-stage'
-  | 'stage-id'
-  | 'unknown-format'
-  | 'config'
-  | 'advance-missing'
-  | 'advance-not-supported'
-  | 'advance-on-last'
-  | 'advance-invalid'
-  | 'advance-count';
+type PlanInvalid = Exclude<TournamentErrorDetails['PLAN_INVALID'], { readonly reason: 'empty' }>;
 
-const invalid = (
+const invalid = (details: PlanInvalid): Result<never, TournamentError> =>
+  err(domainError('PLAN_INVALID', details));
+
+/** `PLAN_INVALID` for a reason that carries nothing but the stage id. */
+const refused = (
   stageId: StageId,
-  reason: PlanInvalidReason,
-  extra: Readonly<Record<string, string>> = {},
-): Result<never, TournamentError> =>
-  err(domainError('PLAN_INVALID', { stageId, reason, ...extra }));
+  reason: Exclude<PlanInvalidReason, 'empty' | 'stage-id' | 'config'>,
+): Result<never, TournamentError> => invalid({ stageId, reason });
 
 /**
  * Fixture ids start with `<stageId>-` and results are routed by that prefix, so no stage id
@@ -69,23 +66,24 @@ function checkAdvance(
   isLast: boolean,
 ): Result<null, TournamentError> {
   const { stageId, advance } = stage;
-  if (advance === undefined) return isLast ? ok(null) : invalid(stageId, 'advance-missing');
+  if (advance === undefined) return isLast ? ok(null) : refused(stageId, 'advance-missing');
   const { advancement } = format;
-  if (isLast) return invalid(stageId, 'advance-on-last');
-  if (advancement === undefined) return invalid(stageId, 'advance-not-supported');
-  if (!isAdvancement(advance)) return invalid(stageId, 'advance-invalid');
+  if (isLast) return refused(stageId, 'advance-on-last');
+  if (advancement === undefined) return refused(stageId, 'advance-not-supported');
+  if (!isAdvancement(advance)) return refused(stageId, 'advance-invalid');
   const accepted = advancement.accepts?.(config, advance.count) ?? true;
-  return accepted ? ok(null) : invalid(stageId, 'advance-count');
+  return accepted ? ok(null) : refused(stageId, 'advance-count');
 }
 
 function validateStage(stage: StagePlan, isLast: boolean): Result<ValidStage, TournamentError> {
   const { stageId, advance } = stage;
   const format = tournamentFormats.get(stage.formatId);
-  if (!format.ok) return invalid(stageId, 'unknown-format');
+  if (!format.ok) return refused(stageId, 'unknown-format');
   const config = format.value.validateConfig(stage.config);
   if (!config.ok) {
-    const field = config.error.details?.['field'];
-    return invalid(stageId, 'config', typeof field === 'string' ? { field } : {});
+    const { error } = config;
+    const field = error.code === 'CONFIG_INVALID' ? error.details.field : undefined;
+    return invalid({ stageId, reason: 'config', ...(field === undefined ? {} : { field }) });
   }
   const checked = checkAdvance(stage, format.value, config.value, isLast);
   if (!checked.ok) return checked;
@@ -102,15 +100,16 @@ function validateStage(stage: StagePlan, isLast: boolean): Result<ValidStage, To
  * Errors: `PLAN_INVALID` with `{ stageId, reason }` (`reason: 'empty'` alone for no stages;
  * a refused config adds the format's `field`).
  */
-export function validatePlan(plan: TournamentPlan): Result<ValidStage[], TournamentError> {
-  if (plan.stages.length === 0) return err(domainError('PLAN_INVALID', { reason: 'empty' }));
+export function validatePlan(plan: TournamentPlan): Result<readonly ValidStage[], TournamentError> {
+  if (plan.stages.length === 0)
+    return err(domainError('PLAN_INVALID', { reason: 'empty' } as const));
   const seen = new Set<StageId>();
   const out: ValidStage[] = [];
   for (const [i, stage] of plan.stages.entries()) {
     const { stageId } = stage;
-    if (seen.has(stageId)) return invalid(stageId, 'duplicate-stage');
+    if (seen.has(stageId)) return refused(stageId, 'duplicate-stage');
     const clash = [...seen].find((id) => isIdPrefix(id, stageId) || isIdPrefix(stageId, id));
-    if (clash !== undefined) return invalid(stageId, 'stage-id', { conflictsWith: clash });
+    if (clash !== undefined) return invalid({ stageId, reason: 'stage-id', conflictsWith: clash });
     seen.add(stageId);
     const valid = validateStage(stage, i === plan.stages.length - 1);
     if (!valid.ok) return valid;

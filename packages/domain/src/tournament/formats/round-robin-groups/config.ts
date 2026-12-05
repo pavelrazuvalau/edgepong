@@ -5,15 +5,15 @@ import type { TournamentError } from '../../format.js';
 import { validateStageRules } from '../../stage-rules.js';
 
 export interface RoundRobinConfig {
-  groupCount?: number;
-  groupSize?: number;
+  readonly groupCount?: number;
+  readonly groupSize?: number;
   /** Entries per group that advance; drives the last-round pairing (Reg 3.7.5.5). */
-  qualifiersPerGroup: number;
+  readonly qualifiersPerGroup: number;
   /**
    * Rules of every group match: results are validated against them; `gamesToWin` and
    * `pointsPerGame` give the tie-break credits of walkovers and retirements.
    */
-  rules: MatchRules;
+  readonly rules: MatchRules;
 }
 
 const bad = (field: string): Result<never, TournamentError> =>

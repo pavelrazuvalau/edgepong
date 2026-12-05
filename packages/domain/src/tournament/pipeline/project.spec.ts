@@ -94,7 +94,10 @@ describe('projectTournament: validation and routing', () => {
     const plan: TournamentPlan = { stages: [groups('grp', { groupSize: 4 })] };
     expect(projectTournament(plan, entries(n), 's', [])).toEqual({
       ok: false,
-      error: { code: 'ENTRIES_INVALID', details: { entries: n, groupCount: n === 0 ? 0 : 1 } },
+      error: {
+        code: 'ENTRIES_INVALID',
+        details: { entries: n, groupCount: n === 0 ? 0 : 1, stageId: 'grp' },
+      },
     });
   });
 
@@ -142,14 +145,31 @@ describe('projectTournament: validation and routing', () => {
     expect(projectTournament(plan(2, 2), entries(8), 's', []).ok).toBe(true);
   });
 
-  it('rejects qualifiers not below the smallest group with CONFIG_INVALID from initialize', () => {
+  it('rejects qualifiers not below the smallest group with CONFIG_INVALID from initialize, naming the stage', () => {
     // 7 entries in 2 groups: g1 = e1 e4 e5 (3), g2 = e2 e3 e6 e7 (4).
     const plan: TournamentPlan = {
       stages: [groups('grp', { groupCount: 2, qualifiersPerGroup: 3 }, 3), knockout('ko')],
     };
     expect(projectTournament(plan, entries(7), 's', [])).toEqual({
       ok: false,
-      error: { code: 'CONFIG_INVALID', details: { field: 'qualifiersPerGroup', smallestGroup: 3 } },
+      error: {
+        code: 'CONFIG_INVALID',
+        details: { field: 'qualifiersPerGroup', smallestGroup: 3, stageId: 'grp' },
+      },
+    });
+  });
+
+  it('names the stage on a round robin whose qualifiersPerGroup fills its smallest group', () => {
+    const plan: TournamentPlan = {
+      stages: [groups('grp', { groupSize: 2, qualifiersPerGroup: 2 })],
+    };
+    const res = projectTournament(plan, entries(4), 's', []);
+    expect(res).toEqual({
+      ok: false,
+      error: {
+        code: 'CONFIG_INVALID',
+        details: { field: 'qualifiersPerGroup', smallestGroup: 2, stageId: 'grp' },
+      },
     });
   });
 

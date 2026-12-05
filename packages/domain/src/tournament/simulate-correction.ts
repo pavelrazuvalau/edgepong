@@ -19,21 +19,21 @@ import {
 
 export interface CorrectionInput extends ProjectionInput {
   /** Replaces the result of `correction.fixtureId` in `results`. */
-  correction: FixtureResult;
-  /** Fixtures whose match has started (may have no result yet). */
-  started: ReadonlySet<FixtureId>;
+  readonly correction: FixtureResult;
+  /** Fixtures whose match has started (may have no result yet); order and repeats do not matter. */
+  readonly started: readonly FixtureId[];
 }
 
 export interface CorrectionSimulation {
   /** The tournament after the correction, without the results of `voided` fixtures. */
-  projection: TournamentProjection;
+  readonly projection: TournamentProjection;
   /** Sorted by id. */
-  voided: readonly FixtureId[];
+  readonly voided: readonly FixtureId[];
   /**
    * Ids in `started` that are no fixture of the current tournament (stale or mismatched caller
    * data), sorted by id. They cannot be voided; the caller should log them.
    */
-  ignoredStarted: readonly FixtureId[];
+  readonly ignoredStarted: readonly FixtureId[];
 }
 
 const live = (f: Fixture | undefined): boolean => f?.status === 'ready' || f?.status === 'done';
@@ -71,6 +71,6 @@ export function simulateCorrection(
     if (id === fixtureId || was === undefined) return false;
     return dropped.includes(id) || !sameSides(was, now) || (live(was) && !live(now));
   });
-  const ignoredStarted = [...started].filter((id) => !before.has(id));
+  const ignoredStarted = [...new Set(started)].filter((id) => !before.has(id));
   return ok({ projection, voided: voided.sort(), ignoredStarted: ignoredStarted.sort() });
 }

@@ -6,11 +6,15 @@ import type { EntryId } from '../ids.js';
  * Descending rating, seeds 1..n. Procedure (vectors pin it): stable-sort by rating descending,
  * then for each group of equal ratings with 2+ members, in order of appearance (highest rating
  * first), replace the group by `shuffle(group, random)`. Groups of one draw nothing.
+ *
+ * The result depends on the input order (equal ratings keep it before the shuffle): for the same
+ * field to give the same seeds whatever order its entries were added in, the caller sorts the
+ * entries first (`app-core` sorts by `playerId`).
  */
 export function seedByRating(
-  entries: readonly { entryId: EntryId; rating: number }[],
+  entries: readonly { readonly entryId: EntryId; readonly rating: number }[],
   random: RandomSource,
-): SeededEntry[] {
+): readonly SeededEntry[] {
   const sorted = [...entries].sort((x, y) => y.rating - x.rating);
   const ordered: EntryId[] = [];
   let i = 0;

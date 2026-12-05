@@ -102,7 +102,7 @@ describe('simulateCorrection: vectors', () => {
     it(v.name, () => {
       const results = j4Results.slice(0, v.results);
       const correction = toResult(project(results), v.correction);
-      const started = new Set(v.started as readonly FixtureId[]);
+      const started = v.started as readonly FixtureId[];
       const run = () => simulateCorrection({ plan, entries, seed, results, correction, started });
       const sim = run();
       expect(run()).toEqual(sim);
@@ -142,7 +142,7 @@ describe('simulateCorrection', () => {
         seed,
         results: broken,
         correction: first,
-        started: new Set(),
+        started: [],
       }),
     ).toEqual({
       ok: false,
@@ -160,7 +160,7 @@ describe('simulateCorrection', () => {
       seed,
       results: groupsOnly,
       correction,
-      started: new Set(),
+      started: [],
     });
     if (!sim.ok) throw new Error(sim.error.code);
     const fixture = allFixtures(sim.value.projection).find((f) => f.id === first.fixtureId);
@@ -178,7 +178,7 @@ describe('simulateCorrection', () => {
       seed,
       results,
       correction,
-      started: new Set([qf.fixtureId]),
+      started: [qf.fixtureId],
     });
     expect(sim.ok && sim.value.voided).toEqual([]);
   });
@@ -186,7 +186,7 @@ describe('simulateCorrection', () => {
   it('reports started ids that are no fixture of the tournament as ignoredStarted, sorted', () => {
     const [first] = groupsOnly;
     if (first === undefined) throw new Error('no results');
-    const started = new Set(['ko-r9-m9', 'grp-g9-r1-m1', first.fixtureId] as FixtureId[]);
+    const started = ['ko-r9-m9', 'grp-g9-r1-m1', first.fixtureId] as FixtureId[];
     const sim = simulateCorrection({
       plan,
       entries,
@@ -199,6 +199,22 @@ describe('simulateCorrection', () => {
     expect(sim.ok && sim.value.ignoredStarted).toEqual(['grp-g9-r1-m1', 'ko-r9-m9']);
   });
 
+  it('lists a repeated started id once in ignoredStarted and voids nothing twice', () => {
+    const [first] = groupsOnly;
+    if (first === undefined) throw new Error('no results');
+    const started = ['ko-r9-m9', 'ko-r9-m9', first.fixtureId, first.fixtureId] as FixtureId[];
+    const sim = simulateCorrection({
+      plan,
+      entries,
+      seed,
+      results: groupsOnly,
+      correction: first,
+      started,
+    });
+    expect(sim.ok && sim.value.voided).toEqual([]);
+    expect(sim.ok && sim.value.ignoredStarted).toEqual(['ko-r9-m9']);
+  });
+
   it('reports no ignoredStarted when every started id is a fixture', () => {
     const [first] = groupsOnly;
     if (first === undefined) throw new Error('no results');
@@ -208,7 +224,7 @@ describe('simulateCorrection', () => {
       seed,
       results: groupsOnly,
       correction: first,
-      started: new Set([first.fixtureId]),
+      started: [first.fixtureId],
     });
     expect(sim.ok && sim.value.ignoredStarted).toEqual([]);
   });

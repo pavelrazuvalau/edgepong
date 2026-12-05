@@ -51,6 +51,13 @@ const byId = (state: KnockoutState, id: string): Fixture => {
   return f;
 };
 
+describe('singleElimination.matchRules', () => {
+  it('gives the stage match rules from the config', () => {
+    const config = { thirdPlace: true, rules: { ...ittf(3), pointsPerGame: 21 as const } };
+    expect(singleElimination.matchRules(config)).toEqual(config.rules);
+  });
+});
+
 describe('singleElimination: config and entries', () => {
   it('has id single-elimination and validates its config', () => {
     expect(singleElimination.id).toBe('single-elimination');
