@@ -1,7 +1,7 @@
 /**
  * Derived walkovers for withdrawn entries (TR-10; spec 2026-12-05 §5.4). A withdrawn entry plays
  * no more match: each of its pending fixtures (format-ready, both sides filled) without a given
- * result becomes a walkover for the other side. A walkover can make the next fixture pending (a
+ * result and without a live match (`occupied`) becomes a walkover for the other side. A walkover can make the next fixture pending (a
  * knockout round, a group's slots), so the derivation repeats until a pass adds none. Pure.
  */
 import { ok, type Result } from '../../shared/result.js';
@@ -25,16 +25,20 @@ export interface WithdrawalRules {
   readonly seeds: ReadonlyMap<EntryId, number>;
   /** Fixtures with a given result, applied or still to come: never derived. */
   readonly given: ReadonlySet<FixtureId>;
+  /** Fixtures with a live match and no result yet (spec §5.4): never derived, they stay pending. */
+  readonly occupied: ReadonlySet<FixtureId>;
 }
 
 export const withdrawalRules = (
   withdrawn: readonly Withdrawal[],
   entries: readonly SeededEntry[],
   given: Iterable<FixtureId>,
+  occupied: Iterable<FixtureId>,
 ): WithdrawalRules => ({
   withdrawnAt: new Map(withdrawn.map((w) => [w.entryId, w.at])),
   seeds: new Map(entries.map((e) => [e.entryId, e.seed])),
   given: new Set(given),
+  occupied: new Set(occupied),
 });
 
 export interface Derivation {
@@ -72,7 +76,8 @@ function dueWalkovers(runs: readonly StageRun[], rules: WithdrawalRules): Fixtur
   if (rules.withdrawnAt.size === 0) return [];
   return runs.flatMap((run, k) =>
     [...run.stage.format.pendingFixtures(run.state)].sort(byRoundThenId).flatMap((f) => {
-      const winner = rules.given.has(f.id) ? undefined : walkoverWinner(runs, k, f, rules);
+      const decided = rules.given.has(f.id) || rules.occupied.has(f.id);
+      const winner = decided ? undefined : walkoverWinner(runs, k, f, rules);
       return winner === undefined
         ? []
         : [{ fixtureId: f.id, outcome: { kind: 'walkover', winner } }];

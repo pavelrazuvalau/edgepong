@@ -140,6 +140,26 @@ describe('derived walkovers: groups', () => {
     expect(derivedIds(p)).toEqual(['grp-g1-r2-m2']);
   });
 
+  it('leaves an occupied fixture (a live match) pending while the others are derived', () => {
+    const occupied = ['grp-g1-r2-m2' as FixtureId];
+    const p = project({ ...group4, results: round1, withdrawn: [out('p3', 1000)], occupied });
+    const live = fixture(p, 'grp-g1-r2-m2');
+    expect(live).toMatchObject({ a: 'p1', b: 'p3', status: 'ready' });
+    expect(live).not.toHaveProperty('outcome');
+    expect(live).not.toHaveProperty('derived');
+    expect(p.stages[0]?.pending.map((f) => f.id)).toContain('grp-g1-r2-m2');
+    expect(derivedIds(p)).toEqual(['grp-g1-r3-m1']);
+  });
+
+  it('uses the given result of a formerly occupied fixture once its live match ended', () => {
+    const retired: MatchOutcome = { kind: 'retired', winner: 'A', games: [[7, 3]] };
+    const results = [...round1, result('grp-g1-r2-m2', retired)];
+    const p = project({ ...group4, results, withdrawn: [out('p3', 1000)], occupied: [] });
+    expect(fixture(p, 'grp-g1-r2-m2')).toMatchObject({ outcome: retired, status: 'done' });
+    expect(fixture(p, 'grp-g1-r2-m2')).not.toHaveProperty('derived');
+    expect(derivedIds(p)).toEqual(['grp-g1-r3-m1']);
+  });
+
   it('derives nothing without withdrawals, and an empty list or unknown entry changes nothing', () => {
     const plain = project({ ...group4, results: round1 });
     expect(derivedIds(plain)).toEqual([]);

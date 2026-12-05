@@ -425,10 +425,12 @@ repeated until none is added, because one walkover can make the next fixture pen
 the later `at` wins, the same `at` → the better seed in the stage. Derived walkovers are applied like given
 results (round-robin tallies them 2 / 0), derived before the first result and after each one (so a knockout
 result may follow a group finished by walkovers), never override a given result, and are marked `derived:
-true` on the projected fixture (not rated).
+true` on the projected fixture (not rated). A fixture listed in the optional `occupied` (a live match, no result
+yet) is never derived: it stays pending until the organizer finishes the match (a result, e.g. a retirement) or
+voids it, and then the derivation applies.
 
 A result correction in an earlier stage is checked with `simulateCorrection(input)`: it takes one object
-(plan, entries, seed, results, `withdrawn`, the corrected `FixtureResult` and the set of `started` fixtures) and returns
+(plan, entries, seed, results, `withdrawn`, `occupied`, the corrected `FixtureResult` and the set of `started` fixtures) and returns
 `{ projection, voided, ignoredStarted }` — the projection after the correction, the sorted ids of the
 fixtures to void (positional ids, so they stay comparable) and the sorted `started` ids that are no fixture
 of the tournament (stale caller data: returned for the caller to log, never silently dropped). A fixture whose

@@ -147,6 +147,13 @@ export interface ProjectionInput {
    * `derived: true`. Absent or empty: nothing is derived.
    */
   readonly withdrawn?: readonly Withdrawal[];
+  /**
+   * Fixtures that have a live match and no result yet (spec §5.4: a live match of a withdrawing
+   * player is not touched). Never derived: such a fixture stays pending until a result is given
+   * for it (e.g. a retirement) or it is no longer listed (its match was voided), and then the
+   * derivation applies. Order and repeats do not matter.
+   */
+  readonly occupied?: readonly FixtureId[];
 }
 
 /** Plan validation (`PLAN_INVALID`) and every stage initialized, no result applied yet. */
@@ -178,7 +185,7 @@ export function projectTournament(
   const init = start(input);
   if (!init.ok) return init;
   const given = input.results.map((r) => r.fixtureId);
-  const rules = withdrawalRules(input.withdrawn ?? [], input.entries, given);
+  const rules = withdrawalRules(input.withdrawn ?? [], input.entries, given, input.occupied ?? []);
   let progress = settle({ runs: init.value, derived: [] }, rules);
   for (const result of input.results) {
     if (!progress.ok) return progress;
@@ -221,7 +228,7 @@ export function projectLeniently(
   // `given` shrinks as results are dropped: a dropped result's fixture may then be derived.
   const given = new Set(input.results.map((r) => r.fixtureId));
   const rules: WithdrawalRules = {
-    ...withdrawalRules(input.withdrawn ?? [], input.entries, []),
+    ...withdrawalRules(input.withdrawn ?? [], input.entries, [], input.occupied ?? []),
     given,
   };
   let progress = settle({ runs: init.value, derived: [] }, rules);

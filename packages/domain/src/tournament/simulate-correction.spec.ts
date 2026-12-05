@@ -70,8 +70,9 @@ function mirror(outcome: MatchOutcome): MatchOutcome {
 function project(
   results: readonly FixtureResult[],
   withdrawn: readonly Withdrawal[] = [],
+  occupied: readonly FixtureId[] = [],
 ): TournamentProjection {
-  const res = projectTournament({ plan, entries, seed, results, withdrawn });
+  const res = projectTournament({ plan, entries, seed, results, withdrawn, occupied });
   if (!res.ok) throw new Error(`project: ${res.error.code} ${JSON.stringify(res.error.details)}`);
   return res.value;
 }
@@ -251,7 +252,11 @@ describe('simulateCorrection: derived walkovers (TR-10)', () => {
   const swapG3 = toResult(project(groupsOnly), { a: 'p04', b: 'p03', outcome: threeNil });
   const out = (entryId: string): Withdrawal[] => [{ entryId: entryId as EntryId, at: 1 }];
 
-  function simulate(results: readonly FixtureResult[], withdrawn: readonly Withdrawal[]) {
+  function simulate(
+    results: readonly FixtureResult[],
+    withdrawn: readonly Withdrawal[],
+    occupied: readonly FixtureId[] = [],
+  ) {
     const run = () =>
       simulateCorrection({
         plan,
@@ -259,8 +264,9 @@ describe('simulateCorrection: derived walkovers (TR-10)', () => {
         seed,
         results,
         withdrawn,
+        occupied,
         correction: swapG3,
-        started: [],
+        started: occupied,
       });
     const sim = run();
     expect(run()).toEqual(sim);
@@ -271,6 +277,7 @@ describe('simulateCorrection: derived walkovers (TR-10)', () => {
       project(
         corrected.filter((r) => !voided.has(r.fixtureId)),
         withdrawn,
+        occupied,
       ),
     );
     return sim.value;
@@ -322,5 +329,19 @@ describe('simulateCorrection: derived walkovers (TR-10)', () => {
     const reopened = fixture(sim.projection, 'ko-r1-m2');
     expect(reopened).toMatchObject({ a: 'p02', b: 'p04', status: 'ready' });
     expect(reopened).not.toHaveProperty('derived');
+  });
+
+  it('does not derive an occupied fixture: its live match is re-paired, not replaced', () => {
+    // ko-r1-m2 (p02 v p03) has a live match when p02 withdraws; after the correction it is p02 v p04.
+    const withdrawn = out('p02');
+    const occupied = ['ko-r1-m2' as FixtureId];
+    const now = fixture(project(groupsOnly, withdrawn, occupied), 'ko-r1-m2');
+    expect(now).toMatchObject({ a: 'p02', b: 'p03', status: 'ready' });
+    expect(now).not.toHaveProperty('derived');
+    const sim = simulate(groupsOnly, withdrawn, occupied);
+    expect(sim.voided).toEqual(['ko-r1-m2']);
+    const after = fixture(sim.projection, 'ko-r1-m2');
+    expect(after).toMatchObject({ a: 'p02', b: 'p04', status: 'ready' });
+    expect(after).not.toHaveProperty('derived');
   });
 });
