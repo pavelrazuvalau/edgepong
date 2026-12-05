@@ -135,6 +135,21 @@ describe('getTournament', () => {
     expect(v.stages[0]?.pending).toEqual(['ko-r1-m2']);
   });
 
+  it.each([
+    ['a knockout', KNOCKOUT_PLAN, FOUR, 'ko-r1-m1'],
+    ['a pool before its final', POOL_THEN_FINAL_PLAN, FOUR.slice(0, 3), null],
+  ] as const)(
+    'shows no final standings while %s is incomplete, one result played',
+    async (_name, plan, players, fixtureId) => {
+      const { s, tournamentId } = await drawn(plan, players);
+      const first = fixtureId ?? (await view(s, tournamentId)).stages[0]?.pending[0] ?? '';
+      await play(s, tournamentId, first);
+      const v = await view(s, tournamentId);
+      expect(v.complete).toBe(false);
+      expect(v.finalStandings).toEqual([]);
+    },
+  );
+
   it('shows a live match on its fixture, still pending, without an outcome', async () => {
     const { s, tournamentId } = await drawn(KNOCKOUT_PLAN, FOUR);
     const match = await play(s, tournamentId, 'ko-r1-m2', null);

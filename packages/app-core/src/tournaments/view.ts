@@ -95,7 +95,8 @@ export const toSummaryView = (
 
 /**
  * Everything a tournament screen needs (spec 4b §5.5), no display names. A draft (`projection` null) has no
- * stages and is not complete; a drawn or cancelled one shows its projection, with each fixture's linked match.
+ * stages and is not complete; a drawn or cancelled one shows its projection, with each fixture's linked match, and
+ * its final standings once complete.
  */
 export function toTournamentView(
   read: TournamentRead,
@@ -111,6 +112,8 @@ export function toTournamentView(
       withdrawn: e.withdrawnAt !== null,
     })),
     stages: projection?.stages.map((s) => stageView(s, matches)) ?? [],
-    finalStandings: projection?.finalStandings.map(standingView) ?? [],
+    // Spec 4b §5.5: final standings only once complete; the domain ranks eliminated entries before that.
+    finalStandings:
+      projection?.complete === true ? projection.finalStandings.map(standingView) : [],
   };
 }
