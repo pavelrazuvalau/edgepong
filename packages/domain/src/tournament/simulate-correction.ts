@@ -25,7 +25,10 @@ export interface CorrectionInput extends ProjectionInput {
 }
 
 export interface CorrectionSimulation {
-  /** The tournament after the correction, without the results of `voided` fixtures. */
+  /**
+   * The tournament after the correction, without the results of `voided` fixtures and with their
+   * live matches no longer `occupied` — what the read path shows once the voids are confirmed.
+   */
   readonly projection: TournamentProjection;
   /** Sorted by id. */
   readonly voided: readonly FixtureId[];
@@ -73,6 +76,31 @@ export function simulateCorrection(
     if (id === fixtureId || was === undefined) return false;
     return dropped.includes(id) || !sameSides(was, now) || (live(was) && !live(now));
   });
+  const shown = readPathAfterVoids({ ...input, results: corrected }, current.value, voided);
+  if (!shown.ok) return shown;
   const ignoredStarted = [...new Set(started)].filter((id) => !before.has(id));
-  return ok({ projection, voided: voided.sort(), ignoredStarted: ignoredStarted.sort() });
+  return ok({
+    projection: shown.value ?? projection,
+    voided: voided.sort(),
+    ignoredStarted: ignoredStarted.sort(),
+  });
+}
+
+/**
+ * What the read path shows once the voids are confirmed: a voided live match no longer occupies
+ * its fixture, so a withdrawal may now decide it (spec §5.4) — the corrected input re-projected
+ * with `occupied` minus `voided`. `undefined` when no voided fixture is occupied (the projection
+ * already is that). Freeing a fixture only fills fixtures that were waiting, which had no result
+ * to keep, so `voided` stays as computed.
+ */
+function readPathAfterVoids(
+  corrected: ProjectionInput,
+  reference: TournamentProjection,
+  voided: readonly FixtureId[],
+): Result<TournamentProjection | undefined, TournamentError> {
+  const occupied = corrected.occupied ?? [];
+  if (!occupied.some((id) => voided.includes(id))) return ok(undefined);
+  const freed = occupied.filter((id) => !voided.includes(id));
+  const next = projectLeniently({ ...corrected, occupied: freed }, reference);
+  return next.ok ? ok(next.value.projection) : next;
 }

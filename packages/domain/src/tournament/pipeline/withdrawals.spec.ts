@@ -244,6 +244,17 @@ describe('derived walkovers: knockout', () => {
       expect(winners(at(100, 100))).toEqual(['p1', 'p2']);
     });
 
+    it('takes the latest at of an entry listed twice, whatever the order', () => {
+      // p1 v p3: p1 withdrew at 100 and (listed again) at 300, p3 at 200 → p1's latest is later.
+      const twice = (first: number, second: number) => [
+        out('p1', first),
+        out('p3', 200),
+        out('p1', second),
+      ];
+      expect(winners([...twice(100, 300), out('p4', 1), out('p2', 1)])[0]).toBe('p1');
+      expect(winners([...twice(300, 100), out('p4', 1), out('p2', 1)])[0]).toBe('p1');
+    });
+
     it("compares a slot stage's own seeds, not the entries' seeds of stage 1", () => {
       // g1:1 = e8 (seed 8 in the groups, slot seed 1), g2:2 = e3 (seed 3, slot seed 4).
       const results = [

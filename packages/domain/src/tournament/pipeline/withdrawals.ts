@@ -19,7 +19,7 @@ export interface Withdrawal {
 
 /** What the derivation needs besides the runs. */
 export interface WithdrawalRules {
-  /** `at` of each withdrawn real entry; an entry listed twice keeps its last `at`. */
+  /** `at` of each withdrawn real entry; an entry listed more than once keeps its latest `at`. */
   readonly withdrawnAt: ReadonlyMap<EntryId, number>;
   /** Seeds of the first stage's entries; a later stage's entries are slots with their own seed. */
   readonly seeds: ReadonlyMap<EntryId, number>;
@@ -35,7 +35,10 @@ export const withdrawalRules = (
   given: Iterable<FixtureId>,
   occupied: Iterable<FixtureId>,
 ): WithdrawalRules => ({
-  withdrawnAt: new Map(withdrawn.map((w) => [w.entryId, w.at])),
+  withdrawnAt: withdrawn.reduce(
+    (latest, w) => latest.set(w.entryId, Math.max(w.at, latest.get(w.entryId) ?? w.at)),
+    new Map<EntryId, number>(),
+  ),
   seeds: new Map(entries.map((e) => [e.entryId, e.seed])),
   given: new Set(given),
   occupied: new Set(occupied),
