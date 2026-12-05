@@ -157,7 +157,10 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   reported as `'<invalid>'`). Versioned migrations (`MIGRATIONS`, `DB_VERSION` = their count,
   LM-3) run in `onupgradeneeded` from the stored version; a shipped migration is written out, never derived from
   `INDEXES`. v2 (spec 4b §4.3) adds the tournament stores and `match.byTournament`, and rewrites every stored match
-  with `tournament: null` through a cursor in the `versionchange` transaction (`version` and `updatedAt` kept). A newer database is `STORAGE_VERSION_UNSUPPORTED`; an upgrade blocked by another tab is
+  with `tournament: null` through a cursor in the `versionchange` transaction (`version` and `updatedAt` kept).
+  A migration that throws, or a request of the upgrade that fails later (a migration wraps its request callbacks
+  with the runner's `guard`), is `STORAGE_UNAVAILABLE { reason: 'migration-failed', version }` with the real error
+  as the cause; the upgrade is rolled back. A newer database is `STORAGE_VERSION_UNSUPPORTED`; an upgrade blocked by another tab is
   `STORAGE_UNAVAILABLE { reason: 'blocked' }` (a migration that fails after that surfaces on the next open). A
   connection closes itself on `versionchange`; a call on a closed connection is `STORAGE_UNAVAILABLE` with the
   reason it closed: `closed` (`close()`), `version-change` (another connection upgraded) or `closed-by-browser`.

@@ -1,5 +1,5 @@
 import { StorageError } from '@edgepong/app-core';
-import type { Migration } from './migrations.js';
+import type { Migration, MigrationContext } from './migrations.js';
 
 /** A migration that threw, with the version it was upgrading to. */
 interface FailedMigration {
@@ -12,8 +12,9 @@ interface FailedMigration {
  * stored version, in order (spec 4a §5.5, LM-3). The connection closes itself on `versionchange`, so another
  * tab can upgrade. Fails with `StorageError`: a newer stored version → `STORAGE_VERSION_UNSUPPORTED`;
  * `blocked` (another connection holds an older version) → `STORAGE_UNAVAILABLE` `reason: 'blocked'`; a
- * throwing migration → `reason: 'migration-failed'` with the `version` it was upgrading to (the upgrade is
- * rolled back); anything else → `reason: 'open-failed'`.
+ * migration that throws, or whose requests fail later → `reason: 'migration-failed'` with the `version` it
+ * was upgrading to and the real error as the cause (the upgrade is rolled back; see `upgrade`); anything else →
+ * `reason: 'open-failed'`.
  *
  * Once `blocked` has been reported the open stays pending in the browser: if the other connection closes later,
  * the upgrade runs then. A migration that fails at that point has no caller left to tell (the promise has
@@ -40,10 +41,14 @@ export function openDatabase(
       fail(new StorageError('STORAGE_UNAVAILABLE', { reason: 'open-failed' }, { cause }));
       return;
     }
+    // The first failure wins: the aborts it causes fail the pending requests too.
     let failed: FailedMigration | undefined;
-    req.onupgradeneeded = (event) => {
-      failed = upgrade(req, migrations, event.oldVersion);
+    const record = (f: FailedMigration): boolean => {
+      if (failed !== undefined) return false;
+      failed = f;
+      return true;
     };
+    req.onupgradeneeded = (event) => upgrade(req, migrations, event.oldVersion, record);
     req.onblocked = () => fail(new StorageError('STORAGE_UNAVAILABLE', { reason: 'blocked' }));
     req.onsuccess = () => {
       const db = req.result;
@@ -62,23 +67,50 @@ export function openDatabase(
   });
 }
 
-/** Runs the migrations above `oldVersion`; on a throw, aborts the upgrade and returns what failed. */
+/**
+ * Runs the migrations above `oldVersion`. A migration that throws aborts the upgrade at once; so does a throw in
+ * a callback it wrapped with `guard`, reported with that migration's version. A request that fails, or an abort
+ * no one reported, after the migrations returned cannot be traced to the migration that placed it: it is
+ * reported with the last version reached and the request's (or the transaction's) error.
+ */
 function upgrade(
   req: IDBOpenDBRequest,
   migrations: readonly Migration[],
   oldVersion: number,
-): FailedMigration | undefined {
+  record: (f: FailedMigration) => boolean,
+): void {
   const tx = req.transaction;
   if (tx === null) throw new Error('onupgradeneeded without a versionchange transaction');
-  for (const [i, migrate] of migrations.slice(oldVersion).entries()) {
+  let reached = oldVersion;
+  tx.addEventListener('error', (event) => {
+    const failedRequest = event.target as IDBRequest | null;
+    record({ version: reached, cause: failedRequest?.error ?? tx.error });
+  });
+  tx.addEventListener('abort', () => {
+    record({ version: reached, cause: tx.error });
+  });
+  for (const migrate of migrations.slice(oldVersion)) {
+    reached += 1;
+    const version = reached;
+    const ctx: MigrationContext = {
+      guard:
+        (fn) =>
+        (...args) => {
+          try {
+            fn(...args);
+          } catch (cause) {
+            if (record({ version, cause })) tx.abort();
+          }
+        },
+    };
     try {
-      migrate(req.result, tx);
+      migrate(req.result, tx, ctx);
     } catch (cause) {
+      record({ version, cause });
       tx.abort();
-      return { version: oldVersion + i + 1, cause };
+      return;
     }
   }
-  return undefined;
 }
 
 function openFailure(

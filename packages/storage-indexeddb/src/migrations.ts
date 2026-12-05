@@ -1,8 +1,18 @@
+/** What the runner gives a migration besides the database and its transaction. */
+export interface MigrationContext {
+  /**
+   * Wraps a request callback of the migration (e.g. a cursor's `onsuccess`): a throw inside it aborts the upgrade
+   * and fails the open with `migration-failed` for this migration's version and the thrown error as the cause
+   * (unguarded, the browser would abort with a bare `AbortError`).
+   */
+  readonly guard: <A extends unknown[]>(fn: (...args: A) => void) => (...args: A) => void;
+}
+
 /**
  * One schema step, run inside the `versionchange` transaction `tx` of `onupgradeneeded` (spec 4a §5.5, LM-3).
  * `MIGRATIONS[n]` upgrades a database from version `n` to `n + 1`.
  */
-export type Migration = (db: IDBDatabase, tx: IDBTransaction) => void;
+export type Migration = (db: IDBDatabase, tx: IDBTransaction, ctx: MigrationContext) => void;
 
 interface IndexSpec {
   readonly name: string;
@@ -42,22 +52,17 @@ const V1_STORES: Readonly<Record<string, readonly IndexSpec[]>> = {
   ratingState: [],
 };
 
-function createIndexes(store: IDBObjectStore, indexes: readonly IndexSpec[]): void {
-  for (const { name, keyPath, unique = false, multiEntry = false } of indexes) {
-    store.createIndex(name, typeof keyPath === 'string' ? keyPath : [...keyPath], {
-      unique,
-      multiEntry,
-    });
+const v1: Migration = (db) => {
+  for (const [name, indexes] of Object.entries(V1_STORES)) {
+    const store = db.createObjectStore(name, { keyPath: 'id' });
+    for (const { name: index, keyPath, unique = false, multiEntry = false } of indexes) {
+      store.createIndex(index, typeof keyPath === 'string' ? keyPath : [...keyPath], {
+        unique,
+        multiEntry,
+      });
+    }
   }
-}
-
-function createStores(db: IDBDatabase, stores: Readonly<Record<string, readonly IndexSpec[]>>) {
-  for (const [name, indexes] of Object.entries(stores)) {
-    createIndexes(db.createObjectStore(name, { keyPath: 'id' }), indexes);
-  }
-}
-
-const v1: Migration = (db) => createStores(db, V1_STORES);
+};
 
 /** The stores v2 adds (spec 4b §4.3, TR-1), written out like v1. */
 const V2_STORES: Readonly<Record<string, readonly IndexSpec[]>> = {
@@ -69,25 +74,37 @@ const V2_STORES: Readonly<Record<string, readonly IndexSpec[]>> = {
   tournamentHistory: [],
 };
 
+/** Creates `indexes` on `store`; v2's own copy, so a later migration's needs never change a shipped one. */
+function createV2Indexes(store: IDBObjectStore, indexes: readonly IndexSpec[]): void {
+  for (const { name, keyPath, unique = false, multiEntry = false } of indexes) {
+    store.createIndex(name, typeof keyPath === 'string' ? keyPath : [...keyPath], {
+      unique,
+      multiEntry,
+    });
+  }
+}
+
 /**
  * v2: the tournament stores and `match.byTournament` (a match with `tournament: null` has no entry in it). Every
  * stored match gains `tournament: null` — the strict v2 schema refuses a match without it — with its `version`
  * and `updatedAt` kept: the data it holds is the same. The cursor runs in the `versionchange` transaction, so a
- * failed write aborts the whole upgrade.
+ * failed write aborts the whole upgrade (reported as `migration-failed` for version 2 with its cause).
  */
-const v2: Migration = (db, tx) => {
-  createStores(db, V2_STORES);
+const v2: Migration = (db, tx, { guard }) => {
+  for (const [name, indexes] of Object.entries(V2_STORES)) {
+    createV2Indexes(db.createObjectStore(name, { keyPath: 'id' }), indexes);
+  }
   const matches = tx.objectStore('match');
-  createIndexes(matches, [
+  createV2Indexes(matches, [
     { name: 'byTournament', keyPath: ['tournament.tournamentId', 'tournament.fixtureId'] },
   ]);
   const walk = matches.openCursor();
-  walk.onsuccess = () => {
+  walk.onsuccess = guard(() => {
     const cursor = walk.result;
     if (cursor === null) return;
     cursor.update({ ...(cursor.value as object), tournament: null });
     cursor.continue();
-  };
+  });
 };
 
 /** Every migration in order; the database version is their count. */
