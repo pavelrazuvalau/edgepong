@@ -418,11 +418,22 @@ scoring's `validateOutcome(rules, outcome)` and rejects an invalid one with `RES
 game, problem }` (a winner contradicting its games, a best-of-1 score in a best-of-5 stage, negative points);
 `rules.gamesToWin` and `rules.pointsPerGame` also give the tie-break credits of walkovers and retirements.
 
+`projectTournament(input)` takes one object (plan, entries, seed, results and the optional `withdrawn:
+{ entryId, at }[]`, `at` in epoch ms). A withdrawal is not a result: the pipeline derives the walkovers (TR-10)
+— every pending fixture of a withdrawn entry without a given result becomes a walkover for the other side,
+repeated until none is added, because one walkover can make the next fixture pending. Both sides withdrawn →
+the later `at` wins, the same `at` → the better seed in the stage. Derived walkovers are applied like given
+results (round-robin tallies them 2 / 0), derived before the first result and after each one (so a knockout
+result may follow a group finished by walkovers), never override a given result, and are marked `derived:
+true` on the projected fixture (not rated).
+
 A result correction in an earlier stage is checked with `simulateCorrection(input)`: it takes one object
-(plan, entries, seed, results, the corrected `FixtureResult` and the set of `started` fixtures) and returns
+(plan, entries, seed, results, `withdrawn`, the corrected `FixtureResult` and the set of `started` fixtures) and returns
 `{ projection, voided, ignoredStarted }` — the projection after the correction, the sorted ids of the
 fixtures to void (positional ids, so they stay comparable) and the sorted `started` ids that are no fixture
-of the tournament (stale caller data: returned for the caller to log, never silently dropped). Nothing is written until the caller confirms. See
+of the tournament (stale caller data: returned for the caller to log, never silently dropped). A fixture whose
+only result is a derived walkover is never voided — there is no match to void; the re-projection derives it
+again for its new sides. Nothing is written until the caller confirms. See
 `docs/specs/2026-11-29-domain-design.md` §4.5.
 
 The domain package exposes four entry points: `@edgepong/domain` (shared kernel: `Result`, errors, ids,

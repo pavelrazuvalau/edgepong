@@ -1,7 +1,8 @@
 /**
  * Multi-stage tournament projection (spec §4.5 "Pipeline"). Pure: the same plan, entries, seed and
  * results always give the same projection. `projectLeniently` is the lenient mode that
- * `simulateCorrection` (TR-11) uses; both share `initializeRuns`, `applyToRuns`, `projectRuns`.
+ * `simulateCorrection` (TR-11) uses; both share `initializeRuns`, `applyToRuns` (apply.ts), the
+ * derived walkovers of withdrawn entries (withdrawals.ts) and `projectRuns`.
  */
 import { domainError } from '../../shared/domain-error.js';
 import { deriveRandom } from '../../shared/random.js';
@@ -24,7 +25,15 @@ import {
   realStandings,
   type StageRun,
 } from './advancement.js';
+import { applyToRuns, projectedFixture } from './apply.js';
 import { validatePlan, type TournamentPlan, type ValidStage } from './plan.js';
+import {
+  deriveWithdrawals,
+  withdrawalRules,
+  type Derivation,
+  type Withdrawal,
+  type WithdrawalRules,
+} from './withdrawals.js';
 
 export interface StageProjection {
   readonly stageId: StageId;
@@ -91,45 +100,17 @@ export function initializeRuns(
   return ok(runs);
 }
 
-/**
- * Index of the stage whose `<stageId>-` starts the fixture id, or −1. At most one does:
- * `validatePlan` rejects stage ids that could share a fixture id (`reason: 'stage-id'`).
- */
-const stageOf = (runs: readonly StageRun[], fixtureId: string): number =>
-  runs.findIndex(({ stage }) => fixtureId.startsWith(`${stage.stageId}-`));
-
-/** A fixture as projected now (real entries, projected status), or `undefined` when unknown. */
-function projectedFixture(runs: readonly StageRun[], fixtureId: FixtureId): Fixture | undefined {
-  const k = stageOf(runs, fixtureId);
-  const run = runs[k];
-  const fixture = run?.stage.format.fixtures(run.state).find((f) => f.id === fixtureId);
-  return fixture === undefined ? undefined : projectFixture(runs, k, fixture);
-}
-
-/**
- * One result, routed by fixture id. `UNKNOWN_FIXTURE` when no stage matches; `FIXTURE_NOT_READY`
- * (`{ fixtureId, status: 'waiting' }`) when a side's slot is not filled yet; otherwise the
- * format decides (its errors pass through).
- */
-export function applyToRuns(
+function stageProjection(
   runs: readonly StageRun[],
-  result: FixtureResult,
-): Result<StageRun[], TournamentError> {
-  const { fixtureId } = result;
-  const k = stageOf(runs, fixtureId);
-  const run = runs[k];
-  if (run === undefined) return err(domainError('UNKNOWN_FIXTURE', { fixtureId }));
-  if (projectedFixture(runs, fixtureId)?.status === 'waiting') {
-    return err(domainError('FIXTURE_NOT_READY', { fixtureId, status: 'waiting' } as const));
-  }
-  const next = run.stage.format.applyResult(run.state, result);
-  if (!next.ok) return next;
-  return ok(runs.map((r, i) => (i === k ? { ...r, state: next.value } : r)));
-}
-
-function stageProjection(runs: readonly StageRun[], k: number, run: StageRun): StageProjection {
+  k: number,
+  run: StageRun,
+  derived: ReadonlySet<FixtureId>,
+): StageProjection {
   const { stage, state } = run;
-  const fixtures = stage.format.fixtures(state).map((f) => projectFixture(runs, k, f));
+  const fixtures = stage.format.fixtures(state).map((f) => {
+    const projected = projectFixture(runs, k, f);
+    return derived.has(f.id) ? { ...projected, derived: true as const } : projected;
+  });
   return {
     stageId: stage.stageId,
     formatId: stage.format.id,
@@ -141,8 +122,13 @@ function stageProjection(runs: readonly StageRun[], k: number, run: StageRun): S
   };
 }
 
-export function projectRuns(runs: readonly StageRun[]): TournamentProjection {
-  const stages = runs.map((run, k) => stageProjection(runs, k, run));
+/** The projection of `runs`; the fixtures in `derived` are marked `derived: true`. */
+export function projectRuns(
+  runs: readonly StageRun[],
+  derived: readonly FixtureId[] = [],
+): TournamentProjection {
+  const marked = new Set(derived);
+  const stages = runs.map((run, k) => stageProjection(runs, k, run, marked));
   return {
     stages,
     complete: stages.every((s) => s.complete),
@@ -155,6 +141,12 @@ export interface ProjectionInput {
   readonly entries: readonly SeededEntry[];
   readonly seed: string;
   readonly results: readonly FixtureResult[];
+  /**
+   * Withdrawn entries (TR-10, spec 2026-12-05 §5.4): each pending fixture of theirs without a
+   * result in `results` gets a derived walkover for the other side (withdrawals.ts), marked
+   * `derived: true`. Absent or empty: nothing is derived.
+   */
+  readonly withdrawn?: readonly Withdrawal[];
 }
 
 /** Plan validation (`PLAN_INVALID`) and every stage initialized, no result applied yet. */
@@ -165,22 +157,35 @@ function start(
   return stages.ok ? initializeRuns(stages.value, input.entries, input.seed) : stages;
 }
 
+/** The walkovers now due, added to those derived before. */
+function settle(progress: Derivation, rules: WithdrawalRules): Result<Derivation, TournamentError> {
+  const next = deriveWithdrawals(progress.runs, rules);
+  if (!next.ok) return next;
+  return ok({ runs: next.value.runs, derived: [...progress.derived, ...next.value.derived] });
+}
+
 /**
  * Validates the plan (`PLAN_INVALID`), initializes every stage and applies `results` in order;
- * the first rejected result is the error (spec §4.5).
+ * the first rejected result is the error (spec §4.5). With `withdrawn`, the walkovers due are
+ * derived before the first result and after each one, so a given result may follow a derived
+ * walkover (a knockout match after a group finished by walkovers); a fixture with a result in
+ * `results` is never derived. The outcome is the same as deriving after all results whenever
+ * that order succeeds.
  */
 export function projectTournament(
-  plan: TournamentPlan,
-  entries: readonly SeededEntry[],
-  seed: string,
-  results: readonly FixtureResult[],
+  input: ProjectionInput,
 ): Result<TournamentProjection, TournamentError> {
-  let runs = start({ plan, entries, seed });
-  for (const result of results) {
-    if (!runs.ok) break;
-    runs = applyToRuns(runs.value, result);
+  const init = start(input);
+  if (!init.ok) return init;
+  const given = input.results.map((r) => r.fixtureId);
+  const rules = withdrawalRules(input.withdrawn ?? [], input.entries, given);
+  let progress = settle({ runs: init.value, derived: [] }, rules);
+  for (const result of input.results) {
+    if (!progress.ok) return progress;
+    const applied = applyToRuns(progress.value.runs, result);
+    progress = applied.ok ? settle({ ...progress.value, runs: applied.value }, rules) : applied;
   }
-  return runs.ok ? ok(projectRuns(runs.value)) : runs;
+  return progress.ok ? ok(projectRuns(progress.value.runs, progress.value.derived)) : progress;
 }
 
 /** Every fixture of the projection by id. */
@@ -201,8 +206,10 @@ export interface LenientProjection {
  * Lenient mode for `simulateCorrection` (TR-11; not exported from the package). Like
  * `projectTournament`, but a result is dropped instead of failing when its fixture is unknown,
  * not `ready` (incl. already done), or its real sides (a, b — order matters) differ from the
- * same fixture in `reference` (the projection before the correction). Every other error, from
- * the plan, a format's initialize or its applyResult, passes through.
+ * same fixture in `reference` (the projection before the correction). Walkovers of `withdrawn`
+ * entries are derived as in `projectTournament`; a dropped result's fixture counts as having no
+ * result, so a withdrawal may then decide it. Every other error, from the plan, a format's
+ * initialize or its applyResult, passes through.
  */
 export function projectLeniently(
   input: ProjectionInput,
@@ -211,17 +218,28 @@ export function projectLeniently(
   const before = fixturesById(reference);
   const init = start(input);
   if (!init.ok) return init;
-  let runs = init.value;
+  // `given` shrinks as results are dropped: a dropped result's fixture may then be derived.
+  const given = new Set(input.results.map((r) => r.fixtureId));
+  const rules: WithdrawalRules = {
+    ...withdrawalRules(input.withdrawn ?? [], input.entries, []),
+    given,
+  };
+  let progress = settle({ runs: init.value, derived: [] }, rules);
   const dropped: FixtureId[] = [];
   for (const result of input.results) {
+    if (!progress.ok) return progress;
+    const { runs } = progress.value;
     const now = projectedFixture(runs, result.fixtureId);
     if (now?.status !== 'ready' || !sameSides(now, before.get(result.fixtureId))) {
       dropped.push(result.fixtureId);
+      given.delete(result.fixtureId);
+      progress = settle(progress.value, rules);
       continue;
     }
-    const next = applyToRuns(runs, result);
-    if (!next.ok) return next;
-    runs = next.value;
+    const applied = applyToRuns(runs, result);
+    progress = applied.ok ? settle({ ...progress.value, runs: applied.value }, rules) : applied;
   }
-  return ok({ projection: projectRuns(runs), dropped });
+  if (!progress.ok) return progress;
+  const { runs, derived } = progress.value;
+  return ok({ projection: projectRuns(runs, derived), dropped });
 }

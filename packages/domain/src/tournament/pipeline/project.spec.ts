@@ -52,7 +52,7 @@ function project(
   results: readonly FixtureResult[],
   seed = 'seed',
 ): TournamentProjection {
-  const res = projectTournament(plan, entries(n), seed, results);
+  const res = projectTournament({ plan, entries: entries(n), seed, results });
   if (!res.ok) throw new Error(`project: ${res.error.code} ${JSON.stringify(res.error.details)}`);
   return res.value;
 }
@@ -78,7 +78,12 @@ function groupResults(plan: TournamentPlan, n: number, stageId: string, groupId:
 
 describe('projectTournament: validation and routing', () => {
   it('returns PLAN_INVALID from plan validation', () => {
-    const res = projectTournament({ stages: [] }, entries(4), 's', []);
+    const res = projectTournament({
+      plan: { stages: [] },
+      entries: entries(4),
+      seed: 's',
+      results: [],
+    });
     expect(res).toEqual({
       ok: false,
       error: { code: 'PLAN_INVALID', details: { reason: 'empty' } },
@@ -86,13 +91,13 @@ describe('projectTournament: validation and routing', () => {
   });
 
   it("passes a format's initialize error through", () => {
-    const res = projectTournament(plan8, entries(3), 's', []);
+    const res = projectTournament({ plan: plan8, entries: entries(3), seed: 's', results: [] });
     expect(res.ok === false && res.error.code).toBe('ENTRIES_INVALID');
   });
 
   it.each([0, 1])('rejects %i entries in a groupSize round robin with ENTRIES_INVALID', (n) => {
     const plan: TournamentPlan = { stages: [groups('grp', { groupSize: 4 })] };
-    expect(projectTournament(plan, entries(n), 's', [])).toEqual({
+    expect(projectTournament({ plan, entries: entries(n), seed: 's', results: [] })).toEqual({
       ok: false,
       error: {
         code: 'ENTRIES_INVALID',
@@ -102,14 +107,28 @@ describe('projectTournament: validation and routing', () => {
   });
 
   it('rejects a result for no known stage with UNKNOWN_FIXTURE', () => {
-    expect(projectTournament(plan8, entries(8), 's', [result('nope-r1-m1')])).toEqual({
+    expect(
+      projectTournament({
+        plan: plan8,
+        entries: entries(8),
+        seed: 's',
+        results: [result('nope-r1-m1')],
+      }),
+    ).toEqual({
       ok: false,
       error: { code: 'UNKNOWN_FIXTURE', details: { fixtureId: 'nope-r1-m1' } },
     });
   });
 
   it("passes the stage format's UNKNOWN_FIXTURE through", () => {
-    expect(projectTournament(plan8, entries(8), 's', [result('ko-r9-m1')])).toEqual({
+    expect(
+      projectTournament({
+        plan: plan8,
+        entries: entries(8),
+        seed: 's',
+        results: [result('ko-r9-m1')],
+      }),
+    ).toEqual({
       ok: false,
       error: { code: 'UNKNOWN_FIXTURE', details: { fixtureId: 'ko-r9-m1' } },
     });
@@ -117,7 +136,9 @@ describe('projectTournament: validation and routing', () => {
 
   it('rejects a duplicate group result with DUPLICATE_RESULT', () => {
     const r = result('grp-g1-r1-m1');
-    expect(projectTournament(plan8, entries(8), 's', [r, r])).toEqual({
+    expect(
+      projectTournament({ plan: plan8, entries: entries(8), seed: 's', results: [r, r] }),
+    ).toEqual({
       ok: false,
       error: { code: 'DUPLICATE_RESULT', details: { fixtureId: 'grp-g1-r1-m1' } },
     });
@@ -125,7 +146,14 @@ describe('projectTournament: validation and routing', () => {
 
   it("passes a format's RESULT_INVALID through", () => {
     const bad: MatchOutcome = { kind: 'played', winner: 'A', games: [[5, 11]] };
-    expect(projectTournament(plan8, entries(8), 's', [result('grp-g1-r1-m1', bad)])).toEqual({
+    expect(
+      projectTournament({
+        plan: plan8,
+        entries: entries(8),
+        seed: 's',
+        results: [result('grp-g1-r1-m1', bad)],
+      }),
+    ).toEqual({
       ok: false,
       error: {
         code: 'RESULT_INVALID',
@@ -138,11 +166,15 @@ describe('projectTournament: validation and routing', () => {
     const plan = (qualifiersPerGroup: number, count: number): TournamentPlan => ({
       stages: [groups('grp', { groupCount: 2, qualifiersPerGroup }, count), knockout('ko')],
     });
-    expect(projectTournament(plan(1, 2), entries(8), 's', [])).toEqual({
+    expect(
+      projectTournament({ plan: plan(1, 2), entries: entries(8), seed: 's', results: [] }),
+    ).toEqual({
       ok: false,
       error: { code: 'PLAN_INVALID', details: { stageId: 'grp', reason: 'advance-count' } },
     });
-    expect(projectTournament(plan(2, 2), entries(8), 's', []).ok).toBe(true);
+    expect(
+      projectTournament({ plan: plan(2, 2), entries: entries(8), seed: 's', results: [] }).ok,
+    ).toBe(true);
   });
 
   it('rejects qualifiers not below the smallest group with CONFIG_INVALID from initialize, naming the stage', () => {
@@ -150,7 +182,7 @@ describe('projectTournament: validation and routing', () => {
     const plan: TournamentPlan = {
       stages: [groups('grp', { groupCount: 2, qualifiersPerGroup: 3 }, 3), knockout('ko')],
     };
-    expect(projectTournament(plan, entries(7), 's', [])).toEqual({
+    expect(projectTournament({ plan, entries: entries(7), seed: 's', results: [] })).toEqual({
       ok: false,
       error: {
         code: 'CONFIG_INVALID',
@@ -163,7 +195,7 @@ describe('projectTournament: validation and routing', () => {
     const plan: TournamentPlan = {
       stages: [groups('grp', { groupSize: 2, qualifiersPerGroup: 2 })],
     };
-    const res = projectTournament(plan, entries(4), 's', []);
+    const res = projectTournament({ plan, entries: entries(4), seed: 's', results: [] });
     expect(res).toEqual({
       ok: false,
       error: {
@@ -177,7 +209,9 @@ describe('projectTournament: validation and routing', () => {
     const plan = (koId: string): TournamentPlan => ({
       stages: [groups('grp', { groupCount: 3 }, 1), knockout(koId)],
     });
-    expect(projectTournament(plan('grp-ko'), entries(6), 's', [])).toEqual({
+    expect(
+      projectTournament({ plan: plan('grp-ko'), entries: entries(6), seed: 's', results: [] }),
+    ).toEqual({
       ok: false,
       error: {
         code: 'PLAN_INVALID',
@@ -199,7 +233,12 @@ describe('projectTournament: draw notes', () => {
 
   it('reports a relaxed level of the knockout draw', () => {
     const keyed = entries(4).map((e, i) => (i < 3 ? { ...e, separationKey: 'k' } : e));
-    const res = projectTournament({ stages: [knockout('ko')] }, keyed, 's', []);
+    const res = projectTournament({
+      plan: { stages: [knockout('ko')] },
+      entries: keyed,
+      seed: 's',
+      results: [],
+    });
     expect(res.ok && stage(res.value, 'ko').drawNotes).toEqual({
       relaxed: [{ kind: 'firstRound', level: 2, reason: 'impossible' }],
     });
@@ -285,7 +324,14 @@ describe('projectTournament: slots', () => {
 
   it('rejects a knockout result before its groups are complete with FIXTURE_NOT_READY', () => {
     const g1 = groupResults(plan8, 8, 'grp', 'g1');
-    expect(projectTournament(plan8, entries(8), 's', [...g1, result('ko-r1-m1')])).toEqual({
+    expect(
+      projectTournament({
+        plan: plan8,
+        entries: entries(8),
+        seed: 's',
+        results: [...g1, result('ko-r1-m1')],
+      }),
+    ).toEqual({
       ok: false,
       error: { code: 'FIXTURE_NOT_READY', details: { fixtureId: 'ko-r1-m1', status: 'waiting' } },
     });
@@ -313,7 +359,14 @@ describe('projectTournament: slots', () => {
     expect(sides(final)).toEqual({ a: null, b: final.b, status: 'waiting' });
     expect(final.b).not.toBeNull();
     expect(stage(p, 'ko').pending).toEqual([]);
-    expect(projectTournament(plan6, entries(6), 's', [...g23, semi, result('ko-r2-m1')])).toEqual({
+    expect(
+      projectTournament({
+        plan: plan6,
+        entries: entries(6),
+        seed: 's',
+        results: [...g23, semi, result('ko-r2-m1')],
+      }),
+    ).toEqual({
       ok: false,
       error: { code: 'FIXTURE_NOT_READY', details: { fixtureId: 'ko-r2-m1', status: 'waiting' } },
     });

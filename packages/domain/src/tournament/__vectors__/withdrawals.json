@@ -1,0 +1,1823 @@
+[
+  {
+    "name": "J4, p12 withdraws after losing its round-1 match: its two remaining group fixtures are walkovers (match points 2 / 0) and the tournament runs as J4",
+    "plan": {
+      "stages": [
+        {
+          "stageId": "grp",
+          "formatId": "round-robin-groups",
+          "config": {
+            "groupCount": 3,
+            "qualifiersPerGroup": 2,
+            "rules": {
+              "gamesToWin": 3,
+              "pointsPerGame": 11,
+              "winBy": 2,
+              "servesPerTurn": 2,
+              "deuceServesPerTurn": 1,
+              "swapEndsInDecider": true
+            }
+          },
+          "advance": {
+            "kind": "top-per-group",
+            "count": 2
+          }
+        },
+        {
+          "stageId": "ko",
+          "formatId": "single-elimination",
+          "config": {
+            "thirdPlace": false,
+            "rules": {
+              "gamesToWin": 3,
+              "pointsPerGame": 11,
+              "winBy": 2,
+              "servesPerTurn": 2,
+              "deuceServesPerTurn": 1,
+              "swapEndsInDecider": true
+            }
+          }
+        }
+      ]
+    },
+    "entries": [
+      {
+        "id": "p01",
+        "rating": 1990
+      },
+      {
+        "id": "p02",
+        "rating": 1980
+      },
+      {
+        "id": "p03",
+        "rating": 1970
+      },
+      {
+        "id": "p04",
+        "rating": 1960
+      },
+      {
+        "id": "p05",
+        "rating": 1950
+      },
+      {
+        "id": "p06",
+        "rating": 1940
+      },
+      {
+        "id": "p07",
+        "rating": 1930
+      },
+      {
+        "id": "p08",
+        "rating": 1920
+      },
+      {
+        "id": "p09",
+        "rating": 1910
+      },
+      {
+        "id": "p10",
+        "rating": 1900
+      },
+      {
+        "id": "p11",
+        "rating": 1890
+      },
+      {
+        "id": "p12",
+        "rating": 1880
+      }
+    ],
+    "seed": "j4",
+    "withdrawn": [
+      {
+        "entryId": "p12",
+        "at": 1000,
+        "after": 4
+      }
+    ],
+    "results": [
+      {
+        "a": "p01",
+        "b": "p06",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p01",
+        "b": "p07",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p06",
+        "b": "p07",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p06",
+        "b": "p12",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p03",
+        "b": "p04",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p03",
+        "b": "p09",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p03",
+        "b": "p10",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p04",
+        "b": "p09",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p04",
+        "b": "p10",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p09",
+        "b": "p10",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p05",
+        "b": "p02",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 8],
+            [9, 11],
+            [11, 7],
+            [11, 9]
+          ]
+        }
+      },
+      {
+        "a": "p05",
+        "b": "p08",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p05",
+        "b": "p11",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p02",
+        "b": "p08",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p02",
+        "b": "p11",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p08",
+        "b": "p11",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "winner": "p03",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "winner": "p04",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "winner": "p01",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "winner": "p05",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 8],
+            [9, 11],
+            [11, 7],
+            [11, 9]
+          ]
+        }
+      },
+      {
+        "winner": "p05",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 8],
+            [9, 11],
+            [11, 7],
+            [11, 9]
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "groups": {
+        "g1": ["p01", "p06", "p07", "p12"],
+        "g2": ["p05", "p02", "p08", "p11"],
+        "g3": ["p03", "p04", "p09", "p10"]
+      },
+      "draw": [
+        "slot:grp:g1:1",
+        null,
+        "slot:grp:g2:2",
+        "slot:grp:g3:1",
+        "slot:grp:g1:2",
+        "slot:grp:g3:2",
+        null,
+        "slot:grp:g2:1"
+      ],
+      "pending": [
+        {
+          "after": 10,
+          "stageId": "ko",
+          "fixtures": ["ko-r1-m3"]
+        },
+        {
+          "after": 16,
+          "stageId": "ko",
+          "fixtures": ["ko-r1-m2", "ko-r1-m3"]
+        }
+      ],
+      "derived": ["grp-g1-r2-m1", "grp-g1-r3-m1"],
+      "complete": true,
+      "finalStandings": [
+        {
+          "entryId": "p05",
+          "rank": 1
+        },
+        {
+          "entryId": "p01",
+          "rank": 2
+        },
+        {
+          "entryId": "p03",
+          "rank": 3
+        },
+        {
+          "entryId": "p04",
+          "rank": 3
+        },
+        {
+          "entryId": "p02",
+          "rank": 5
+        },
+        {
+          "entryId": "p06",
+          "rank": 5
+        },
+        {
+          "entryId": "p07",
+          "rank": 7,
+          "played": 3,
+          "won": 1,
+          "lost": 2,
+          "matchPoints": 4
+        },
+        {
+          "entryId": "p08",
+          "rank": 7
+        },
+        {
+          "entryId": "p09",
+          "rank": 7
+        },
+        {
+          "entryId": "p10",
+          "rank": 10
+        },
+        {
+          "entryId": "p11",
+          "rank": 10
+        },
+        {
+          "entryId": "p12",
+          "rank": 10,
+          "played": 3,
+          "won": 0,
+          "lost": 3,
+          "matchPoints": 1
+        }
+      ]
+    }
+  },
+  {
+    "name": "J4, quarter-finalist p03 withdraws after the groups: ko-r1-m2 is a walkover for p02, which makes the semi-final against p01 ready at once",
+    "plan": {
+      "stages": [
+        {
+          "stageId": "grp",
+          "formatId": "round-robin-groups",
+          "config": {
+            "groupCount": 3,
+            "qualifiersPerGroup": 2,
+            "rules": {
+              "gamesToWin": 3,
+              "pointsPerGame": 11,
+              "winBy": 2,
+              "servesPerTurn": 2,
+              "deuceServesPerTurn": 1,
+              "swapEndsInDecider": true
+            }
+          },
+          "advance": {
+            "kind": "top-per-group",
+            "count": 2
+          }
+        },
+        {
+          "stageId": "ko",
+          "formatId": "single-elimination",
+          "config": {
+            "thirdPlace": false,
+            "rules": {
+              "gamesToWin": 3,
+              "pointsPerGame": 11,
+              "winBy": 2,
+              "servesPerTurn": 2,
+              "deuceServesPerTurn": 1,
+              "swapEndsInDecider": true
+            }
+          }
+        }
+      ]
+    },
+    "entries": [
+      {
+        "id": "p01",
+        "rating": 1990
+      },
+      {
+        "id": "p02",
+        "rating": 1980
+      },
+      {
+        "id": "p03",
+        "rating": 1970
+      },
+      {
+        "id": "p04",
+        "rating": 1960
+      },
+      {
+        "id": "p05",
+        "rating": 1950
+      },
+      {
+        "id": "p06",
+        "rating": 1940
+      },
+      {
+        "id": "p07",
+        "rating": 1930
+      },
+      {
+        "id": "p08",
+        "rating": 1920
+      },
+      {
+        "id": "p09",
+        "rating": 1910
+      },
+      {
+        "id": "p10",
+        "rating": 1900
+      },
+      {
+        "id": "p11",
+        "rating": 1890
+      },
+      {
+        "id": "p12",
+        "rating": 1880
+      }
+    ],
+    "seed": "j4",
+    "withdrawn": [
+      {
+        "entryId": "p03",
+        "at": 5000,
+        "after": 18
+      }
+    ],
+    "results": [
+      {
+        "a": "p01",
+        "b": "p06",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p01",
+        "b": "p07",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p01",
+        "b": "p12",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p06",
+        "b": "p07",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p06",
+        "b": "p12",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p07",
+        "b": "p12",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p03",
+        "b": "p04",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p03",
+        "b": "p09",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p03",
+        "b": "p10",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p04",
+        "b": "p09",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p04",
+        "b": "p10",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p09",
+        "b": "p10",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p05",
+        "b": "p02",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 8],
+            [9, 11],
+            [11, 7],
+            [11, 9]
+          ]
+        }
+      },
+      {
+        "a": "p05",
+        "b": "p08",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p05",
+        "b": "p11",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p02",
+        "b": "p08",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p02",
+        "b": "p11",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p08",
+        "b": "p11",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "winner": "p04",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "winner": "p01",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "winner": "p05",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 8],
+            [9, 11],
+            [11, 7],
+            [11, 9]
+          ]
+        }
+      },
+      {
+        "winner": "p05",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 8],
+            [9, 11],
+            [11, 7],
+            [11, 9]
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "groups": {
+        "g1": ["p01", "p06", "p07", "p12"],
+        "g2": ["p05", "p02", "p08", "p11"],
+        "g3": ["p03", "p04", "p09", "p10"]
+      },
+      "draw": [
+        "slot:grp:g1:1",
+        null,
+        "slot:grp:g2:2",
+        "slot:grp:g3:1",
+        "slot:grp:g1:2",
+        "slot:grp:g3:2",
+        null,
+        "slot:grp:g2:1"
+      ],
+      "pending": [
+        {
+          "after": 18,
+          "stageId": "ko",
+          "fixtures": ["ko-r1-m3", "ko-r2-m1"]
+        }
+      ],
+      "derived": ["ko-r1-m2"],
+      "complete": true,
+      "finalStandings": [
+        {
+          "entryId": "p05",
+          "rank": 1
+        },
+        {
+          "entryId": "p01",
+          "rank": 2
+        },
+        {
+          "entryId": "p02",
+          "rank": 3
+        },
+        {
+          "entryId": "p04",
+          "rank": 3
+        },
+        {
+          "entryId": "p03",
+          "rank": 5
+        },
+        {
+          "entryId": "p06",
+          "rank": 5
+        },
+        {
+          "entryId": "p07",
+          "rank": 7
+        },
+        {
+          "entryId": "p08",
+          "rank": 7
+        },
+        {
+          "entryId": "p09",
+          "rank": 7
+        },
+        {
+          "entryId": "p10",
+          "rank": 10
+        },
+        {
+          "entryId": "p11",
+          "rank": 10
+        },
+        {
+          "entryId": "p12",
+          "rank": 10
+        }
+      ]
+    }
+  },
+  {
+    "name": "J4, both semi-finalists p01 and p03 withdraw, p03 later: p03 reaches the final by walkover, and p05 wins it by walkover",
+    "plan": {
+      "stages": [
+        {
+          "stageId": "grp",
+          "formatId": "round-robin-groups",
+          "config": {
+            "groupCount": 3,
+            "qualifiersPerGroup": 2,
+            "rules": {
+              "gamesToWin": 3,
+              "pointsPerGame": 11,
+              "winBy": 2,
+              "servesPerTurn": 2,
+              "deuceServesPerTurn": 1,
+              "swapEndsInDecider": true
+            }
+          },
+          "advance": {
+            "kind": "top-per-group",
+            "count": 2
+          }
+        },
+        {
+          "stageId": "ko",
+          "formatId": "single-elimination",
+          "config": {
+            "thirdPlace": false,
+            "rules": {
+              "gamesToWin": 3,
+              "pointsPerGame": 11,
+              "winBy": 2,
+              "servesPerTurn": 2,
+              "deuceServesPerTurn": 1,
+              "swapEndsInDecider": true
+            }
+          }
+        }
+      ]
+    },
+    "entries": [
+      {
+        "id": "p01",
+        "rating": 1990
+      },
+      {
+        "id": "p02",
+        "rating": 1980
+      },
+      {
+        "id": "p03",
+        "rating": 1970
+      },
+      {
+        "id": "p04",
+        "rating": 1960
+      },
+      {
+        "id": "p05",
+        "rating": 1950
+      },
+      {
+        "id": "p06",
+        "rating": 1940
+      },
+      {
+        "id": "p07",
+        "rating": 1930
+      },
+      {
+        "id": "p08",
+        "rating": 1920
+      },
+      {
+        "id": "p09",
+        "rating": 1910
+      },
+      {
+        "id": "p10",
+        "rating": 1900
+      },
+      {
+        "id": "p11",
+        "rating": 1890
+      },
+      {
+        "id": "p12",
+        "rating": 1880
+      }
+    ],
+    "seed": "j4",
+    "withdrawn": [
+      {
+        "entryId": "p01",
+        "at": 100,
+        "after": 20
+      },
+      {
+        "entryId": "p03",
+        "at": 200,
+        "after": 20
+      }
+    ],
+    "results": [
+      {
+        "a": "p01",
+        "b": "p06",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p01",
+        "b": "p07",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p01",
+        "b": "p12",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p06",
+        "b": "p07",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p06",
+        "b": "p12",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p07",
+        "b": "p12",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p03",
+        "b": "p04",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p03",
+        "b": "p09",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p03",
+        "b": "p10",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p04",
+        "b": "p09",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p04",
+        "b": "p10",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p09",
+        "b": "p10",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p05",
+        "b": "p02",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 8],
+            [9, 11],
+            [11, 7],
+            [11, 9]
+          ]
+        }
+      },
+      {
+        "a": "p05",
+        "b": "p08",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p05",
+        "b": "p11",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p02",
+        "b": "p08",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p02",
+        "b": "p11",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p08",
+        "b": "p11",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "winner": "p03",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "winner": "p04",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "winner": "p05",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 8],
+            [9, 11],
+            [11, 7],
+            [11, 9]
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "groups": {
+        "g1": ["p01", "p06", "p07", "p12"],
+        "g2": ["p05", "p02", "p08", "p11"],
+        "g3": ["p03", "p04", "p09", "p10"]
+      },
+      "draw": [
+        "slot:grp:g1:1",
+        null,
+        "slot:grp:g2:2",
+        "slot:grp:g3:1",
+        "slot:grp:g1:2",
+        "slot:grp:g3:2",
+        null,
+        "slot:grp:g2:1"
+      ],
+      "derived": ["ko-r2-m1", "ko-r3-m1"],
+      "complete": true,
+      "finalStandings": [
+        {
+          "entryId": "p05",
+          "rank": 1
+        },
+        {
+          "entryId": "p03",
+          "rank": 2
+        },
+        {
+          "entryId": "p01",
+          "rank": 3
+        },
+        {
+          "entryId": "p04",
+          "rank": 3
+        },
+        {
+          "entryId": "p02",
+          "rank": 5
+        },
+        {
+          "entryId": "p06",
+          "rank": 5
+        },
+        {
+          "entryId": "p07",
+          "rank": 7
+        },
+        {
+          "entryId": "p08",
+          "rank": 7
+        },
+        {
+          "entryId": "p09",
+          "rank": 7
+        },
+        {
+          "entryId": "p10",
+          "rank": 10
+        },
+        {
+          "entryId": "p11",
+          "rank": 10
+        },
+        {
+          "entryId": "p12",
+          "rank": 10
+        }
+      ]
+    }
+  },
+  {
+    "name": "J4, both semi-finalists p01 and p03 withdraw at the same instant: the better knockout seed p01 (g1:1) reaches the final, and p05 wins it by walkover",
+    "plan": {
+      "stages": [
+        {
+          "stageId": "grp",
+          "formatId": "round-robin-groups",
+          "config": {
+            "groupCount": 3,
+            "qualifiersPerGroup": 2,
+            "rules": {
+              "gamesToWin": 3,
+              "pointsPerGame": 11,
+              "winBy": 2,
+              "servesPerTurn": 2,
+              "deuceServesPerTurn": 1,
+              "swapEndsInDecider": true
+            }
+          },
+          "advance": {
+            "kind": "top-per-group",
+            "count": 2
+          }
+        },
+        {
+          "stageId": "ko",
+          "formatId": "single-elimination",
+          "config": {
+            "thirdPlace": false,
+            "rules": {
+              "gamesToWin": 3,
+              "pointsPerGame": 11,
+              "winBy": 2,
+              "servesPerTurn": 2,
+              "deuceServesPerTurn": 1,
+              "swapEndsInDecider": true
+            }
+          }
+        }
+      ]
+    },
+    "entries": [
+      {
+        "id": "p01",
+        "rating": 1990
+      },
+      {
+        "id": "p02",
+        "rating": 1980
+      },
+      {
+        "id": "p03",
+        "rating": 1970
+      },
+      {
+        "id": "p04",
+        "rating": 1960
+      },
+      {
+        "id": "p05",
+        "rating": 1950
+      },
+      {
+        "id": "p06",
+        "rating": 1940
+      },
+      {
+        "id": "p07",
+        "rating": 1930
+      },
+      {
+        "id": "p08",
+        "rating": 1920
+      },
+      {
+        "id": "p09",
+        "rating": 1910
+      },
+      {
+        "id": "p10",
+        "rating": 1900
+      },
+      {
+        "id": "p11",
+        "rating": 1890
+      },
+      {
+        "id": "p12",
+        "rating": 1880
+      }
+    ],
+    "seed": "j4",
+    "withdrawn": [
+      {
+        "entryId": "p03",
+        "at": 100,
+        "after": 20
+      },
+      {
+        "entryId": "p01",
+        "at": 100,
+        "after": 20
+      }
+    ],
+    "results": [
+      {
+        "a": "p01",
+        "b": "p06",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p01",
+        "b": "p07",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p01",
+        "b": "p12",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p06",
+        "b": "p07",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p06",
+        "b": "p12",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p07",
+        "b": "p12",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p03",
+        "b": "p04",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p03",
+        "b": "p09",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p03",
+        "b": "p10",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p04",
+        "b": "p09",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p04",
+        "b": "p10",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p09",
+        "b": "p10",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p05",
+        "b": "p02",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 8],
+            [9, 11],
+            [11, 7],
+            [11, 9]
+          ]
+        }
+      },
+      {
+        "a": "p05",
+        "b": "p08",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p05",
+        "b": "p11",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p02",
+        "b": "p08",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p02",
+        "b": "p11",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "a": "p08",
+        "b": "p11",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "winner": "p03",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "winner": "p04",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 5],
+            [11, 6],
+            [11, 7]
+          ]
+        }
+      },
+      {
+        "winner": "p05",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [
+            [11, 8],
+            [9, 11],
+            [11, 7],
+            [11, 9]
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "groups": {
+        "g1": ["p01", "p06", "p07", "p12"],
+        "g2": ["p05", "p02", "p08", "p11"],
+        "g3": ["p03", "p04", "p09", "p10"]
+      },
+      "draw": [
+        "slot:grp:g1:1",
+        null,
+        "slot:grp:g2:2",
+        "slot:grp:g3:1",
+        "slot:grp:g1:2",
+        "slot:grp:g3:2",
+        null,
+        "slot:grp:g2:1"
+      ],
+      "derived": ["ko-r2-m1", "ko-r3-m1"],
+      "complete": true,
+      "finalStandings": [
+        {
+          "entryId": "p05",
+          "rank": 1
+        },
+        {
+          "entryId": "p01",
+          "rank": 2
+        },
+        {
+          "entryId": "p03",
+          "rank": 3
+        },
+        {
+          "entryId": "p04",
+          "rank": 3
+        },
+        {
+          "entryId": "p02",
+          "rank": 5
+        },
+        {
+          "entryId": "p06",
+          "rank": 5
+        },
+        {
+          "entryId": "p07",
+          "rank": 7
+        },
+        {
+          "entryId": "p08",
+          "rank": 7
+        },
+        {
+          "entryId": "p09",
+          "rank": 7
+        },
+        {
+          "entryId": "p10",
+          "rank": 10
+        },
+        {
+          "entryId": "p11",
+          "rank": 10
+        },
+        {
+          "entryId": "p12",
+          "rank": 10
+        }
+      ]
+    }
+  }
+]

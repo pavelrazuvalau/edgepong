@@ -43,7 +43,7 @@ const plan: TournamentPlan = {
 };
 
 function strict(results: readonly FixtureResult[]): TournamentProjection {
-  const res = projectTournament(plan, entries, 's', results);
+  const res = projectTournament({ plan, entries, seed: 's', results });
   if (!res.ok) throw new Error(`project: ${res.error.code}`);
   return res.value;
 }

@@ -31,6 +31,11 @@ export interface Fixture {
   readonly bSlot?: SlotSource;
   readonly status: FixtureStatus;
   readonly outcome?: MatchOutcome;
+  /**
+   * Projection only: `outcome` is a walkover derived because a side withdrew (TR-10,
+   * `ProjectionInput.withdrawn`), not a recorded match — nothing to rate or to void.
+   */
+  readonly derived?: true;
 }
 
 export interface FixtureResult {

@@ -20,6 +20,7 @@ import type { Fixture, FixtureResult, SeededEntry } from './format.js';
 import type { EntryId, FixtureId } from './ids.js';
 import { projectTournament, type TournamentProjection } from './pipeline/project.js';
 import type { TournamentPlan } from './pipeline/plan.js';
+import type { Withdrawal } from './pipeline/withdrawals.js';
 import { seedByRating } from './seeding/by-rating.js';
 import { simulateCorrection } from './simulate-correction.js';
 import j4 from './__vectors__/j4.json' with { type: 'json' };
@@ -66,14 +67,19 @@ function mirror(outcome: MatchOutcome): MatchOutcome {
   return { ...outcome, winner: other(outcome.winner), games };
 }
 
-function project(results: readonly FixtureResult[]): TournamentProjection {
-  const res = projectTournament(plan, entries, seed, results);
+function project(
+  results: readonly FixtureResult[],
+  withdrawn: readonly Withdrawal[] = [],
+): TournamentProjection {
+  const res = projectTournament({ plan, entries, seed, results, withdrawn });
   if (!res.ok) throw new Error(`project: ${res.error.code} ${JSON.stringify(res.error.details)}`);
   return res.value;
 }
 
 const allFixtures = (p: TournamentProjection): readonly Fixture[] =>
   p.stages.flatMap((s) => s.fixtures);
+const fixture = (p: TournamentProjection, id: string): Fixture | undefined =>
+  allFixtures(p).find((f) => f.id === id);
 
 /** The `FixtureResult` for `r` against projection `p`, outcome turned to the fixture's sides. */
 function toResult(p: TournamentProjection, r: J4Result | Correction): FixtureResult {
@@ -227,5 +233,94 @@ describe('simulateCorrection', () => {
       started: [first.fixtureId],
     });
     expect(sim.ok && sim.value.ignoredStarted).toEqual([]);
+  });
+});
+
+describe('simulateCorrection: derived walkovers (TR-10)', () => {
+  const groupsOnly = j4Results.slice(0, 18);
+  const threeNil: MatchOutcome = {
+    kind: 'played',
+    winner: 'A',
+    games: [
+      [11, 5],
+      [11, 6],
+      [11, 7],
+    ],
+  };
+  /** p04 beats p03: g3's winner and runner-up swap, so ko-r1-m2 and ko-r1-m3 are re-paired. */
+  const swapG3 = toResult(project(groupsOnly), { a: 'p04', b: 'p03', outcome: threeNil });
+  const out = (entryId: string): Withdrawal[] => [{ entryId: entryId as EntryId, at: 1 }];
+
+  function simulate(results: readonly FixtureResult[], withdrawn: readonly Withdrawal[]) {
+    const run = () =>
+      simulateCorrection({
+        plan,
+        entries,
+        seed,
+        results,
+        withdrawn,
+        correction: swapG3,
+        started: [],
+      });
+    const sim = run();
+    expect(run()).toEqual(sim);
+    if (!sim.ok) throw new Error(`simulate: ${sim.error.code}`);
+    const voided = new Set<string>(sim.value.voided);
+    const corrected = results.map((r) => (r.fixtureId === swapG3.fixtureId ? swapG3 : r));
+    expect(sim.value.projection).toEqual(
+      project(
+        corrected.filter((r) => !voided.has(r.fixtureId)),
+        withdrawn,
+      ),
+    );
+    return sim.value;
+  }
+
+  it('never voids a derived fixture whose sides change: there is no match to void', () => {
+    const withdrawn = out('p02');
+    expect(fixture(project(groupsOnly, withdrawn), 'ko-r1-m2')).toMatchObject({
+      a: 'p02',
+      b: 'p03',
+      derived: true,
+    });
+    const sim = simulate(groupsOnly, withdrawn);
+    expect(sim.voided).toEqual([]);
+    expect(fixture(sim.projection, 'ko-r1-m2')).toMatchObject({
+      a: 'p02',
+      b: 'p04',
+      outcome: { kind: 'walkover', winner: 'B' },
+      derived: true,
+    });
+  });
+
+  it('voids a given result downstream of a derived walkover, but not the walkover', () => {
+    const withdrawn = out('p02');
+    const semi = toResult(project(groupsOnly, withdrawn), { winner: 'p01', outcome: threeNil });
+    expect(semi.fixtureId).toBe('ko-r2-m1');
+    const sim = simulate([...groupsOnly, semi], withdrawn);
+    expect(sim.voided).toEqual(['ko-r2-m1']);
+    expect(fixture(sim.projection, 'ko-r2-m1')).toMatchObject({
+      a: 'p01',
+      b: 'p04',
+      status: 'ready',
+    });
+  });
+
+  it('voids a given result whose fixture now meets a withdrawn entry, then derives it', () => {
+    const withdrawn = out('p03');
+    const quarter = j4Results[19];
+    if (quarter === undefined) throw new Error('no quarter-final');
+    expect(quarter.fixtureId).toBe('ko-r1-m3');
+    const sim = simulate([...groupsOnly, quarter], withdrawn);
+    expect(sim.voided).toEqual(['ko-r1-m3']);
+    expect(fixture(sim.projection, 'ko-r1-m3')).toMatchObject({
+      a: 'p06',
+      b: 'p03',
+      outcome: { kind: 'walkover', winner: 'A' },
+      derived: true,
+    });
+    const reopened = fixture(sim.projection, 'ko-r1-m2');
+    expect(reopened).toMatchObject({ a: 'p02', b: 'p04', status: 'ready' });
+    expect(reopened).not.toHaveProperty('derived');
   });
 });

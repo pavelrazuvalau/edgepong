@@ -44,22 +44,24 @@ const live = (f: Fixture | undefined): boolean => f?.status === 'ready' || f?.st
  * re-projected leniently against the current projection (`projectLeniently`): a result whose
  * fixture changed participants or is no longer ready is dropped, which in turn drops what
  * waits on it. `voided` = fixtures with a result or in `started` (never the corrected one) that
- * were dropped, whose real sides changed, or that were `ready`/`done` and are neither now. A
+ * were dropped, whose real sides changed, or that were `ready`/`done` and are neither now — so
+ * never a fixture whose only result is a derived walkover (`withdrawn`): there is no match to
+ * void; the derivation follows the corrected projection by itself. A
  * started `bye` or `waiting` fixture with unchanged sides is not voided. Ids in `started` that
  * are no fixture of the current tournament are returned as `ignoredStarted`, not an error.
  */
 export function simulateCorrection(
   input: CorrectionInput,
 ): Result<CorrectionSimulation, TournamentError> {
-  const { plan, entries, seed, results, correction, started } = input;
-  const current = projectTournament(plan, entries, seed, results);
+  const { results, correction, started } = input;
+  const current = projectTournament(input);
   if (!current.ok) return current;
   const { fixtureId } = correction;
   if (!results.some((r) => r.fixtureId === fixtureId)) {
     return err(domainError('UNKNOWN_FIXTURE', { fixtureId }));
   }
   const corrected = results.map((r) => (r.fixtureId === fixtureId ? correction : r));
-  const next = projectLeniently({ plan, entries, seed, results: corrected }, current.value);
+  const next = projectLeniently({ ...input, results: corrected }, current.value);
   if (!next.ok) return next;
   const { projection, dropped } = next.value;
   const before = fixturesById(current.value);
