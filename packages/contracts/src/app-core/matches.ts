@@ -99,7 +99,9 @@ export type LiveMatchState = z.infer<typeof LiveMatchState>;
 
 /**
  * A match as shown. `state` is present only while the match is live; `confirmation` names who confirmed the
- * result and when (MT-7).
+ * result and when (MT-7). `tournament` links a tournament match to the fixture it plays (null for a league
+ * match; MT-5: tournament matches are part of league history). A `voided` match (TR-11) keeps what it had and is
+ * never rated.
  */
 export const MatchView = z
   .strictObject({
@@ -117,6 +119,7 @@ export const MatchView = z
       .strictObject({ by: z.string(), at: z.number().int().nonnegative() })
       .readonly()
       .nullable(),
+    tournament: z.strictObject({ tournamentId: id, fixtureId: id }).readonly().nullable(),
     state: LiveMatchState.optional(),
   })
   .readonly();

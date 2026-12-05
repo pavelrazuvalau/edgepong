@@ -132,6 +132,7 @@ const view = {
   outcome: null,
   playedAt: 1,
   confirmation: null,
+  tournament: null,
 };
 
 describe('LiveMatchState', () => {
@@ -172,6 +173,14 @@ describe('MatchView', () => {
 
   it('rejects an empty league id', () => {
     expect(MatchView.safeParse({ ...view, leagueId: '' }).success).toBe(false);
+  });
+
+  it('carries the tournament link of a voided tournament match (spec 4b §5.2)', () => {
+    const tournament = { tournamentId: b, fixtureId: 'ko-r1-m1' };
+    const voided = { ...view, status: 'voided', tournament };
+    expect(MatchView.parse(voided)).toEqual(voided);
+    expect(MatchView.safeParse({ ...view, tournament: undefined }).success).toBe(false);
+    expect(MatchView.safeParse({ ...view, tournament: { tournamentId: b } }).success).toBe(false);
   });
 });
 

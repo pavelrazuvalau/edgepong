@@ -113,8 +113,20 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   A deleted match stays a record (`deletedAt`): `matches.get` and every command on it (`appendEvents`,
   `correctResult`, `setRated`, `delete`) return `MATCH_DELETED` ("gone"), never `MATCH_NOT_FOUND` ("never
   existed"); as a `matches.list` cursor it keeps its place.
+- **Tournament matches in `matches`** (spec 4b §4.1, §5.2): a linked match (`match.tournament`) is listed with
+  its link (MT-5) and changed only through its tournament — `matches.correctResult`, `delete` and `setRated` on it
+  are `MATCH_MANAGED_BY_TOURNAMENT` before any other check but not-found/deleted. `matches/index.ts` gives
+  `tournaments` what it needs instead: `linkedMatchDraft` (no membership check: the field froze at the draw),
+  `startedEvent`, `voidMatch` (`status: 'voided'`, events and outcome kept), `correctLinkedMatch` (the correction
+  of `matches.correctResult`, shared through `correction.ts`), `tournamentMatchPort.linked` with `fixtureResult` /
+  `occupies` (what a linked match gives its fixture), and `bumpTournamentHistory`. Every change to a linked match
+  record (its start, the batch that ends it, a correction, a void) bumps `tournamentHistory` in the same change set,
+  as a change to a counting match bumps `leagueHistory` (`bumpMatchHistories`); batches that do not end a match do
+  not. A voided match counts for nothing (`countsForRating` is false, like a deleted match), takes no events
+  (`MATCH_NOT_LIVE`) and no correction; `matches.verify` compares only its outcome with the fold of its log, since
+  `voided` is a decision, not a fold result.
 - **Rating projection** (`rating/`): `rating` reads match history only through `RatedHistoryPort`, which `matches`
-  implements (rated, not deleted, ratable matches in `playedAt`, id order, plus `leagueHistory.version`).
+  implements (rated, ratable matches neither deleted nor voided, in `playedAt`, id order, plus `leagueHistory.version`).
   `project(league, history)` is a pure full recompute (`ratingCalculators`); the params hash is the canonical JSON
   of `{ calculator, params }`. `rating.refresh` replaces the league's entries and standings and writes
   `ratingState` with its read version expected (a lost race is `CONCURRENT_MODIFICATION`); when current and not

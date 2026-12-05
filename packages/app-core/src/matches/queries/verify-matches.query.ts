@@ -13,8 +13,10 @@ import { matchReader } from '../match-reader.js';
 /**
  * `matches.verify` (spec 4a §5.4): re-folds the event log of every live-mode match of a league that is not
  * deleted and compares the result with the stored status and outcome (level 1); each difference is a
- * mismatch of kind `match`. After-the-fact outcomes are level 0, nothing to compare. A log that does not fold
- * is level 0 itself broken: `STORAGE_CORRUPTED`. A fold is written with its events, so the check is always
+ * mismatch of kind `match`. After-the-fact outcomes are level 0, nothing to compare. A voided match (spec 4b
+ * §4.1) is compared by its outcome alone: `voided` is a decision (level 0), not a fold result, while the outcome
+ * it kept is still the fold of its log (a voided match takes no events and no correction). A log that does not
+ * fold is level 0 itself broken: `STORAGE_CORRUPTED`. A fold is written with its events, so the check is always
  * `fresh`. Never writes.
  */
 export const verifyMatches = defineQuery<VerifyInput, VerifyView>(
@@ -36,7 +38,7 @@ export const verifyMatches = defineQuery<VerifyInput, VerifyView>(
     }),
 );
 
-/** Whether the fold of the stored log of `m` gives its stored status and outcome. */
+/** Whether the fold of the stored log of `m` gives its stored status (unless voided) and outcome. */
 async function foldsToStored(tx: ReadTx, m: MatchRecord): Promise<boolean> {
   const events = await matchReader.events(tx, m.id);
   const folded = foldMatch(
@@ -50,5 +52,6 @@ async function foldsToStored(tx: ReadTx, m: MatchRecord): Promise<boolean> {
   const state = folded.value;
   const status = state.status === 'in-progress' ? 'live' : state.status;
   const outcome = state.status === 'in-progress' ? null : state.outcome;
-  return m.status === status && canonicalJson(m.outcome) === canonicalJson(outcome);
+  const sameStatus = m.status === 'voided' || m.status === status;
+  return sameStatus && canonicalJson(m.outcome) === canonicalJson(outcome);
 }

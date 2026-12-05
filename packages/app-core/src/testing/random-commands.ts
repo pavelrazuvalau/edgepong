@@ -2,7 +2,9 @@ import type { MemberView } from '@edgepong/contracts';
 import type { RandomSource, Result } from '@edgepong/domain';
 import type { AppCoreError } from '../shared/app-core-error.js';
 import type { Ctx } from '../shared/ctx.js';
+import type { IdGenerator } from '../shared/id-generator.js';
 import { must, newLeague, newPlayer, setUpMe, type Harness } from './journey-harness.js';
+import { commitVoid, seedLinkedMatch } from './linked-matches.js';
 import { BO1, eventIdOf } from './match-fixtures.js';
 import { touchRatingState } from './racing-store.js';
 import { oneIn, pick, randomLiveScript, randomOutcome } from './random-outcomes.js';
@@ -19,6 +21,8 @@ const WEIGHTS = {
   setRated: 2,
   delete: 1,
   refresh: 2,
+  seedLinked: 2,
+  voidLinked: 1,
 } as const;
 
 export type CommandKind = keyof typeof WEIGHTS;
@@ -41,6 +45,9 @@ export interface World {
   /** The next scorer event id number (`eventIdOf`). */
   nextEvent: number;
   nextPlayer: number;
+  /** Ids of the tournament-linked matches the suite seeds straight into the store (`seedLinked`). */
+  readonly seedIds: IdGenerator;
+  nextFixture: number;
 }
 
 /** One drawn command: `outcome` is `ok`, the error code, or `skip` when nothing fit (e.g. no match yet). */
@@ -62,8 +69,27 @@ export async function setUpWorld(h: Harness, random: RandomSource): Promise<Worl
     await newLeague(h, ctx, 'Office', players),
     await newLeague(h, ctx, 'Training', players),
   ];
-  return { h, ctx, random, leagues, nextEvent: 1, nextPlayer: 1 };
+  return {
+    h,
+    ctx,
+    random,
+    leagues,
+    nextEvent: 1,
+    nextPlayer: 1,
+    seedIds: seedIds(),
+    nextFixture: 1,
+  };
 }
+
+/** UUID v7-shaped ids distinct from `SequentialIds` and `eventIdOf` output. */
+function seedIds(): IdGenerator {
+  let n = 0;
+  return { next: () => `00000000-eeee-7000-8000-${(n++).toString(16).padStart(12, '0')}` };
+}
+
+/** The tournament every seeded linked match of a league belongs to (one per league, by its id). */
+const tournamentOf = (leagueId: string): string =>
+  `${leagueId.slice(0, 9)}dddd${leagueId.slice(13)}`;
 
 function drawKind(random: RandomSource): CommandKind {
   const entries = Object.entries(WEIGHTS) as [CommandKind, number][];
@@ -118,13 +144,27 @@ async function twoMembers(w: World, leagueId: string): Promise<[string, string] 
   return a === undefined || b === undefined ? undefined : [a, b];
 }
 
-/** A random match of the league that is not deleted (and, with `ended`, not live), or undefined. */
+/**
+ * A random league match (not linked to a tournament: the 4a commands refuse those) that is not deleted (and, with
+ * `ended`, not live), or undefined.
+ */
 async function someMatch(w: World, leagueId: string, ended = false) {
   const matches = await allMatches(w.h.core, w.ctx, leagueId);
   return pick(
     w.random,
-    matches.filter((m) => !ended || m.status !== 'live'),
+    matches.filter((m) => m.tournament === null && (!ended || m.status !== 'live')),
   );
+}
+
+/** Scores a live match with a random Bo1 script through `matches.appendEvents`: to its end, or only its body. */
+async function playScript(w: World, matchId: string, toTheEnd: boolean): Promise<string> {
+  const script = randomLiveScript(w.random);
+  const batch = (events: typeof script.body) =>
+    events.map((event) => ({ eventId: eventIdOf(w.nextEvent++), event }));
+  const body = await w.h.core.matches.appendEvents(w.ctx, { matchId, events: batch(script.body) });
+  if (!body.ok || !toTheEnd) return outcomeOf(body);
+  const end = { matchId, events: batch(script.end), confirmation };
+  return outcomeOf(await w.h.core.matches.appendEvents(w.ctx, end));
 }
 
 const confirmation = { confirmed: true } as const;
@@ -177,17 +217,7 @@ const RUN: Record<CommandKind, (w: World, leagueId: string) => Promise<string>> 
     const start = { leagueId, a: pair[0], b: pair[1], rules: BO1, firstServer: 'A', leftSide: 'B' };
     const started = await w.h.core.matches.start(w.ctx, start);
     if (!started.ok) return started.error.code;
-    const matchId = started.value.id;
-    const script = randomLiveScript(w.random);
-    const batch = (events: typeof script.body) =>
-      events.map((event) => ({ eventId: eventIdOf(w.nextEvent++), event }));
-    const body = await w.h.core.matches.appendEvents(w.ctx, {
-      matchId,
-      events: batch(script.body),
-    });
-    if (!body.ok) return body.error.code;
-    const end = { matchId, events: batch(script.end), confirmation };
-    return outcomeOf(await w.h.core.matches.appendEvents(w.ctx, end));
+    return playScript(w, started.value.id, true);
   },
   correct: async (w, leagueId) => {
     const match = await someMatch(w, leagueId, true);
@@ -206,6 +236,39 @@ const RUN: Record<CommandKind, (w: World, leagueId: string) => Promise<string>> 
     const match = await someMatch(w, leagueId);
     if (match === undefined) return 'skip';
     return outcomeOf(await w.h.core.matches.delete(w.ctx, { matchId: match.id }));
+  },
+  // Tournament matches before the tournament use cases exist (spec 4b §4.1): seeded through the store, a finished
+  // one entered after the fact or a live one, then left as it is, scored a little, or scored to its end.
+  seedLinked: async (w, leagueId) => {
+    const pair = await twoMembers(w, leagueId);
+    if (pair === undefined) return 'skip';
+    const live = oneIn(w.random, 2);
+    const match = await seedLinkedMatch(
+      { store: w.h.racing.store, ids: w.seedIds },
+      {
+        leagueId,
+        a: pair[0],
+        b: pair[1],
+        rules: BO1,
+        rated: !oneIn(w.random, 5),
+        link: { tournamentId: tournamentOf(leagueId), fixtureId: `f-${w.nextFixture++}` },
+        now: w.h.clock.now(),
+        ...(live ? {} : { outcome: randomOutcome(w.random, BO1) }),
+      },
+    );
+    const plays = live ? w.random.nextInt(3) : 0;
+    return plays === 0 ? 'ok' : playScript(w, match.id, plays === 2);
+  },
+  // `voidMatch` as a tournament cancel or correction uses it, on any linked match that is not voided yet.
+  voidLinked: async (w, leagueId) => {
+    const matches = await allMatches(w.h.core, w.ctx, leagueId);
+    const match = pick(
+      w.random,
+      matches.filter((m) => m.tournament !== null && m.status !== 'voided'),
+    );
+    if (match === undefined) return 'skip';
+    await commitVoid({ store: w.h.racing.store }, match.id, w.h.clock.now());
+    return 'ok';
   },
   refresh: async (w, leagueId) => {
     const input = { leagueId, full: oneIn(w.random, 3) };

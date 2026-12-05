@@ -5,18 +5,19 @@ import { defineCommand } from '../../shared/use-case.js';
 import { bumpHistory } from '../history.js';
 import { readView } from '../match-reader.js';
 import { countsForRating } from '../ratability.js';
-import { requireMatch } from '../require-match.js';
+import { requireLeagueMatch } from '../require-match.js';
 
 /**
- * `matches.setRated` (MT-3): makes a match rated or friendly after the fact. The watermark is bumped only when
- * this changes whether the match counts for the rating; setting the current value writes and reports nothing.
+ * `matches.setRated` (MT-3): makes a league match rated or friendly after the fact. The watermark is bumped only
+ * when this changes whether the match counts for the rating; setting the current value writes and reports
+ * nothing. A tournament match takes `rated` from its tournament: `MATCH_MANAGED_BY_TOURNAMENT` (spec 4b §5.2).
  */
 export const setRated = defineCommand<SetRatedInput, MatchView>(
   'matches.setRated',
   SetRatedInput,
   (deps, _ctx, input) =>
     deps.store.read(async (tx) => {
-      const found = await requireMatch(tx, input.matchId);
+      const found = await requireLeagueMatch(tx, input.matchId);
       if (!found.ok) return found;
       const { version, ...match } = found.value;
       if (match.rated === input.rated) {

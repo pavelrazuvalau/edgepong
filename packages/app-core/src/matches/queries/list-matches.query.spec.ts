@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { addMember, createLeague } from '../../leagues/index.js';
 import { appError } from '../../shared/app-core-error.js';
-import { leagueWithTwo, OPPONENT_ID, recordJ3, startBo1 } from '../../testing/match-fixtures.js';
+import {
+  BO1,
+  leagueWithTwo,
+  OPPONENT_ID,
+  recordJ3,
+  startBo1,
+} from '../../testing/match-fixtures.js';
+import { commitVoid, seedLinkedMatch } from '../../testing/linked-matches.js';
 import { ACTOR_ID, seedPlayer } from '../../testing/use-case-setup.js';
 import { deleteMatch } from '../commands/delete-match.command.js';
 import { listMatches } from './list-matches.query.js';
@@ -41,6 +48,31 @@ describe('listMatches (MT-5)', () => {
           ],
         },
       }),
+    ]);
+  });
+
+  it('shows a tournament match with its link and a voided one with its status (MT-5, spec 4b §5.2)', async () => {
+    const s = await leagueWithTwo();
+    const league = await recordJ3(s, { playedAt: 10 });
+    const seed = (fixtureId: string, playedAt: number) =>
+      seedLinkedMatch(s.deps, {
+        leagueId: s.leagueId,
+        a: ACTOR_ID,
+        b: OPPONENT_ID,
+        rules: BO1,
+        rated: true,
+        link: { tournamentId: '00000000-0009-7000-8000-00000000000a', fixtureId },
+        now: playedAt,
+        outcome: { kind: 'played', winner: 'A', games: [[11, 3]] },
+      });
+    const linked = await seed('g-1', 30);
+    const voided = await seed('g-2', 20);
+    await commitVoid(s.deps, voided.id, s.clock.now());
+    const page = await list(s);
+    expect(page.matches.map((m) => [m.id, m.status, m.tournament])).toEqual([
+      [linked.id, 'finished', linked.tournament],
+      [voided.id, 'voided', voided.tournament],
+      [league, 'finished', null],
     ]);
   });
 

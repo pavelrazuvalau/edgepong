@@ -1,8 +1,18 @@
 import type { ScoreEvent } from '@edgepong/contracts';
 import { describe, expect, it } from 'vitest';
 import { appError } from '../../shared/app-core-error.js';
-import { batch, leagueWithTwo, points, recordJ3, startBo1 } from '../../testing/match-fixtures.js';
+import {
+  batch,
+  BO1,
+  leagueWithTwo,
+  OPPONENT_ID,
+  points,
+  recordJ3,
+  startBo1,
+} from '../../testing/match-fixtures.js';
+import { commitVoid, seedLinkedMatch } from '../../testing/linked-matches.js';
 import { overwrite } from '../../testing/rating-fixtures.js';
+import { ACTOR_ID } from '../../testing/use-case-setup.js';
 import { appendEvents } from '../commands/append-events.command.js';
 import { correctResult } from '../commands/correct-result.command.js';
 import { deleteMatch } from '../commands/delete-match.command.js';
@@ -100,6 +110,34 @@ describe('matches.verify (spec 4a §5.4)', () => {
         [retired, noOutcome].map((id) => ({ level: 1, kind: 'match', id })),
       ),
     );
+  });
+
+  it('voided live matches — voided while live or after they finished — compare only their outcome', async () => {
+    const s = await leagueWithTwo();
+    const seed = (fixtureId: string) =>
+      seedLinkedMatch(s.deps, {
+        leagueId: s.leagueId,
+        a: ACTOR_ID,
+        b: OPPONENT_ID,
+        rules: BO1,
+        rated: true,
+        link: { tournamentId: '00000000-0009-7000-8000-00000000000a', fixtureId },
+        now: s.clock.now(),
+      });
+    const inPlay = (await seed('g-1')).id;
+    await appendEvents(s.deps)(s.ctx, { matchId: inPlay, events: batch(1, points('A', 2)) });
+    const finished = (await seed('g-2')).id;
+    const done = { matchId: finished, events: batch(10, points('A', 11)) };
+    await appendEvents(s.deps)(s.ctx, { ...done, confirmation: { confirmed: true } });
+    const corrupted = (await seed('g-3')).id;
+    const ended = { matchId: corrupted, events: batch(30, points('A', 11)) };
+    await appendEvents(s.deps)(s.ctx, { ...ended, confirmation: { confirmed: true } });
+    for (const id of [inPlay, finished, corrupted]) await commitVoid(s.deps, id, s.clock.now());
+    await overwrite(s.deps.store, 'match', corrupted, {
+      outcome: { kind: 'played', winner: 'B', games: [[0, 11]] },
+    });
+
+    expect(await verify(s)).toEqual(result(s, [{ level: 1, kind: 'match', id: corrupted }]));
   });
 
   it('a league without matches has no mismatches', async () => {

@@ -1,11 +1,12 @@
-import { StartMatchInput, type MatchView, type ScoreEvent } from '@edgepong/contracts';
+import { StartMatchInput, type MatchView } from '@edgepong/contracts';
 import { err, ok } from '@edgepong/domain';
 import { checkRules, leagueReader, memberPort } from '../../leagues/index.js';
 import { appError } from '../../shared/app-core-error.js';
 import { ChangeSet, type RecordDraft } from '../../shared/change-set.js';
 import { defineCommand } from '../../shared/use-case.js';
 import { liveState, toMatchView } from '../match-reader.js';
-import { newEventId, newEventRecordId, newMatchId } from '../new-ids.js';
+import { newMatchId } from '../new-ids.js';
+import { startedEvent } from '../started-event.js';
 
 /**
  * `matches.start` (MT-1): a live match between two distinct active members, with the league's default rules
@@ -50,21 +51,7 @@ export const startMatch = defineCommand<StartMatchInput, MatchView>(
       createdAt: now,
       updatedAt: now,
     };
-    const started: ScoreEvent = {
-      type: 'match.started',
-      firstServer: input.firstServer,
-      sides: { left: input.leftSide },
-    };
-    const event: RecordDraft<'matchEvent'> = {
-      id: newEventRecordId(deps),
-      matchId: match.id,
-      seq: 1,
-      eventId: newEventId(deps),
-      event: started,
-      recordedAt: now,
-      createdAt: now,
-      updatedAt: now,
-    };
+    const event = startedEvent(deps, match.id, input, now);
     return ok({
       // Both memberships are read checks: a removal that commits first makes this start conflict (MT-1).
       changes: ChangeSet.empty
@@ -72,7 +59,7 @@ export const startMatch = defineCommand<StartMatchInput, MatchView>(
         .expect('membership', b.id, b.version)
         .put('match', match, null)
         .put('matchEvent', event, null),
-      value: toMatchView(match, liveState(match, [started])),
+      value: toMatchView(match, liveState(match, [event.event])),
       events: [],
       log: [{ event: 'match.started', fields: { matchId: match.id, leagueId: league.id } }],
     });

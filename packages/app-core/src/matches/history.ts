@@ -1,6 +1,11 @@
-import { ChangeSet } from '../shared/change-set.js';
+import type { ChangeSet, RecordDraft } from '../shared/change-set.js';
 import type { LeagueId } from '../shared/ids.js';
 import type { ReadTx } from '../shared/store.js';
+import { countsForRating } from './ratability.js';
+import { bumpTournamentHistory } from './tournament-history.js';
+
+/** What `countsForRating` reads of a match. */
+type MatchCounts = Parameters<typeof countsForRating>[0];
 
 /**
  * Adds a bump of the league's rating watermark to `changes` (spec 4a §5.3): `version + 1` with the read
@@ -19,4 +24,31 @@ export async function bumpHistory(
   }
   const { version, ...fields } = current;
   return changes.put('leagueHistory', { ...fields, updatedAt: now }, version);
+}
+
+/** One change to a match: the record before (null for a new match), after, and the time of the command. */
+export interface MatchChange {
+  readonly before: MatchCounts | null;
+  readonly after: MatchCounts & Pick<RecordDraft<'match'>, 'leagueId' | 'tournament'>;
+  readonly now: number;
+}
+
+/**
+ * Adds the watermark bumps of one change to a match: its league's when it counts for the rating before or after,
+ * and its tournament's whenever it is linked (spec 4b §5.2: every change to a linked match moves the tournament
+ * version).
+ */
+export async function bumpMatchHistories(
+  tx: ReadTx,
+  changes: ChangeSet,
+  { before, after, now }: MatchChange,
+): Promise<ChangeSet> {
+  let next = changes;
+  if ((before !== null && countsForRating(before)) || countsForRating(after)) {
+    next = await bumpHistory(tx, next, after.leagueId, now);
+  }
+  if (after.tournament !== null) {
+    next = await bumpTournamentHistory(tx, next, after.tournament.tournamentId, now);
+  }
+  return next;
 }

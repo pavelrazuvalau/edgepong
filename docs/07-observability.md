@@ -110,8 +110,8 @@ infrastructure failures are thrown as `StorageError` with the original error as 
 | `NOT_A_MEMBER` | the player is not an active member of the league | returned |
 | `ALREADY_A_MEMBER` | the player is already an active member of the league | returned |
 | `SAME_PLAYER` | both sides of a match are the same player | returned |
-| `MATCH_NOT_LIVE` | a live-scoring command targets a match that is not live | returned |
-| `MATCH_NOT_FINISHED` | a command needs a finished or abandoned match (`matches.correctResult` on a live one) | returned |
+| `MATCH_NOT_LIVE` | a live-scoring command targets a match that is not live (ended or voided) | returned |
+| `MATCH_NOT_FINISHED` | a command needs a finished or abandoned match (a correction of a live or voided one) | returned |
 | `MATCH_DELETED` | the match was deleted: "gone", not "never existed" (`MATCH_NOT_FOUND`); also from `matches.get` and `matches.appendEvents` | returned |
 | `RESULT_INVALID` | a recorded outcome violates the rules of the match | returned |
 | `RULES_INVALID` | match rules fail validation | returned |
