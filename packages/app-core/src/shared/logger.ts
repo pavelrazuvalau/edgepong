@@ -7,9 +7,13 @@ export type BusinessLogEvent =
   | 'match.finished'
   | 'match.corrected'
   | 'match.deleted'
+  | 'match.voided'
   | 'league.created'
   | 'rating.refreshed'
-  | 'tournament.created';
+  | 'tournament.created'
+  | 'tournament.drawn'
+  | 'tournament.draw_undone'
+  | 'tournament.cancelled';
 
 /** What `createAppCore` logs about the rating refresh that follows a committed command. */
 export type RefreshLogEvent = 'rating.refresh.conflict' | 'rating.refresh.failed';

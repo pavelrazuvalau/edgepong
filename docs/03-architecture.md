@@ -119,7 +119,8 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   `tournaments` what it needs instead: `linkedMatchDraft` (no membership check: the field froze at the draw),
   `startedEvent`, `voidMatch` (`status: 'voided'`, events and outcome kept), `correctLinkedMatch` (the correction
   of `matches.correctResult`, shared through `correction.ts`), `tournamentMatchPort.linked` with `fixtureResult` /
-  `occupies` (what a linked match gives its fixture), and `bumpTournamentHistory`. Every change to a linked match
+  `occupies` (what a linked match gives its fixture), `tournamentMatchPort.everLinked` (deleted ones too), and
+  `bumpTournamentHistory`. Every change to a linked match
   record (its start, the batch that ends it, a correction, a void) bumps `tournamentHistory` in the same change set,
   as a change to a counting match bumps `leagueHistory` (`bumpMatchHistories`); batches that do not end a match do
   not. A voided match counts for nothing (`countsForRating` is false, like a deleted match), takes no events
@@ -135,6 +136,15 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   Plans are judged by the domain (`validatePlan` → `PLAN_INVALID` with its details) and stored as given. Only a
   draft changes (`TOURNAMENT_NOT_DRAFT`); an entry change also puts the tournament record, so the view version
   `"<tournament.version>.<tournamentHistory.version or 0>"` moves with every change to the projection's inputs.
+  `tournaments.draw` re-checks every entry is an active member (`NOT_A_MEMBER`, a read check each), sorts the
+  entries by player id, seeds them with the domain (`seedByRating` / `seedManual` / `seedRandom`,
+  `deriveRandom(seed, 'seeding')`, `seed` a fresh `IdGenerator` id stored in `draw`) and requires the projection
+  of the draw to initialize (`ENTRIES_INVALID` / `PLAN_INVALID` with the stage). Ratings for seeding come through
+  `SeedingRatingsPort` (`tournaments/seeding-ratings.ts`), which `rating` implements (`rating/seeding-port.ts`:
+  `currentRatings`, else the league's start rating) — `tournaments` → `rating`, never back. `undoDraw` is refused
+  while any match was ever linked, voided or deleted ones too (`tournamentMatchPort.everLinked`,
+  `TOURNAMENT_HAS_MATCHES`); `cancel` voids every live linked match (`voidMatch`) and keeps the draw, so a
+  cancelled tournament still projects.
 - **Rating projection** (`rating/`): `rating` reads match history only through `RatedHistoryPort`, which `matches`
   implements (rated, ratable matches neither deleted nor voided, in `playedAt`, id order, plus `leagueHistory.version`).
   `project(league, history)` is a pure full recompute (`ratingCalculators`); the params hash is the canonical JSON

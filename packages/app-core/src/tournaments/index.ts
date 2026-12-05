@@ -3,6 +3,9 @@ export { updateTournament } from './commands/update-tournament.command.js';
 export { addEntry } from './commands/add-entry.command.js';
 export { removeEntry } from './commands/remove-entry.command.js';
 export { deleteTournament } from './commands/delete-tournament.command.js';
+export { drawTournament } from './commands/draw-tournament.command.js';
+export { undoDraw } from './commands/undo-draw.command.js';
+export { cancelTournament } from './commands/cancel-tournament.command.js';
 export { getTournament } from './queries/get-tournament.query.js';
 export { listTournaments } from './queries/list-tournaments.query.js';
 export {

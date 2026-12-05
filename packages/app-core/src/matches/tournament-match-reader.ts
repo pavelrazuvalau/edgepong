@@ -7,11 +7,20 @@ import type { MatchRecord } from './match.record.js';
 export interface TournamentMatchPort {
   /** The kept (not deleted) matches linked to the tournament, in any status, by fixture id, then match id. */
   linked(tx: ReadTx, tournamentId: TournamentId): Promise<readonly MatchRecord[]>;
+  /**
+   * Every match ever linked to the tournament — deleted and voided ones too — by fixture id, then match id
+   * (spec 4b §5.1: a draw is undone only while none exists).
+   */
+  everLinked(tx: ReadTx, tournamentId: TournamentId): Promise<readonly MatchRecord[]>;
 }
+
+const everLinked = (tx: ReadTx, tournamentId: TournamentId): Promise<readonly MatchRecord[]> =>
+  tx.byIndex('match', 'byTournament', tournamentId);
 
 export const tournamentMatchPort: TournamentMatchPort = {
   linked: async (tx, tournamentId) =>
-    (await tx.byIndex('match', 'byTournament', tournamentId)).filter((m) => m.deletedAt === null),
+    (await everLinked(tx, tournamentId)).filter((m) => m.deletedAt === null),
+  everLinked,
 };
 
 type Ended = Pick<MatchRecord, 'status' | 'outcome'>;

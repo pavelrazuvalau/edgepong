@@ -54,5 +54,9 @@ describe('tournamentMatchPort.linked', () => {
       [finished.id, 'finished'],
       [voided.id, 'voided'],
     ]);
+    // Every match ever linked, the deleted one too (what `undoDraw` counts, spec 4b §5.1).
+    const ever = await deps.store.read((tx) => tournamentMatchPort.everLinked(tx, T1));
+    expect(ever.map((m) => m.id)).toEqual([live.id, finished.id, voided.id, deleted.id]);
+    expect(await deps.store.read((tx) => tournamentMatchPort.everLinked(tx, T2))).toHaveLength(1);
   });
 });
