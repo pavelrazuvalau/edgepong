@@ -8,6 +8,8 @@ coverage/
 .env.*
 !.env.example
 data/
+# The app core's `data` context (export/import) is source, not runtime data.
+!packages/app-core/src/data/
 *.db
 *.db-wal
 *.db-shm

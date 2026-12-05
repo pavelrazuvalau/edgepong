@@ -1,14 +1,13 @@
 import { VerifyInput, type VerifyMismatch, type VerifyView } from '@edgepong/contracts';
 import { err, ok } from '@edgepong/domain';
-import { foldMatch } from '@edgepong/domain/scoring';
 import { leagueReader } from '../../leagues/index.js';
 import { appError } from '../../shared/app-core-error.js';
-import { canonicalJson } from '../../shared/canonical-json.js';
 import { StorageError } from '../../shared/storage-error.js';
 import type { ReadTx } from '../../shared/store.js';
 import { defineQuery } from '../../shared/use-case.js';
 import type { MatchRecord } from '../match.record.js';
 import { matchReader } from '../match-reader.js';
+import { checkStoredFold } from '../stored-fold.js';
 
 /**
  * `matches.verify` (spec 4a §5.4): re-folds the event log of every live-mode match of a league that is not
@@ -41,17 +40,16 @@ export const verifyMatches = defineQuery<VerifyInput, VerifyView>(
 /** Whether the fold of the stored log of `m` gives its stored status (unless voided) and outcome. */
 async function foldsToStored(tx: ReadTx, m: MatchRecord): Promise<boolean> {
   const events = await matchReader.events(tx, m.id);
-  const folded = foldMatch(
-    m.rules,
+  const checked = checkStoredFold(
+    m,
     events.map((e) => e.event),
   );
-  if (!folded.ok || folded.value.status === 'not-started') {
-    const reason = folded.ok ? 'log-not-started' : folded.error.code;
-    throw new StorageError('STORAGE_CORRUPTED', { kind: 'matchEvent', id: m.id, reason });
+  if (!checked.folds) {
+    throw new StorageError('STORAGE_CORRUPTED', {
+      kind: 'matchEvent',
+      id: m.id,
+      reason: checked.reason,
+    });
   }
-  const state = folded.value;
-  const status = state.status === 'in-progress' ? 'live' : state.status;
-  const outcome = state.status === 'in-progress' ? null : state.outcome;
-  const sameStatus = m.status === 'voided' || m.status === status;
-  return sameStatus && canonicalJson(m.outcome) === canonicalJson(outcome);
+  return checked.same;
 }

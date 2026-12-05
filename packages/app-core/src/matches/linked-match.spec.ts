@@ -56,6 +56,7 @@ function recordingStore(inner: Store) {
   const commits: string[][] = [];
   const store: Store = {
     read: (fn) => inner.read(fn),
+    replaceAll: (records) => inner.replaceAll(records),
     commit: (changes) => {
       commits.push(changes.changes.map((c) => `${c.op} ${c.kind}`));
       return inner.commit(changes);

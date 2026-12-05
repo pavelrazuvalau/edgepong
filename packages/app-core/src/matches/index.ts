@@ -15,6 +15,7 @@ export { checkOutcome } from './check-outcome.js';
 export { matchPlayers } from './match-players.js';
 export { ratedHistory, type RatedHistory, type RatedHistoryPort } from './rated-history.js';
 export { verifyMatches } from './queries/verify-matches.query.js';
+export { checkStoredFold, type StoredFold } from './stored-fold.js';
 export { startedEvent, type StartSides } from './started-event.js';
 export {
   correctLinkedMatch,

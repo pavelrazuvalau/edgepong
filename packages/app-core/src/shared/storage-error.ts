@@ -9,6 +9,7 @@ export type StorageErrorCode = Extract<ErrorCode, `STORAGE_${string}`>;
 /**
  * Why a store failed: the closed set of `StorageError` reasons, so a log line maps to one known situation (07 §2).
  * `STORAGE_CORRUPTED`: a record fails its schema (`invalid-record`), names a missing one (`dangling-reference`),
+ * takes a key or unique index key another record of `Store.replaceAll` holds (`duplicate-key`),
  * the database lacks a store or index the code expects (`schema-mismatch`), a stored match log does not fold
  * (`log-not-started`, `live-log-ended`, or the domain's `ScoringErrorCode`), or the rating projection or its
  * inputs are inconsistent (`not-in-rated-history`, `no-rating-entries`, a `RatingErrorCode`, `UNKNOWN_STRATEGY`),
@@ -18,6 +19,7 @@ export type StorageErrorCode = Extract<ErrorCode, `STORAGE_${string}`>;
 export type StorageFailureReason =
   | 'invalid-record'
   | 'dangling-reference'
+  | 'duplicate-key'
   | 'schema-mismatch'
   | 'log-not-started'
   | 'live-log-ended'

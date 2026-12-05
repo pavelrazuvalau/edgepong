@@ -9,7 +9,12 @@ import type {
   ReplaceScopeChange,
 } from '../shared/change-set.js';
 import { indexesOf } from '../shared/indexes.js';
-import { RECORD_SCHEMAS, type AnyRecord, type RecordKind } from '../shared/records.js';
+import {
+  RECORD_KINDS,
+  RECORD_SCHEMAS,
+  type AnyRecord,
+  type RecordKind,
+} from '../shared/records.js';
 import { StorageError } from '../shared/storage-error.js';
 import type { ConcurrentModification } from '../shared/store.js';
 import { compareKeys, entriesOf } from './index-keys.js';
@@ -61,6 +66,31 @@ export function applyChanges(
   });
   if (conflicts.length > 0) return err(appError('CONCURRENT_MODIFICATION', { conflicts }));
   return ok({ ...tables, ...Object.fromEntries(draft) });
+}
+
+/**
+ * The tables of `Store.replaceAll`: every given record checked against its schema first, then stored kind by kind
+ * (`RECORD_KINDS` order); a taken id or unique index key throws `STORAGE_CORRUPTED { reason: 'duplicate-key' }`.
+ */
+export function replacedTables(
+  records: Readonly<Partial<Record<RecordKind, readonly AnyRecord[]>>>,
+): Tables {
+  const given = RECORD_KINDS.map(
+    (kind) => [kind, (records[kind] ?? []).map((r) => validated(kind, r))] as const,
+  );
+  const tables: Partial<Record<RecordKind, ReadonlyMap<string, AnyRecord>>> = {};
+  for (const [kind, rows] of given) {
+    const table: Table = new Map();
+    for (const record of rows) {
+      if (table.has(record.id) || clashesOnUniqueIndex(table, kind, record)) {
+        const details = { kind, id: record.id, reason: 'duplicate-key' } as const;
+        throw new StorageError('STORAGE_CORRUPTED', details);
+      }
+      table.set(record.id, record);
+    }
+    tables[kind] = table;
+  }
+  return { ...emptyTables(), ...tables };
 }
 
 function applyPut(table: Table, { kind, record, expectedVersion }: PutChange): RecordConflict[] {

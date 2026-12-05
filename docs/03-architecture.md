@@ -75,7 +75,8 @@ dependency.
 The use cases of local mode and, from Phase 8, of the server ([ADR-0011](adr/0011-local-mode-and-shared-app-core.md);
 design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
 
-- **Contexts** `players`, `leagues`, `matches`, `rating` mirror the future server modules (§3); `shared/` is the
+- **Contexts** `players`, `leagues`, `matches`, `rating`, `tournaments` mirror the future server modules (§3), `data`
+  exports and imports all local data; `shared/` is the
   kernel: branded ids (`LeagueId`, `MembershipId`, `EventId`, `TournamentId`), the `Clock` / `IdGenerator` ports, `AppCoreError`
   (typed details per catalog code), `StorageError`, the record catalog and the store port. Every record schema lives
   in the context that owns it and is collected in `shared/records.ts` (`RECORD_SCHEMAS`); `shared/indexes.ts`
@@ -97,7 +98,13 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   `matches.recordResult` check both memberships, so a concurrent `leagues.removeMember` wins; `matches.appendEvents`
   checks the match record of a batch that does not end it, so a concurrent `matches.delete` wins). Two commands
   that only check a record never conflict with each other. The core never retries it. Readers are written once in the core over `ReadTx`; a store implements only
-  `ReadTx` and `commit`. Storage failures throw `StorageError` (`STORAGE_*`), expected failures are `Result`s.
+  `ReadTx`, `commit` and `replaceAll`. Storage failures throw `StorageError` (`STORAGE_*`), expected failures are `Result`s.
+  `Store.replaceAll(records)` (spec 4b §6.4, the import's only write) deletes every record of every kind and
+  writes the given ones (a kind left out ends empty) in one transaction, versions as given (no
+  `expectedVersion`); every record is checked against its schema first (`invalid-record`), then written in
+  `RECORD_KINDS` order with keys and unique indexes kept (`duplicate-key`): either is `STORAGE_CORRUPTED` naming
+  the kind and id, and nothing changes. A read that started before keeps the old data; a concurrent `commit`
+  lands wholly before (and is wiped) or after.
 - **Levels of truth** (spec §5.4): level 0 — players, leagues, memberships, the append-only match event log, the
   outcome as entered — is the only input to a decision; the stored fold of a live match (level 1) and the rating
   projection (level 2: entries, standings, `ratingState` watermark against `leagueHistory.version`) are caches,
@@ -160,6 +167,26 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   a live one too) and corrects the match (`correctLinkedMatch`); the watermarks move once per change set.
   `tournaments.withdraw` (TR-10) sets the entry's `withdrawnAt` and puts the tournament record; no match is written —
   the domain derives the walkovers (never rated), and a live match of the entry keeps its fixture until it ends.
+- **Export and import** (`data/`, LM-5, spec 4b §6): `data.export` reads the eight level-0 kinds (`EXPORTED_KINDS`:
+  players, profile, leagues, memberships, matches, match events, tournaments, entries) in one snapshot into an
+  `ExportFile` (`formatVersion` 1, `exportedAt` from the `Clock`, no `app` block: the core does not know the
+  store's schema version); histories and the rating projection are not exported. `data.inspectImport` and
+  `data.import` validate a file fully before any write (`check-file.ts`): `migrateFile` upgrades an older
+  `formatVersion` through `FILE_MIGRATIONS` (empty; `[i]` takes `1 + i` to `2 + i`, independent of the IndexedDB
+  version; newer → `IMPORT_VERSION_UNSUPPORTED`), then `validateSnapshot` runs record schemas (`RECORD_SCHEMAS`),
+  uniqueness (ids and every unique index of `INDEXES`), references (any membership, a removed one too, for a
+  match's players) and derived consistency (gapless logs from 1, live-mode folds via `checkStoredFold`, shared
+  with `matches.verify`; each drawn tournament's draw projecting through the read path's `projectFor`; every
+  kept linked match on a fixture of it, one active match per fixture; then the full projection). The first problem
+  is `IMPORT_INVALID { step, kind, id?, path }` (a path into the file, never a value). `data.import` needs
+  `confirmed: true`, then calls `Store.replaceAll` with the file's records plus a `leagueHistory` for each league
+  and a `tournamentHistory` for each tournament of the file rebuilt forward (the device's version for the id, or
+  0, + 1, so a view version seen before is never reused for other data), then `rating.refresh({ full: true })`
+  per league outside that transaction: a refresh that fails (an error value or a throw) leaves the projection
+  stale, which queries handle (`fresh: false`), and is logged `warn data.import.refresh_failed`; the import still
+  returns its summary (file and prior device counts, the file's "me"). It is built with `defineImport` (the same
+  `dispatch` and `usecase.*` lines as `defineCommand`, no events). Nothing of the device survives, a live match
+  being scored included: its id is `MATCH_NOT_FOUND` afterwards; the core holds no cache of its own.
 - **Rating projection** (`rating/`): `rating` reads match history only through `RatedHistoryPort`, which `matches`
   implements (rated, ratable matches neither deleted nor voided, in `playedAt`, id order, plus `leagueHistory.version`).
   `project(league, history)` is a pure full recompute (`ratingCalculators`); the params hash is the canonical JSON
@@ -201,7 +228,10 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   committed by itself throws `STORAGE_UNAVAILABLE { reason: 'transaction-finished' }`; any other abort failure is
   `abort-failed`. Every record is parsed with `RECORD_SCHEMAS` when read, when written and before its stored
   version is compared (`STORAGE_CORRUPTED { kind, id }`, never skipped or taken for a conflict; a malformed id is
-  reported as `'<invalid>'`). Versioned migrations (`MIGRATIONS`, `DB_VERSION` = their count,
+  reported as `'<invalid>'`). `replaceAll` parses every record first, then clears every object store and adds
+  the records in one `readwrite` transaction over all of them; a `ConstraintError` is `STORAGE_CORRUPTED { reason:
+  'duplicate-key' }` with it as cause, and any failure aborts the transaction (old data kept) and is mapped as
+  for `commit`. Versioned migrations (`MIGRATIONS`, `DB_VERSION` = their count,
   LM-3) run in `onupgradeneeded` from the stored version; a shipped migration is written out, never derived from
   `INDEXES`. v2 (spec 4b §4.3) adds the tournament stores and `match.byTournament`, and rewrites every stored match
   with `tournament: null` through a cursor in the `versionchange` transaction (`version` and `updatedAt` kept).

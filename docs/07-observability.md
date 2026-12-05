@@ -92,7 +92,8 @@ Business lines are written after the commit, so a line never claims a change tha
 | `tournament.corrected` | `info` | a fixture result was corrected (`tournamentId`, `fixtureId`, `matchId`, `voidedCount`: later fixtures whose matches were voided) |
 | `tournament.correction.ignored_started` | `warn` | a committed correction found started fixtures the draw does not know (`tournamentId`, `count`); they were not voided — stale or mismatched data to look at |
 | `match.voided` | `info` | a tournament match was voided: a live one by `voidMatch` or `cancel`, or any started one by a confirmed correction (`matchId`, `tournamentId`) |
-| `data.exported` / `data.imported` | `info` | a data export or import completed; counts per kind only, never names or file contents |
+| `data.exported` / `data.imported` | `info` | a data export or import completed; counts per kind only (one field per exported kind: `player`, `localProfile`, `league`, `membership`, `match`, `matchEvent`, `tournament`, `tournamentEntry`), never names or file contents; written by the use case itself, not from a change set |
+| `data.import.refresh_failed` | `warn` | after an import wrote, a league's full rating refresh failed (`leagueId`, `errorCode`: the refresh's error value, its `StorageError` code, or `INTERNAL_ERROR`); the import stands and the projection stays stale (queries recompute, `fresh: false`) until the next refresh |
 | `rating.refreshed` | `info` | a league's rating projection was rewritten |
 | `rating.refresh.conflict` | `warn` | a refresh after a command lost a race (`CONCURRENT_MODIFICATION`, `leagueId`); not retried, the projection may stay stale (queries recompute, `fresh: false`) until the next refresh |
 | `rating.refresh.failed` | `error` | a refresh after a command returned any other error value (`leagueId`, `errorCode`): a bug; the committed result is still returned and the projection stays stale |
@@ -134,11 +135,11 @@ infrastructure failures are thrown as `StorageError` with the original error as 
 | `FIXTURE_HAS_MATCH` | the fixture already has a live or finished match | returned |
 | `MATCH_MANAGED_BY_TOURNAMENT` | `correctResult`, `delete` or `setRated` on a match linked to a tournament fixture | returned |
 | `CORRECTION_AFFECTS_BRACKET` | a correction would void the matches of later fixtures (started or with results); `details.voided` lists `{ fixtureId, matchId }` by fixture id, and `confirmVoided` must name exactly those fixtures (else the error again with the current list) | returned |
-| `IMPORT_INVALID` | the import file fails validation (nothing is written) | returned |
-| `IMPORT_VERSION_UNSUPPORTED` | the import file's `formatVersion` is newer than this code understands | returned |
+| `IMPORT_INVALID` | the import file fails validation (nothing is written): `step` (`envelope`, `schema`, `unique`, `reference`, `derived`), the record's `kind` and `id` (left out when not well-formed) and `path` into the file (`records.<kind>.<index>[.<field>]`), never a value | returned |
+| `IMPORT_VERSION_UNSUPPORTED` | the import file's `formatVersion` is newer than this code understands (`formatVersion`, `supported`) | returned |
 | `STORAGE_UNAVAILABLE` | the storage backend cannot be opened or used | thrown (`StorageError`) |
 | `STORAGE_VERSION_UNSUPPORTED` | stored data is from a newer or unknown schema version | thrown (`StorageError`) |
-| `STORAGE_CORRUPTED` | stored data fails its schema or invariants, or a level-0 record names a missing one (`reason: dangling-reference`), or the database lacks a store or index the code expects (`reason: schema-mismatch`) | thrown (`StorageError`) |
+| `STORAGE_CORRUPTED` | stored data fails its schema or invariants, or a level-0 record names a missing one (`reason: dangling-reference`), or the database lacks a store or index the code expects (`reason: schema-mismatch`), or a record given to `Store.replaceAll` fails its schema (`invalid-record`) or takes an id or unique key another holds (`duplicate-key`); nothing is written | thrown (`StorageError`) |
 
 ## 3. Client errors (OP-7)
 

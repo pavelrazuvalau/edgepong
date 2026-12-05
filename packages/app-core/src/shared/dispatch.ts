@@ -60,7 +60,10 @@ export function failureFieldsOf(thrown: unknown): LogFields {
 }
 
 /** Writes one log line; a failing logger never changes the outcome of the use case (it must not throw). */
-export function logSafely(write: (logger: CoreLogger) => void, deps: CoreDeps): void {
+export function logSafely(
+  write: (logger: CoreLogger) => void,
+  deps: Pick<CoreDeps, 'logger'>,
+): void {
   try {
     write(deps.logger);
   } catch {

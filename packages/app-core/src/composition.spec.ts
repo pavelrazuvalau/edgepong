@@ -35,6 +35,7 @@ function leaguesVanishAfterCommit(inner: Store): Store {
           byIndex: (kind, index, key) => tx.byIndex(kind, index, key),
         }),
       ),
+    replaceAll: (records) => inner.replaceAll(records),
     commit: async (changes) => {
       const r = await inner.commit(changes);
       committed = true;
@@ -51,6 +52,7 @@ function readsFailAfterCommit(inner: Store): Store {
       if (committed) throw new StorageError('STORAGE_UNAVAILABLE', { reason: 'request-failed' });
       return inner.read(fn);
     },
+    replaceAll: (records) => inner.replaceAll(records),
     commit: async (changes) => {
       const r = await inner.commit(changes);
       committed = true;
@@ -191,6 +193,7 @@ describe('createAppCore (spec 4a §4, §5.3)', () => {
         if (committed) throw new TypeError('boom');
         return s.deps.store.read(fn);
       },
+      replaceAll: (records) => s.deps.store.replaceAll(records),
       commit: async (changes) => {
         const r = await s.deps.store.commit(changes);
         committed = true;
@@ -242,6 +245,7 @@ describe('createAppCore (spec 4a §4, §5.3)', () => {
         if (committed && (reads += 1) === 1) throw new TypeError('boom');
         return s.deps.store.read(fn);
       },
+      replaceAll: (records) => s.deps.store.replaceAll(records),
       commit: async (changes) => {
         const r = await s.deps.store.commit(changes);
         committed = true;

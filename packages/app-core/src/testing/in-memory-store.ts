@@ -2,12 +2,13 @@ import { ok } from '@edgepong/domain';
 import { indexesOf, type IndexDef, type IndexKey, type IndexName } from '../shared/indexes.js';
 import type { AnyRecord, RecordKind, RecordMap } from '../shared/records.js';
 import type { ReadTx, Store } from '../shared/store.js';
-import { applyChanges, emptyTables, type Tables } from './apply-changes.js';
+import { applyChanges, emptyTables, replacedTables, type Tables } from './apply-changes.js';
 import { compareKeys, entriesOf, matchesKey } from './index-keys.js';
 
 /**
  * A `Store` in memory, for tests and benchmarks. Copy-on-write: a commit validates, applies to copies of the
- * touched tables and swaps them in, so a `read` keeps the frozen snapshot it started with (spec 4a §5.2).
+ * touched tables and swaps them in, so a `read` keeps the frozen snapshot it started with (spec 4a §5.2);
+ * `replaceAll` builds every table anew and swaps them all at once.
  * Records are deep-frozen once stored and handed out as they are.
  */
 export function createInMemoryStore(): Store {
@@ -19,6 +20,12 @@ export function createInMemoryStore(): Store {
         const result = applyChanges(tables, changes.changes);
         if (result.ok) tables = result.value;
         resolve(result.ok ? ok(undefined) : result);
+      }),
+    // One swap: a reader keeps the tables it started with; a failure throws before anything is swapped.
+    replaceAll: (records) =>
+      new Promise((resolve) => {
+        tables = replacedTables(records);
+        resolve();
       }),
   };
 }

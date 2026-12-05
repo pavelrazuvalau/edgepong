@@ -73,6 +73,7 @@ export type {
   BusinessLog,
   BusinessLogEvent,
   CoreLogger,
+  DataLogEvent,
   LogEvent,
   LogFields,
   RefreshLogEvent,

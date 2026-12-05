@@ -69,6 +69,7 @@ export function commitsTogether(inner: Store, n: number): Store {
   const pending: (() => void)[] = [];
   return {
     read: (fn) => inner.read(fn),
+    replaceAll: (records) => inner.replaceAll(records),
     commit: (changes) =>
       new Promise((resolve, reject) => {
         pending.push(() => {
@@ -94,6 +95,7 @@ export function holdNextCommit(inner: Store) {
   });
   const store: Store = {
     read: (fn) => inner.read(fn),
+    replaceAll: (records) => inner.replaceAll(records),
     commit: async (changes) => {
       requested();
       await released;
