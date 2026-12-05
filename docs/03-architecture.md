@@ -198,8 +198,11 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   a stale projection is `fresh: false` with only its `ratingState` watermark reported, so staleness never looks
   like corruption (`matches.verify` is always `fresh: true`).
 - **Composition** (`composition.ts`): `createAppCore(deps)` binds every use case to one `CoreDeps` and groups them
-  by context (`players`, `profile`, `leagues`, `matches`, `rating`). A member returns the command's value; the events
-  stay inside: after a successful command with events it runs `rating.refresh` once per league named in them. A
+  by context (`players`, `profile`, `leagues`, `matches`, `rating`, `tournaments` — `create`, `update`, `addEntry`,
+  `removeEntry`, `delete`, `draw`, `undoDraw`, `cancel`, `startMatch`, `recordResult`, `voidMatch`, `correctResult`,
+  `withdraw`, `list`, `get` — and `data` — `export`, `inspectImport`, `import`). A member returns the command's value;
+  the events stay inside: after a successful command with events it runs `rating.refresh` once per league named in
+  them (a tournament result or correction too; `data.import` refreshes every imported league itself). A
   command's result reflects its commit, so a caller never retries — and duplicates — a committed write: no refresh
   failure fails the command. A throw (`StorageError` or any other) is logged by the refresh's dispatch as
   `error usecase.failed`; a lost race (`CONCURRENT_MODIFICATION`) is logged `warn rating.refresh.conflict` and not
@@ -209,9 +212,11 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
 - **Stores:** `createInMemoryStore()` (in `@edgepong/app-core/testing`, copy-on-write, used by the core's own tests)
   and `openIndexedDbStore({ name?, factory? })` in `packages/storage-indexeddb` (local mode; database `edgepong`);
   both pass the same `describeStoreContract` suite, journeys and invariants. The testing entry has
-  `describeJourneys` (J2, J3, J8, a lost refresh, MT-5 paging) and `describeInvariants` (seeded random commands; the
-  levels-of-truth checks of spec §5.4 after every step; an error thrown by a step or a check names the seed, step
-  and command), each taking a store factory.
+  `describeJourneys` (J2, J3, J8, a lost refresh, MT-5 paging, and 4b's J4 tournament and J9 export/import) and
+  `describeInvariants` (seeded random commands, tournament commands included; the levels-of-truth checks of spec
+  §5.4 after every step, plus every `tournaments.get` against `projectTournament` over the stored records; at the end
+  of a seed an export → import into a new store round-trips level 0 and, after a full refresh, the rebuilt levels; an
+  error thrown by a step or a check names the seed, step and command), each taking a store factory.
 - **IndexedDB store** (`storage-indexeddb`, spec §5.5): one object store per record kind (key path `id`) with the
   `INDEXES` catalog (`multiEntry`, `unique` as marked); a compound-index prefix is looked up as the key range
   `[prefix] … [prefix, []]`. `read` runs the reader over one `readonly` transaction on every store, each `ReadTx`

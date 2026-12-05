@@ -8,6 +8,7 @@ import type { RecordKind } from './shared/records.js';
 import type { Store } from './shared/store.js';
 import type { Command } from './shared/use-case.js';
 import { J3_OUTCOME, leagueWithTwo, OPPONENT_ID } from './testing/match-fixtures.js';
+import { KNOCKOUT_PLAN } from './testing/tournament-fixtures.js';
 import { interposingStore, touchRatingState } from './testing/racing-store.js';
 import { ACTOR_ID } from './testing/use-case-setup.js';
 
@@ -302,6 +303,62 @@ describe('createAppCore (spec 4a §4, §5.3)', () => {
     expect(await core.rating.refresh(s.ctx, { leagueId })).toEqual({
       ok: true,
       value: { refreshed: false },
+    });
+  });
+
+  it('the tournament and data members run their use cases (spec 4b §5.2, §6.2)', async () => {
+    const s = await leagueWithTwo();
+    const core = createAppCore(s.deps);
+    const leagueId = s.leagueId;
+    const draft = { leagueId, name: 'Cup', rated: true, plan: KNOCKOUT_PLAN };
+    const created = await core.tournaments.create(s.ctx, draft);
+    const tournamentId = created.ok ? created.value.id : '';
+    const entry = (playerId: string) => ({ tournamentId, playerId });
+    const byId = { tournamentId };
+
+    expect(
+      await core.tournaments.update(s.ctx, { tournamentId, name: 'Spring Cup' }),
+    ).toMatchObject({ ok: true, value: { name: 'Spring Cup' } });
+    expect(await core.tournaments.addEntry(s.ctx, entry(OPPONENT_ID))).toMatchObject({ ok: true });
+    expect(await core.tournaments.removeEntry(s.ctx, entry(OPPONENT_ID))).toMatchObject({
+      ok: true,
+      value: { entries: [] },
+    });
+    expect(await core.tournaments.delete(s.ctx, byId)).toEqual({ ok: true, value: undefined });
+    expect(await core.tournaments.list(s.ctx, { leagueId })).toEqual({ ok: true, value: [] });
+
+    const again = await core.tournaments.create(s.ctx, draft);
+    const id = again.ok ? again.value.id : '';
+    for (const playerId of [ACTOR_ID, OPPONENT_ID]) {
+      expect(await core.tournaments.addEntry(s.ctx, { tournamentId: id, playerId })).toMatchObject({
+        ok: true,
+      });
+    }
+    const draw = { tournamentId: id, method: 'random' };
+    expect(await core.tournaments.draw(s.ctx, draw)).toMatchObject({ ok: true });
+    expect(await core.tournaments.undoDraw(s.ctx, { tournamentId: id })).toMatchObject({
+      ok: true,
+      value: { status: 'draft' },
+    });
+    expect(await core.tournaments.draw(s.ctx, draw)).toMatchObject({ ok: true });
+    const fixture = { tournamentId: id, fixtureId: 'ko-r1-m1' };
+    const live = { ...fixture, firstServer: 'A', leftSide: 'A' };
+    expect(await core.tournaments.startMatch(s.ctx, live)).toMatchObject({ ok: true });
+    expect(await core.tournaments.voidMatch(s.ctx, fixture)).toMatchObject({
+      ok: true,
+      value: { status: 'voided' },
+    });
+    expect(await core.tournaments.cancel(s.ctx, { tournamentId: id })).toMatchObject({
+      ok: true,
+      value: { status: 'cancelled' },
+    });
+
+    const file = await core.data.export(s.ctx, {});
+    expect(file).toMatchObject({ ok: true, value: { format: 'edgepong-export' } });
+    const input = { file: file.ok ? file.value : null };
+    expect(await core.data.inspectImport(s.ctx, input)).toMatchObject({ ok: true });
+    expect(await core.data.import(s.ctx, { ...input, confirmed: true })).toMatchObject({
+      ok: true,
     });
   });
 });

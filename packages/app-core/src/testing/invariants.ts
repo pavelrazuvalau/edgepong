@@ -1,6 +1,6 @@
 import { seededRandom } from '@edgepong/domain';
 import { describe, expect, it } from 'vitest';
-import { must, openCore, type MakeStore } from './journey-harness.js';
+import { must, openCore, unversioned, type MakeStore } from './journey-harness.js';
 import {
   drawCommand,
   isMatchCommand,
@@ -10,6 +10,7 @@ import {
   type World,
 } from './random-commands.js';
 import { expectedRows, ratingRows } from './rating-oracle.js';
+import { expectedProjection, oracleFacts, projectedFacts } from './tournament-oracle.js';
 
 /** Commands per seed. */
 const STEPS = 200;
@@ -60,7 +61,21 @@ async function checkLeague(
   expect(ratingRows(board), `${where}: (3) leaderboard equals the full recompute`).toEqual(
     await expectedRows(core, w.ctx, leagueId),
   );
+  await checkTournaments(w, leagueId, where);
   return !board.fresh;
+}
+
+/** Every tournament of the league: `tournaments.get` equals `projectTournament` over its stored inputs (4b §9). */
+async function checkTournaments(w: World, leagueId: string, where: string): Promise<void> {
+  const { core } = w.h;
+  const list = must(await core.tournaments.list(w.ctx, { leagueId }), 'tournaments.list');
+  for (const { id } of list) {
+    const view = must(await core.tournaments.get(w.ctx, { tournamentId: id }), 'tournaments.get');
+    const oracle = await expectedProjection(w.h.racing.store, id);
+    expect(projectedFacts(view), `${where}: tournament ${id} equals its projection`).toEqual(
+      oracleFacts(oracle),
+    );
+  }
 }
 
 /** Runs `fn`; an error it throws is rethrown as `Error(where)` with the original as `cause`. */
@@ -81,18 +96,74 @@ export async function runInvariantSeed(makeStore: MakeStore, seed: number): Prom
   const w = await setUpWorld(await openCore(makeStore), seededRandom(`invariants/${seed}`));
   let done = 0;
   let stale = 0;
+  const played = new Set<string>();
   for (let i = 0; i < STEPS; i += 1) {
     const drawn = drawCommand(w);
     const at = `seed ${seed}, step ${i} (${drawn.kind} in ${drawn.leagueId})`;
     const step = await located(at, () => runCommand(w, drawn));
     const where = `seed ${seed}, step ${i} (${step.kind} in ${step.leagueId} → ${step.outcome})`;
     expect(['ok', 'skip'], `${where}: a valid command is not rejected`).toContain(step.outcome);
-    if (step.outcome === 'ok') done += 1;
+    if (step.outcome === 'ok') {
+      done += 1;
+      played.add(step.kind);
+    }
     stale += await located(where, () => checkLeagues(w, step, where));
   }
   // Guards against a vacuous run: most commands did something, and staleness was exercised.
   expect(done, `seed ${seed}: commands that succeeded`).toBeGreaterThan(STEPS / 2);
   expect(stale, `seed ${seed}: stale projections checked`).toBeGreaterThan(0);
+  for (const kind of ['tournamentDraw', 'tournamentLive', 'tournamentCorrect'] as const) {
+    expect(played, `seed ${seed}: tournaments were drawn, played and corrected`).toContain(kind);
+  }
+  await located(`seed ${seed}: export → import`, () =>
+    checkRoundTrip(w, makeStore, `seed ${seed}`),
+  );
+}
+
+/** Every rebuilt-level query of a league: the leaderboard, rating histories, verifies and tournaments. */
+async function rebuiltLevels(w: World, core: World['h']['core'], leagueId: string) {
+  const input = { leagueId };
+  const members = must(await core.leagues.members(w.ctx, input), 'leagues.members');
+  const histories = [];
+  for (const m of members) {
+    histories.push(await core.rating.playerHistory(w.ctx, { leagueId, playerId: m.player.id }));
+  }
+  const tournaments = [];
+  for (const t of must(await core.tournaments.list(w.ctx, input), 'tournaments.list')) {
+    const view = must(await core.tournaments.get(w.ctx, { tournamentId: t.id }), 'tournaments.get');
+    tournaments.push(unversioned(view));
+  }
+  return {
+    leaderboard: await core.rating.leaderboard(w.ctx, input),
+    histories,
+    matches: await core.matches.verify(w.ctx, input),
+    rating: await core.rating.verify(w.ctx, input),
+    tournaments,
+  };
+}
+
+/**
+ * Spec 4b §9: the export of the world imported into a new store from `makeStore` exports the same level-0
+ * records, and after a full refresh of the source every rebuilt level (rating, tournament views) is equal.
+ */
+async function checkRoundTrip(w: World, makeStore: MakeStore, where: string): Promise<void> {
+  const file = must(await w.h.core.data.export(w.ctx, {}), 'data.export');
+  const copy = await openCore(makeStore);
+  must(await copy.core.data.import(w.ctx, { file, confirmed: true }), 'data.import');
+  const again = must(await copy.core.data.export(w.ctx, {}), 'data.export (copy)');
+  expect(again.records, `${where}: level 0 round-trips`).toEqual(file.records);
+  for (const leagueId of w.leagues) {
+    must(await w.h.core.rating.refresh(w.ctx, { leagueId, full: true }), 'rating.refresh');
+    const source = await rebuiltLevels(w, w.h.core, leagueId);
+    expect(source.rating, `${where}: the source is fresh`).toMatchObject({
+      ok: true,
+      value: { ok: true, fresh: true },
+    });
+    expect(
+      await rebuiltLevels(w, copy.core, leagueId),
+      `${where}: levels 1–2 of ${leagueId}`,
+    ).toEqual(source);
+  }
 }
 
 /** Checks every league after `step`; returns how many projections were stale. */
@@ -105,10 +176,11 @@ async function checkLeagues(w: World, step: Step, where: string): Promise<number
 }
 
 /**
- * The invariant suite of spec 4a §5.4: per seed, `STEPS` random commands (`random-commands.ts`, domain
- * `seededRandom`) through `createAppCore` on a new store from `makeStore`, with every league checked after
- * every step. Every drawn command is valid by construction, so any rejection fails too. Uses only the `Store`
- * port: runs against every implementation.
+ * The invariant suite of spec 4a §5.4, extended by spec 4b §9: per seed, `STEPS` random commands
+ * (`random-commands.ts`, tournament ones included; domain `seededRandom`) through `createAppCore` on a new store
+ * from `makeStore`, with every league and its tournaments checked after every step, and an export → import
+ * round trip at the end. Every drawn command is valid by construction, so any rejection fails too. Uses only the
+ * `Store` port: runs against every implementation.
  */
 export function describeInvariants(
   name: string,

@@ -1,4 +1,5 @@
 import { ok, type Result } from '@edgepong/domain';
+import { exportData, importData, inspectImport } from './data/index.js';
 import {
   addMember,
   createLeague,
@@ -26,6 +27,23 @@ import {
   setUpProfile,
 } from './players/index.js';
 import { leaderboard, playerRatingHistory, refreshRating, verifyRating } from './rating/index.js';
+import {
+  addEntry,
+  cancelTournament,
+  correctFixtureResult,
+  createTournament,
+  deleteTournament,
+  drawTournament,
+  getTournament,
+  listTournaments,
+  recordFixtureResult,
+  removeEntry,
+  startFixtureMatch,
+  undoDraw,
+  updateTournament,
+  voidFixtureMatch,
+  withdrawEntry,
+} from './tournaments/index.js';
 import type { AppCoreError } from './shared/app-core-error.js';
 import type { CoreEvent } from './shared/core-event.js';
 import type { Ctx } from './shared/ctx.js';
@@ -40,7 +58,7 @@ type OutputOf<U> = U extends Command<infer O> ? O : U extends Query<infer O> ? O
 export type Member<U> = (ctx: Ctx, input: unknown) => Promise<Result<OutputOf<U>, AppCoreError>>;
 
 /**
- * The use cases of the app core by context (spec 4a §4, §7), wired to one set of `CoreDeps`. A command's result
+ * The use cases of the app core by context (spec 4a §4, §7; spec 4b §5.2, §6.2), wired to one set of `CoreDeps`. A command's result
  * reflects its commit, whatever its follow-up rating refresh does (see `refreshAfter` in `composition.ts`).
  */
 export interface AppCore {
@@ -77,6 +95,28 @@ export interface AppCore {
     readonly leaderboard: Member<typeof leaderboard>;
     readonly playerHistory: Member<typeof playerRatingHistory>;
     readonly verify: Member<typeof verifyRating>;
+  };
+  readonly tournaments: {
+    readonly create: Member<typeof createTournament>;
+    readonly update: Member<typeof updateTournament>;
+    readonly addEntry: Member<typeof addEntry>;
+    readonly removeEntry: Member<typeof removeEntry>;
+    readonly delete: Member<typeof deleteTournament>;
+    readonly draw: Member<typeof drawTournament>;
+    readonly undoDraw: Member<typeof undoDraw>;
+    readonly cancel: Member<typeof cancelTournament>;
+    readonly startMatch: Member<typeof startFixtureMatch>;
+    readonly recordResult: Member<typeof recordFixtureResult>;
+    readonly voidMatch: Member<typeof voidFixtureMatch>;
+    readonly correctResult: Member<typeof correctFixtureResult>;
+    readonly withdraw: Member<typeof withdrawEntry>;
+    readonly list: Member<typeof listTournaments>;
+    readonly get: Member<typeof getTournament>;
+  };
+  readonly data: {
+    readonly export: Member<typeof exportData>;
+    readonly inspectImport: Member<typeof inspectImport>;
+    readonly import: Member<typeof importData>;
   };
 }
 
@@ -119,6 +159,29 @@ export function createAppCore(deps: CoreDeps): AppCore {
       leaderboard: query(leaderboard),
       playerHistory: query(playerRatingHistory),
       verify: query(verifyRating),
+    },
+    tournaments: {
+      create: command(createTournament),
+      update: command(updateTournament),
+      addEntry: command(addEntry),
+      removeEntry: command(removeEntry),
+      delete: command(deleteTournament),
+      draw: command(drawTournament),
+      undoDraw: command(undoDraw),
+      cancel: command(cancelTournament),
+      startMatch: command(startFixtureMatch),
+      recordResult: command(recordFixtureResult),
+      voidMatch: command(voidFixtureMatch),
+      correctResult: command(correctFixtureResult),
+      withdraw: command(withdrawEntry),
+      list: query(listTournaments),
+      get: query(getTournament),
+    },
+    // `data.import` refreshes the rating of every imported league itself and reports no events.
+    data: {
+      export: query(exportData),
+      inspectImport: query(inspectImport),
+      import: command(importData),
     },
   };
 }
