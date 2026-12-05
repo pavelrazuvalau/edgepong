@@ -1,5 +1,6 @@
 import type { DomainErrorOf } from '@edgepong/domain';
 import type { ResultProblem, ScoringErrorCode } from '@edgepong/domain/scoring';
+import type { TournamentErrorDetails } from '@edgepong/domain/tournament';
 import type { ZodError } from 'zod';
 import type { RecordKind } from './records.js';
 
@@ -39,6 +40,42 @@ export type AppCoreErrorDetails = {
   readonly CONFIRMATION_REQUIRED: undefined;
   readonly PROFILE_EXISTS: { readonly playerId: string };
   readonly CONCURRENT_MODIFICATION: { readonly conflicts: readonly RecordConflict[] };
+  readonly TOURNAMENT_NOT_FOUND: { readonly tournamentId: string };
+  readonly TOURNAMENT_NOT_DRAFT: {
+    readonly tournamentId: string;
+    readonly status: 'drawn' | 'cancelled';
+  };
+  readonly TOURNAMENT_NOT_DRAWN: {
+    readonly tournamentId: string;
+    readonly status: 'draft' | 'cancelled';
+  };
+  readonly TOURNAMENT_HAS_MATCHES: { readonly tournamentId: string; readonly matchCount: number };
+  readonly ALREADY_ENTERED: { readonly tournamentId: string; readonly playerId: string };
+  readonly NOT_ENTERED: { readonly tournamentId: string; readonly playerId: string };
+  readonly ALREADY_WITHDRAWN: { readonly tournamentId: string; readonly playerId: string };
+  /** The domain's own details (`validatePlan`), reused. */
+  readonly PLAN_INVALID: TournamentErrorDetails['PLAN_INVALID'];
+  readonly ENTRIES_INVALID: TournamentErrorDetails['ENTRIES_INVALID'];
+  readonly FIXTURE_NOT_READY: {
+    readonly fixtureId: string;
+    readonly status: 'waiting' | 'ready' | 'bye' | 'done' | 'unknown';
+  };
+  readonly FIXTURE_HAS_MATCH: { readonly fixtureId: string; readonly matchId: string };
+  readonly MATCH_MANAGED_BY_TOURNAMENT: { readonly matchId: string; readonly tournamentId: string };
+  readonly CORRECTION_AFFECTS_BRACKET: {
+    readonly voided: readonly { readonly fixtureId: string; readonly matchId: string }[];
+  };
+  /** `step`: the validation step of the import (spec 6.3) that failed. */
+  readonly IMPORT_INVALID: {
+    readonly step: 'envelope' | 'schema' | 'unique' | 'reference' | 'derived';
+    readonly kind?: string;
+    readonly id?: string;
+    readonly path?: string;
+  };
+  readonly IMPORT_VERSION_UNSUPPORTED: {
+    readonly formatVersion: number;
+    readonly supported: number;
+  };
 };
 
 export type AppCoreErrorCode = keyof AppCoreErrorDetails;
