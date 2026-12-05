@@ -89,8 +89,9 @@ Business lines are written after the commit, so a line never claims a change tha
 | `league.created` | `info` | a league was created |
 | `tournament.created` / `tournament.drawn` / `tournament.draw_undone` / `tournament.cancelled` | `info` | the tournament changed state and the change committed (`tournamentId`, `leagueId`; `drawn` adds the entry count) |
 | `tournament.withdrawal` | `info` | an entry was withdrawn (`tournamentId`, `playerId`) |
-| `tournament.corrected` | `info` | a fixture result was corrected (`tournamentId`, `fixtureId`, `voidedCount`: later fixtures whose results were voided) |
-| `match.voided` | `info` | a live tournament match was voided (`matchId`, `tournamentId`) |
+| `tournament.corrected` | `info` | a fixture result was corrected (`tournamentId`, `fixtureId`, `matchId`, `voidedCount`: later fixtures whose matches were voided) |
+| `tournament.correction.ignored_started` | `warn` | a committed correction found started fixtures the draw does not know (`tournamentId`, `count`); they were not voided — stale or mismatched data to look at |
+| `match.voided` | `info` | a tournament match was voided: a live one by `voidMatch` or `cancel`, or any started one by a confirmed correction (`matchId`, `tournamentId`) |
 | `data.exported` / `data.imported` | `info` | a data export or import completed; counts per kind only, never names or file contents |
 | `rating.refreshed` | `info` | a league's rating projection was rewritten |
 | `rating.refresh.conflict` | `warn` | a refresh after a command lost a race (`CONCURRENT_MODIFICATION`, `leagueId`); not retried, the projection may stay stale (queries recompute, `fresh: false`) until the next refresh |
@@ -111,7 +112,7 @@ infrastructure failures are thrown as `StorageError` with the original error as 
 | `ALREADY_A_MEMBER` | the player is already an active member of the league | returned |
 | `SAME_PLAYER` | both sides of a match are the same player | returned |
 | `MATCH_NOT_LIVE` | a live-scoring command targets a match that is not live (ended or voided) | returned |
-| `MATCH_NOT_FINISHED` | a command needs a finished or abandoned match (a correction of a live or voided one) | returned |
+| `MATCH_NOT_FINISHED` | a command needs a finished or abandoned match (a correction of a live or voided one; `tournaments.correctResult` on a fixture whose latest match has no result) | returned |
 | `MATCH_DELETED` | the match was deleted: "gone", not "never existed" (`MATCH_NOT_FOUND`); also from `matches.get` and `matches.appendEvents` | returned |
 | `RESULT_INVALID` | a recorded outcome violates the rules of the match | returned |
 | `RULES_INVALID` | match rules fail validation | returned |
@@ -129,10 +130,10 @@ infrastructure failures are thrown as `StorageError` with the original error as 
 | `ALREADY_WITHDRAWN` | the entry is already withdrawn | returned |
 | `PLAN_INVALID` | a tournament plan fails the domain's validation (`stageId`, `field`) | returned |
 | `ENTRIES_INVALID` | the entries cannot be drawn: too few for the plan, or a manual order that is not every entry once | returned |
-| `FIXTURE_NOT_READY` | the fixture is unknown, waiting, a bye, done, or a side is withdrawn; from `tournaments.voidMatch`, the fixture has no match (its projected status) | returned |
+| `FIXTURE_NOT_READY` | the fixture is unknown, waiting, a bye, done, or a side is withdrawn; from `tournaments.voidMatch` and `tournaments.correctResult`, the fixture has no match (its projected status) | returned |
 | `FIXTURE_HAS_MATCH` | the fixture already has a live or finished match | returned |
 | `MATCH_MANAGED_BY_TOURNAMENT` | `correctResult`, `delete` or `setRated` on a match linked to a tournament fixture | returned |
-| `CORRECTION_AFFECTS_BRACKET` | a correction would void fixtures that already have results; they are listed in `details` and must be confirmed with `confirmVoided` | returned |
+| `CORRECTION_AFFECTS_BRACKET` | a correction would void the matches of later fixtures (started or with results); `details.voided` lists `{ fixtureId, matchId }` by fixture id, and `confirmVoided` must name exactly those fixtures (else the error again with the current list) | returned |
 | `IMPORT_INVALID` | the import file fails validation (nothing is written) | returned |
 | `IMPORT_VERSION_UNSUPPORTED` | the import file's `formatVersion` is newer than this code understands | returned |
 | `STORAGE_UNAVAILABLE` | the storage backend cannot be opened or used | thrown (`StorageError`) |

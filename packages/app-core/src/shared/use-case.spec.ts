@@ -214,6 +214,24 @@ describe('Decision.log', () => {
     expect(logger.lines[0]?.fields).toEqual({ matchId: 'm' });
   });
 
+  it('writes a line at warn when the decision asks for it', async () => {
+    const { deps, logger } = setup();
+    const warning = {
+      event: 'tournament.correction.ignored_started',
+      fields: { count: 1 },
+      level: 'warn',
+    } as const;
+    const run = defineCommand('a.b', schema, () =>
+      Promise.resolve(ok({ changes: addPlayer, value: 1, events: [], log: [warning, line] })),
+    )(deps);
+    await run(ctx, { displayName: 'Annabelle' });
+    expect(logger.lines.map((l) => [l.level, l.event, l.fields])).toEqual([
+      ['warn', 'tournament.correction.ignored_started', { count: 1 }],
+      ['info', 'match.finished', { matchId: 'm' }],
+      ['debug', 'usecase.completed', expect.anything()],
+    ]);
+  });
+
   it('writes none on a validation failure, a decide error, a conflict or a throw', async () => {
     const { deps, store, logger } = setup();
     const withLog = { changes: addPlayer, value: 1, events: [], log: [line] };

@@ -13,7 +13,10 @@ export type BusinessLogEvent =
   | 'tournament.created'
   | 'tournament.drawn'
   | 'tournament.draw_undone'
-  | 'tournament.cancelled';
+  | 'tournament.cancelled'
+  | 'tournament.withdrawal'
+  | 'tournament.corrected'
+  | 'tournament.correction.ignored_started';
 
 /** What `createAppCore` logs about the rating refresh that follows a committed command. */
 export type RefreshLogEvent = 'rating.refresh.conflict' | 'rating.refresh.failed';
@@ -24,6 +27,8 @@ export type LogEvent = UseCaseLogEvent | BusinessLogEvent | RefreshLogEvent;
 export interface BusinessLog {
   readonly event: BusinessLogEvent;
   readonly fields: LogFields;
+  /** `info` when absent; `warn` for a committed change that carries something to look at. */
+  readonly level?: 'info' | 'warn';
 }
 
 /** Flat ids, codes, counts and durations only: no display names, notes or other free text (07 §4). */

@@ -14,7 +14,7 @@ export interface Decision<O> {
   readonly changes: ChangeSet;
   readonly value: O;
   readonly events: readonly CoreEvent[];
-  /** Business log lines (`info`), written only after the change set is committed. */
+  /** Business log lines (at their `level`, `info` by default), written only after the change set is committed. */
   readonly log?: readonly BusinessLog[];
 }
 
@@ -65,7 +65,7 @@ export function defineCommand<I, O>(
         if (!committed.ok) return committed;
       }
       for (const line of log) {
-        logSafely((l) => l.info(line.event, line.fields), deps);
+        logSafely((l) => l[line.level ?? 'info'](line.event, line.fields), deps);
       }
       return ok({ value: decision.value.value, events });
     });

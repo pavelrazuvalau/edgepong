@@ -152,7 +152,14 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   the draw — the rules its stage's (`format.matchRules(config)`), `rated` the tournament's. Each of them puts the
   tournament record at the version read (`touchTournament`) and bumps `tournamentHistory` (the start too), so two
   plays decided from one snapshot conflict, and a play races an undo draw or a cancel to `CONCURRENT_MODIFICATION`
-  whichever commits first.
+  whichever commits first. `tournaments.correctResult` (TR-11) corrects the match that gives a fixture its result:
+  the domain's `simulateCorrection` over the read path's input (`started` = fixtures a linked match holds, the
+  corrected one excluded) lists the later fixtures whose matches it voids (`correction-voids.ts`); a non-empty list
+  must be confirmed with exactly those fixture ids (`confirmVoided`, a set), else `CORRECTION_AFFECTS_BRACKET` with
+  the list as it is now, nothing written. One commit puts the tournament record, voids each listed match (`voidMatch`,
+  a live one too) and corrects the match (`correctLinkedMatch`); the watermarks move once per change set.
+  `tournaments.withdraw` (TR-10) sets the entry's `withdrawnAt` and puts the tournament record; no match is written —
+  the domain derives the walkovers (never rated), and a live match of the entry keeps its fixture until it ends.
 - **Rating projection** (`rating/`): `rating` reads match history only through `RatedHistoryPort`, which `matches`
   implements (rated, ratable matches neither deleted nor voided, in `playedAt`, id order, plus `leagueHistory.version`).
   `project(league, history)` is a pure full recompute (`ratingCalculators`); the params hash is the canonical JSON
