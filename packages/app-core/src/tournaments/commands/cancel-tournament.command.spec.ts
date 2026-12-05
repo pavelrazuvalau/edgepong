@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { appError } from '../../shared/app-core-error.js';
 import { seedLinkedMatch } from '../../testing/linked-matches.js';
-import { BO1, OPPONENT_ID } from '../../testing/match-fixtures.js';
+import { BO1, holdNextCommit, OPPONENT_ID } from '../../testing/match-fixtures.js';
 import {
   draftWith,
   drawDirectly,
@@ -12,6 +12,7 @@ import { ACTOR_ID } from '../../testing/use-case-setup.js';
 import { getTournament } from '../queries/get-tournament.query.js';
 import { addEntry } from './add-entry.command.js';
 import { cancelTournament } from './cancel-tournament.command.js';
+import { startFixtureMatch } from './start-fixture-match.command.js';
 
 type Setup = Awaited<ReturnType<typeof leagueWith>>;
 
@@ -155,5 +156,29 @@ describe('cancelTournament (spec 4b §5.1)', () => {
       ok: false,
       error: appError('TOURNAMENT_NOT_FOUND', { tournamentId: ghost }),
     });
+  });
+
+  it('loses to a fixture match started after it read: the live match is never left unvoided', async () => {
+    const s = await leagueWith(4);
+    const tournamentId = await drawnFour(s);
+    const held = holdNextCommit(s.deps.store);
+    const cancelling = cancelTournament({ ...s.deps, store: held.store })(s.ctx, { tournamentId });
+    await held.committing;
+    const started = await startFixtureMatch(s.deps)(s.ctx, {
+      tournamentId,
+      fixtureId: 'ko-r1-m1',
+      firstServer: 'A',
+      leftSide: 'A',
+    });
+    if (!started.ok) throw new Error(started.error.code);
+    held.release();
+    expect(await cancelling).toEqual({
+      ok: false,
+      error: appError('CONCURRENT_MODIFICATION', {
+        conflicts: [{ kind: 'tournament', id: tournamentId }],
+      }),
+    });
+    expect(await stored(s, 'tournament', tournamentId)).toMatchObject({ status: 'drawn' });
+    expect(await stored(s, 'match', started.value.value.id)).toMatchObject({ status: 'live' });
   });
 });

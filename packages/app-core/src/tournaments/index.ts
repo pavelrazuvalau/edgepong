@@ -6,6 +6,9 @@ export { deleteTournament } from './commands/delete-tournament.command.js';
 export { drawTournament } from './commands/draw-tournament.command.js';
 export { undoDraw } from './commands/undo-draw.command.js';
 export { cancelTournament } from './commands/cancel-tournament.command.js';
+export { startFixtureMatch } from './commands/start-fixture-match.command.js';
+export { recordFixtureResult } from './commands/record-fixture-result.command.js';
+export { voidFixtureMatch } from './commands/void-fixture-match.command.js';
 export { getTournament } from './queries/get-tournament.query.js';
 export { listTournaments } from './queries/list-tournaments.query.js';
 export {

@@ -144,7 +144,15 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   `currentRatings`, else the league's start rating) — `tournaments` → `rating`, never back. `undoDraw` is refused
   while any match was ever linked, voided or deleted ones too (`tournamentMatchPort.everLinked`,
   `TOURNAMENT_HAS_MATCHES`); `cancel` voids every live linked match (`voidMatch`) and keeps the draw, so a
-  cancelled tournament still projects.
+  cancelled tournament still projects. Fixtures are played through `tournaments.startMatch` (a live linked match;
+  `matches.appendEvents` scores it unchanged), `tournaments.recordResult` (after the fact, any outcome kind, MT-7)
+  and `tournaments.voidMatch` (a live one started by mistake): `requirePending` admits only a fixture in the
+  projection's `pending`, no side withdrawn and no linked match holding it (`FIXTURE_NOT_READY` /
+  `FIXTURE_HAS_MATCH`); the players are its sides — active league membership is not required, the field froze at
+  the draw — the rules its stage's (`format.matchRules(config)`), `rated` the tournament's. Each of them puts the
+  tournament record at the version read (`touchTournament`) and bumps `tournamentHistory` (the start too), so two
+  plays decided from one snapshot conflict, and a play races an undo draw or a cancel to `CONCURRENT_MODIFICATION`
+  whichever commits first.
 - **Rating projection** (`rating/`): `rating` reads match history only through `RatedHistoryPort`, which `matches`
   implements (rated, ratable matches neither deleted nor voided, in `playedAt`, id order, plus `leagueHistory.version`).
   `project(league, history)` is a pure full recompute (`ratingCalculators`); the params hash is the canonical JSON

@@ -87,7 +87,9 @@ export class ChangeSet {
   /**
    * Fails the commit unless the stored record `id` still has `expectedVersion` (see `ExpectChange`). Unlike a
    * put of the unchanged record, it does not bump the version, so two commands that both only read the record
-   * do not conflict with each other.
+   * do not conflict with each other. Declare every `expect` before any `put` of the same record in the set: the
+   * stores apply changes in order, so an `expect` after a bump of that record sees the bumped version and the
+   * commit conflicts with itself (loudly, as `CONCURRENT_MODIFICATION`, never silently).
    */
   expect(kind: RecordKind, id: string, expectedVersion: number): ChangeSet {
     assertVersion(expectedVersion);

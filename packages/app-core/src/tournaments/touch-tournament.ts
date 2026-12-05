@@ -3,7 +3,9 @@ import type { TournamentRead } from './tournament-reader.js';
 
 /**
  * Puts the tournament record unchanged but for `updatedAt` (spec 4b §4.2): an entry change moves the tournament
- * version, so views and caches see it, and two entry changes decided from one snapshot conflict on it. Returns the
+ * version, so views and caches see it, and two entry changes decided from one snapshot conflict on it. A fixture
+ * play (start, record, void) puts it too, so an undo draw or a cancel decided before the play conflicts as well as
+ * one committed after it (a read check alone would catch only the latter). Returns the
  * changes and the read as it is after the commit (the record at its new version).
  */
 export function touchTournament(

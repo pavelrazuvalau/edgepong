@@ -11,6 +11,8 @@ export type { MatchRecord } from './match.record.js';
 export { bumpHistory, bumpMatchHistories } from './history.js';
 export { bumpTournamentHistory } from './tournament-history.js';
 export { requireConfirmation, type Confirmation } from './confirmation.js';
+export { checkOutcome } from './check-outcome.js';
+export { matchPlayers } from './match-players.js';
 export { ratedHistory, type RatedHistory, type RatedHistoryPort } from './rated-history.js';
 export { verifyMatches } from './queries/verify-matches.query.js';
 export { startedEvent, type StartSides } from './started-event.js';

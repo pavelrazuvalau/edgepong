@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { appError } from '../../shared/app-core-error.js';
 import { commitVoid, seedLinkedMatch } from '../../testing/linked-matches.js';
-import { BO1, commitsTogether, OPPONENT_ID } from '../../testing/match-fixtures.js';
+import { BO1, commitsTogether, holdNextCommit, OPPONENT_ID } from '../../testing/match-fixtures.js';
 import { overwrite } from '../../testing/rating-fixtures.js';
 import {
   draftWith,
@@ -12,6 +12,7 @@ import {
 import { ACTOR_ID } from '../../testing/use-case-setup.js';
 import { cancelTournament } from './cancel-tournament.command.js';
 import { drawTournament } from './draw-tournament.command.js';
+import { startFixtureMatch } from './start-fixture-match.command.js';
 import { undoDraw } from './undo-draw.command.js';
 
 type Setup = Awaited<ReturnType<typeof leagueWith>>;
@@ -168,5 +169,30 @@ describe('undoDraw (spec 4b §5.1)', () => {
         conflicts: [{ kind: 'tournament', id: tournamentId }],
       }),
     });
+  });
+
+  it('loses to a fixture match started after it read: CONCURRENT_MODIFICATION', async () => {
+    const s = await leagueWith(2);
+    const tournamentId = await draftWith(s, TWO);
+    await drawDirectly(s.deps, tournamentId, TWO);
+    const held = holdNextCommit(s.deps.store);
+    const undoing = undoDraw({ ...s.deps, store: held.store })(s.ctx, { tournamentId });
+    await held.committing;
+    const started = await startFixtureMatch(s.deps)(s.ctx, {
+      tournamentId,
+      fixtureId: 'ko-r1-m1',
+      firstServer: 'A',
+      leftSide: 'A',
+    });
+    expect(started.ok).toBe(true);
+    const before = await stored(s, tournamentId);
+    held.release();
+    expect(await undoing).toEqual({
+      ok: false,
+      error: appError('CONCURRENT_MODIFICATION', {
+        conflicts: [{ kind: 'tournament', id: tournamentId }],
+      }),
+    });
+    expect(await stored(s, tournamentId)).toEqual(before);
   });
 });
