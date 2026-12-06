@@ -1,7 +1,7 @@
 import type { ExportFile } from '@edgepong/contracts';
 import { err, isUuidV7, ok, type Result } from '@edgepong/domain';
 import type { z } from 'zod';
-import { LOCAL_PROFILE_ID } from '../players/local-profile.record.js';
+import { LOCAL_PROFILE_ID } from '../players/index.js';
 import type { AppCoreError } from '../shared/app-core-error.js';
 import { indexesOf } from '../shared/indexes.js';
 import { RECORD_SCHEMAS, type AnyRecord } from '../shared/records.js';
