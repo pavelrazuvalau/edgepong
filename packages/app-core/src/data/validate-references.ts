@@ -18,12 +18,9 @@ const pair = (a: string, b: string): string => `${a}|${b}`;
 /** What the references are checked against: the ids of each kind and the league × player memberships. */
 function referencesOf(s: ValidatedSnapshot): References {
   const ids = (rows: readonly { readonly id: string }[]) => new Set(rows.map((r) => r.id));
-  const [players, leagues, matches, tournaments] = [
-    ids(s.player),
-    ids(s.league),
-    ids(s.match),
-    ids(s.tournament),
-  ];
+  const [players, leagues, matches] = [ids(s.player), ids(s.league), ids(s.match)];
+  // Each tournament's league: a linked match is read by its tournament and rated in its own league.
+  const tournaments = new Map(s.tournament.map((t) => [t.id, t.leagueId]));
   // Any membership, a removed one too: 4a lets a member who has matches be removed (spec 4b §6.3 step 5).
   const members = new Set(s.membership.map((m) => pair(m.leagueId, m.playerId)));
   return {
@@ -40,7 +37,12 @@ function referencesOf(s: ValidatedSnapshot): References {
       ['b', (m) => players.has(m.b) && members.has(pair(m.leagueId, m.b))],
       [
         'tournament.tournamentId',
-        (m) => m.tournament === null || tournaments.has(m.tournament.tournamentId),
+        (m) => {
+          if (m.tournament === null) return true;
+          const league = tournaments.get(m.tournament.tournamentId);
+          // A tournament whose league is missing is refused on its own `leagueId`, the root cause.
+          return league !== undefined && (league === m.leagueId || !leagues.has(league));
+        },
       ],
     ],
     matchEvent: [['matchId', (e) => matches.has(e.matchId)]],
@@ -70,7 +72,8 @@ function firstBroken<K extends Kind>(
 /**
  * Step 4 of the import validation (spec 4b §6.3): every id a record names exists in the file — membership →
  * league, player; match → league, players, tournament; event → match; entry → tournament, player; profile →
- * player — and both players of a match have a membership (active or removed) in its league.
+ * player — both players of a match have a membership (active or removed) in its league, and a linked match is
+ * in its tournament's league.
  */
 export function checkReferences(snapshot: ValidatedSnapshot): AppCoreError | null {
   const references = referencesOf(snapshot);

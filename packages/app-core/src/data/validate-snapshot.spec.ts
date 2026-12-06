@@ -169,6 +169,23 @@ describe('validateSnapshot (spec 4b §6.3 steps 2–4)', () => {
       expect(validateSnapshot(removed).ok).toBe(true);
     });
 
+    it("refuses a linked match whose league is not its tournament's league", () => {
+      const other = { ...row('league', 0), id: UNKNOWN_ID, name: 'Other' };
+      const leagues = withRecords(file, 'league', (rows) => [...rows, other]);
+      const moved = withRecords(leagues, 'tournament', (rows) =>
+        rows.map((t, j) => (j === 0 ? { ...t, leagueId: UNKNOWN_ID } : t)),
+      );
+      const i = indexOf('match', isLinked);
+      expect(validateSnapshot(moved)).toEqual(
+        invalid({
+          step: 'reference',
+          kind: 'match',
+          id: row('match', i)['id'] as string,
+          path: `records.match.${i}.tournament.tournamentId`,
+        }),
+      );
+    });
+
     it('refuses a match linked to a missing tournament', () => {
       const i = indexOf('match', isLinked);
       const link = { tournamentId: UNKNOWN_ID, fixtureId: 'ko-r1-m1' };

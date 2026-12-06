@@ -54,6 +54,35 @@ function checkFolds(s: ValidatedSnapshot): AppCoreError | null {
   return null;
 }
 
+/**
+ * Each tournament's entry seeds: none in a draft, exactly 1..n after the draw (ITTF audit O1 — a groups-first plan
+ * would still project with a duplicate or a gap, and its placements would change). The first entry, in file order,
+ * with a seed it may not have: any in a draft; else none, one outside 1..n, or one an earlier entry has.
+ */
+function checkSeeds(s: ValidatedSnapshot): AppCoreError | null {
+  const status = new Map<string, string>(s.tournament.map((t) => [t.id, t.status]));
+  for (const [tournamentId, entries] of groupBy(s.tournamentEntry, (e) => e.tournamentId)) {
+    const draft = status.get(tournamentId) === 'draft';
+    const taken = new Set<number>();
+    for (const { row, i } of entries) {
+      const { seed } = row;
+      const fits = draft
+        ? seed === null
+        : seed !== null && seed <= entries.length && !taken.has(seed);
+      if (!fits) {
+        return importInvalid(
+          'derived',
+          'tournamentEntry',
+          row.id,
+          `records.tournamentEntry.${i}.seed`,
+        );
+      }
+      if (seed !== null) taken.add(seed);
+    }
+  }
+  return null;
+}
+
 /** The projection of a stored tournament, or null when the read path refuses it as corrupt data. */
 function projectionOf(read: TournamentRead): TournamentProjection | null {
   try {
@@ -129,9 +158,33 @@ function checkLinks(
 }
 
 /**
+ * Every kept linked match that occupies its fixture (live, or with a result) is played by the fixture's sides, in
+ * order (`fixtureToPlay` takes them from the fixture; the outcome's winner is a side). A voided match, or one
+ * abandoned without a result, may stay on a fixture whose sides a confirmed correction changed.
+ */
+function checkSides(
+  projection: TournamentProjection,
+  linked: readonly Linked[],
+): AppCoreError | null {
+  const fixtures = new Map(
+    projection.stages.flatMap((stage) => stage.fixtures.map((f) => [f.id as string, f])),
+  );
+  for (const { row, i, link } of linked) {
+    if (!occupies(row)) continue;
+    // Entry ids are player ids (spec 4b §11.1).
+    const fixture = fixtures.get(link.fixtureId);
+    const [a, b]: readonly (string | null | undefined)[] = [fixture?.a, fixture?.b];
+    if (a !== row.a || b !== row.b) {
+      return importInvalid('derived', 'match', row.id, `records.match.${i}.tournament.fixtureId`);
+    }
+  }
+  return null;
+}
+
+/**
  * The tournaments against their matches: each drawn tournament's draw projects; every kept linked match points
  * at a fixture of it, at most one active match (live, or with a result) per fixture; then each projects with its
- * results.
+ * results, and each active match is played by its fixture's sides.
  */
 function checkTournaments(s: ValidatedSnapshot): AppCoreError | null {
   const linked = s.match.flatMap((row, i): Linked[] =>
@@ -141,16 +194,27 @@ function checkTournaments(s: ValidatedSnapshot): AppCoreError | null {
   if (!(fixtures instanceof Map)) return fixtures;
   const problem = checkLinks(linked, fixtures);
   if (problem !== null) return problem;
-  const broken = drawn(s).find(({ row }) => projectionOf(readOf(s, row, linked)) === null);
-  return broken === undefined
-    ? null
-    : importInvalid('derived', 'tournament', broken.row.id, `records.tournament.${broken.i}`);
+  for (const { row, i } of drawn(s)) {
+    const projection = projectionOf(readOf(s, row, linked));
+    if (projection === null) {
+      return importInvalid('derived', 'tournament', row.id, `records.tournament.${i}`);
+    }
+    const ofTournament = linked.filter(({ link }) => link.tournamentId === row.id);
+    const wrongSides = checkSides(projection, ofTournament);
+    if (wrongSides !== null) return wrongSides;
+  }
+  return null;
 }
 
 /**
  * Step 5 of the import validation (spec 4b §6.3): the derived data the file carries is consistent with its level
- * 0 — gapless event logs, live-mode folds, tournament projections and their fixture links.
+ * 0 — gapless event logs, live-mode folds, entry seeds, tournament projections and their fixture links.
  */
 export function checkDerived(snapshot: ValidatedSnapshot): AppCoreError | null {
-  return checkLogs(snapshot) ?? checkFolds(snapshot) ?? checkTournaments(snapshot);
+  return (
+    checkLogs(snapshot) ??
+    checkFolds(snapshot) ??
+    checkSeeds(snapshot) ??
+    checkTournaments(snapshot)
+  );
 }

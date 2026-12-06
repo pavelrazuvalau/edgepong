@@ -1,6 +1,8 @@
 import type { ExportFile } from '@edgepong/contracts';
+import type { PlayerId } from '@edgepong/domain';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { exportOf, populated, withRecords } from '../testing/data-fixtures.js';
+import { exportOf, FIELD, populated, withRecords } from '../testing/data-fixtures.js';
+import { POOL_THEN_FINAL_PLAN } from '../testing/tournament-fixtures.js';
 import {
   editsOf,
   invalid,
@@ -86,17 +88,6 @@ describe('validateSnapshot (spec 4b §6.3 step 5)', () => {
 
     it('refuses a drawn tournament that does not project', () => {
       const t = row('tournament', 0);
-      const unseeded = withRecords(file, 'tournamentEntry', (rows) =>
-        rows.map((r, j) => (j === 0 ? { ...r, seed: null } : r)),
-      );
-      expect(validateSnapshot(unseeded)).toEqual(
-        invalid({
-          step: 'derived',
-          kind: 'tournament',
-          id: t['id'] as string,
-          path: 'records.tournament.0',
-        }),
-      );
       const plan = { stages: [{ stageId: 'ko', formatId: 'no-such-format', config: {} }] };
       expect(validateSnapshot(patched('tournament', 0, { plan }))).toEqual(
         invalid({
@@ -159,6 +150,98 @@ describe('validateSnapshot (spec 4b §6.3 step 5)', () => {
           path: `records.match.${n}.tournament.fixtureId`,
         }),
       );
+    });
+
+    it("refuses a linked match whose players are not its fixture's sides", () => {
+      const i = indexOf('match', (m) => isLinked(m) && m['status'] === 'finished');
+      const m = row('match', i);
+      const others = FIELD.filter((p) => p !== m['a'] && p !== m['b']);
+      const [a, b] = others as [PlayerId, PlayerId];
+      expect(validateSnapshot(patched('match', i, { a, b, players: [a, b] }))).toEqual(
+        invalid({
+          step: 'derived',
+          kind: 'match',
+          id: m['id'] as string,
+          path: `records.match.${i}.tournament.fixtureId`,
+        }),
+      );
+    });
+
+    it("refuses a linked match whose sides are its fixture's sides swapped", () => {
+      const i = indexOf('match', (m) => isLinked(m) && m['status'] === 'live');
+      const m = row('match', i);
+      const [a, b] = [m['b'], m['a']];
+      expect(validateSnapshot(patched('match', i, { a, b, players: [a, b] }))).toEqual(
+        invalid({
+          step: 'derived',
+          kind: 'match',
+          id: m['id'] as string,
+          path: `records.match.${i}.tournament.fixtureId`,
+        }),
+      );
+    });
+
+    it("accepts a voided match whose players are no longer its fixture's sides", () => {
+      const i = indexOf('match', (m) => isLinked(m) && m['status'] === 'finished');
+      const m = row('match', i);
+      const [a, b] = FIELD.filter((p) => p !== m['a'] && p !== m['b']) as [PlayerId, PlayerId];
+      const voided = { ...m, id: UNKNOWN_ID, status: 'voided', a, b, players: [a, b] };
+      expect(validateSnapshot(withRecords(file, 'match', (rows) => [...rows, voided])).ok).toBe(
+        true,
+      );
+    });
+
+    describe('entry seeds (ITTF audit O1)', () => {
+      /** The file without its linked matches (and their events): a tournament free to change its plan. */
+      const unlinked = (f: ExportFile): ExportFile => {
+        const linked = new Set(
+          f.records.match.filter((m) => m['tournament'] !== null).map((m) => m['id']),
+        );
+        const matches = withRecords(f, 'match', (rows) => rows.filter((m) => !linked.has(m['id'])));
+        return withRecords(matches, 'matchEvent', (rows) =>
+          rows.filter((e) => !linked.has(e['matchId'])),
+        );
+      };
+      const seeded = (f: ExportFile, seeds: readonly (number | null)[]): ExportFile =>
+        withRecords(f, 'tournamentEntry', (rows) =>
+          rows.map((r, j) => ({ ...r, seed: seeds[j] ?? null })),
+        );
+      const entry = (j: number) => ({
+        step: 'derived' as const,
+        kind: 'tournamentEntry' as const,
+        id: row('tournamentEntry', j)['id'] as string,
+        path: `records.tournamentEntry.${j}.seed`,
+      });
+      const seedOf = (j: number) => row('tournamentEntry', j)['seed'] as number;
+
+      it('refuses a duplicate seed in a groups-first plan (it would still project)', () => {
+        const pool = unlinked(patched('tournament', 0, { plan: POOL_THEN_FINAL_PLAN }));
+        const twice = seeded(pool, [seedOf(0), seedOf(0), seedOf(2), seedOf(3)]);
+        expect(validateSnapshot(twice)).toEqual(invalid(entry(1)));
+      });
+
+      it('refuses a drawn entry without a seed', () => {
+        expect(validateSnapshot(patched('tournamentEntry', 0, { seed: null }))).toEqual(
+          invalid(entry(0)),
+        );
+      });
+
+      it('refuses seed 99 in a knockout plan', () => {
+        expect(validateSnapshot(patched('tournamentEntry', 2, { seed: 99 }))).toEqual(
+          invalid(entry(2)),
+        );
+      });
+
+      it('refuses a seed in a draft', () => {
+        const draft = unlinked(patched('tournament', 0, { status: 'draft', draw: null }));
+        const one = seeded(draft, [null, null, 1, null]);
+        expect(validateSnapshot(one)).toEqual(invalid(entry(2)));
+      });
+
+      it('accepts an unseeded draft', () => {
+        const draft = unlinked(patched('tournament', 0, { status: 'draft', draw: null }));
+        expect(validateSnapshot(seeded(draft, [null, null, null, null])).ok).toBe(true);
+      });
     });
 
     it('accepts a voided match next to the active one on its fixture', () => {
