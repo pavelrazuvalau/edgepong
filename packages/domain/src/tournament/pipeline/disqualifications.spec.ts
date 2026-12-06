@@ -250,13 +250,36 @@ describe('untilSettled', () => {
     expect(untilSettled(() => ok({ found: [] }), 5)).toEqual(ok({ found: [] }));
   });
 
-  it('compares out times too, and keeps the last pass once the limit is reached', () => {
+  it('never loses an entry: one found once stays out, and the result reports it (monotone known)', () => {
+    // A pass that finds p3 only while p3 is not known yet: without the union the loop would flip
+    // between [] and [p3] until the cap and return whichever came last.
+    const calls: (readonly Withdrawal[])[] = [];
+    const settled = untilSettled((known) => {
+      calls.push(known);
+      return ok({ found: known.length === 0 ? [out('p3', 5)] : [] });
+    }, 5);
+    expect(settled).toEqual(ok({ found: [out('p3', 5)] }));
+    expect(calls).toEqual([[], [out('p3', 5)]]);
+  });
+
+  it('keeps the earlier out time of an entry across passes', () => {
+    const times = [9, 4, 7];
+    const calls: (readonly Withdrawal[])[] = [];
+    const settled = untilSettled((known) => {
+      calls.push(known);
+      return ok({ found: [out('p3', times[calls.length - 1] ?? 7)] });
+    }, 10);
+    expect(settled).toEqual(ok({ found: [out('p3', 4)] }));
+    expect(calls).toEqual([[], [out('p3', 9)], [out('p3', 4)]]);
+  });
+
+  it('throws naming the invariant if the bound is passed (unreachable with a monotone known)', () => {
     let n = 0;
-    const flip = untilSettled(() => {
+    const endless = () => {
       n += 1;
-      return ok({ found: [out('p3', n)], n });
-    }, 3);
-    expect(flip).toEqual(ok({ found: [out('p3', 3)], n: 3 }));
+      return ok({ found: [out(`e${n}`, n)] });
+    };
+    expect(() => untilSettled(endless, 3)).toThrow(/untilSettled: not settled after 3 passes/);
   });
 
   it('ends on an error', () => {

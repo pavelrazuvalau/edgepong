@@ -534,11 +534,14 @@ Event disqualification (TR-12, ITTF Reg 3.5.2.9 / 3.5.2.11) is derived on read t
 an entry with two given results lost by `disqualified` is out of the event from the `at` of the second (in time
 order) and is treated exactly like a withdrawn entry from then on — its remaining fixtures become derived
 walkovers, its results stand; with a manual withdrawal as well it is out from the earlier of the two times. The
-projection runs in passes until the disqualifications a pass finds are those it started with, so a fixture where
-both sides are out is decided by their real out times whatever the play order; without a `disqualified` result one
-pass is enough. Standing rows (`TournamentStanding`, stage and final) carry `disqualified: true` for such an entry:
+projection runs in passes, each knowing from the start every disqualification found so far (an entry once found
+stays, its time only gets earlier), until a pass adds none, so a fixture where both sides are out is decided by
+their real out times whatever the play order; the set only grows, so the passes end (at most entries × results + 1;
+more is an invariant error), and without a `disqualified` result one pass is enough. Standing rows (`TournamentStanding`, stage and final) carry `disqualified: true` for such an entry:
 its place is forfeited, ranks are computed as without it and nobody moves up. Correcting or voiding one of the two
-disqualifications re-projects without them. A withdrawal alone never sets the flag.
+disqualifications re-projects without them. A correction also re-times its result: the app core's `at` is the match's
+`updatedAt`, so correcting only the score of a disqualification (still `disqualified`) moves its `at` to the
+correction time, which can move the entry's out time later and change a both-out walkover. A withdrawal alone never sets the flag.
 
 A result correction in an earlier stage is checked with `simulateCorrection(input)`: it takes one object
 (plan, entries, seed, results, `withdrawn`, `occupied`, the corrected `GivenResult` — `at` the time of the

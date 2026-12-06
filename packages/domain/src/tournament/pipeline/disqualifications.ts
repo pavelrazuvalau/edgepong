@@ -4,7 +4,7 @@
  * end of the second one: the pipeline treats it as withdrawn from then on (withdrawals.ts) and
  * flags its standing rows; its results stand and no rank moves. Pure.
  */
-import type { Result } from '../../shared/result.js';
+import { ok, type Result } from '../../shared/result.js';
 import type { FixtureResult } from '../format.js';
 import type { EntryId } from '../ids.js';
 import type { StageRun } from './advancement.js';
@@ -68,9 +68,8 @@ export class OutOfEvent {
   private readonly manual: readonly Withdrawal[];
   private readonly known: readonly Withdrawal[];
   private readonly rulesOf: (withdrawn: readonly Withdrawal[]) => WithdrawalRules;
-  /** The event disqualifications among the results applied so far. */
-  found: Withdrawal[] = [];
-  rules: WithdrawalRules;
+  private foundSoFar: Withdrawal[] = [];
+  private current: WithdrawalRules;
 
   constructor(
     manual: readonly Withdrawal[],
@@ -80,20 +79,30 @@ export class OutOfEvent {
     this.manual = manual;
     this.known = known;
     this.rulesOf = rulesOf;
-    this.rules = this.current();
+    this.current = this.rulesNow();
+  }
+
+  /** The event disqualifications among the results applied so far. */
+  get found(): readonly Withdrawal[] {
+    return this.foundSoFar;
+  }
+
+  /** Who is out now, as the derivation's rules. */
+  get rules(): WithdrawalRules {
+    return this.current;
   }
 
   /** Records `result`, just applied to `runs`. */
   add(runs: readonly StageRun[], result: GivenResult): void {
     this.applied.push(result);
     if (result.outcome.kind !== 'disqualified') return;
-    this.found = eventDisqualifications(runs, this.applied);
-    this.rules = this.current();
+    this.foundSoFar = eventDisqualifications(runs, this.applied);
+    this.current = this.rulesNow();
   }
 
-  private current(): WithdrawalRules {
+  private rulesNow(): WithdrawalRules {
     const isKnown = new Set(this.known.map((k) => k.entryId));
-    const fresh = this.found.filter((f) => !isKnown.has(f.entryId));
+    const fresh = this.foundSoFar.filter((f) => !isKnown.has(f.entryId));
     return this.rulesOf(combineWithdrawals(this.manual, [...this.known, ...fresh]));
   }
 }
@@ -103,23 +112,39 @@ const sameOut = (x: readonly Withdrawal[], y: readonly Withdrawal[]): boolean =>
   return x.length === y.length && x.every((w) => atOf.get(w.entryId) === w.at);
 };
 
+/** `known` plus `found`, the earlier `at` per entry; `known`'s entries first, in their order. */
+const union = (known: readonly Withdrawal[], found: readonly Withdrawal[]): Withdrawal[] => {
+  const outAt = new Map(known.map((w) => [w.entryId, w.at]));
+  for (const f of found) outAt.set(f.entryId, Math.min(f.at, outAt.get(f.entryId) ?? f.at));
+  return [...outAt].map(([entryId, at]) => ({ entryId, at }));
+};
+
 /**
- * Runs projection passes until the event disqualifications a pass finds are those it was given
- * up front (TR-12). Pass 1 knows none, so a disqualification counts only from the result that
- * makes it; each next pass knows the last one's from the start, as a manual withdrawal is known,
- * so a fixture where both sides are out is decided by their real out times (the later one wins,
- * spec 2026-12-05 §11.2) whatever the play order. Without any `disqualified` result one pass is
- * enough. At most `limit` passes: an input that does not settle by then (no such input is known)
- * keeps the last pass. An error ends the passes.
+ * Runs projection passes until the event disqualifications are settled (TR-12). Pass 1 knows
+ * none, so a disqualification counts only from the result that makes it; each next pass knows,
+ * from the start, every disqualification found so far — the union of what it knew and what the
+ * pass before found, the earlier `at` per entry — as a manual withdrawal is known, so a fixture
+ * where both sides are out is decided by their real out times (the later one wins, spec
+ * 2026-12-05 §11.2) whatever the play order. It stops when a pass adds nothing to what it knew,
+ * and returns that pass with `found` = the settled set (the entries treated as out, so flags and
+ * derivations agree). Without any `disqualified` result one pass is enough.
+ *
+ * Why it terminates: `known` only grows — an entry once in it stays, its `at` only decreases, and
+ * every `at` is one of the given results' times. With E entries and R results there are at most
+ * E · R changes, so at most E · R + 1 passes. `limit` is that bound as an assertion: passing it
+ * throws (an invariant broken, not an input to tolerate). An error ends the passes.
  */
 export function untilSettled<T extends { readonly found: readonly Withdrawal[] }, E>(
   pass: (known: readonly Withdrawal[]) => Result<T, E>,
   limit: number,
 ): Result<T, E> {
   let known: readonly Withdrawal[] = [];
-  for (let n = 1; ; n += 1) {
+  for (let n = 1; n <= limit; n += 1) {
     const done = pass(known);
-    if (!done.ok || n >= limit || sameOut(done.value.found, known)) return done;
-    known = done.value.found;
+    if (!done.ok) return done;
+    const next = union(known, done.value.found);
+    if (sameOut(next, known)) return ok({ ...done.value, found: next });
+    known = next;
   }
+  throw new Error(`untilSettled: not settled after ${limit} passes (known must only grow)`);
 }

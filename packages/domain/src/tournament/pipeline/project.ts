@@ -200,8 +200,9 @@ interface Pass extends Derivation {
   readonly found: readonly Withdrawal[];
 }
 
-/** Passes before giving up on settling (`untilSettled`); real inputs settle in at most two. */
-const passLimit = (input: ProjectionInput): number => input.entries.length + 1;
+/** The `untilSettled` bound (E · R + 1, see there); no known input needs more than two passes. */
+const passLimit = (input: ProjectionInput): number =>
+  input.entries.length * input.results.length + 1;
 
 /**
  * Validates the plan (`PLAN_INVALID`), initializes every stage and applies `results` in order;
