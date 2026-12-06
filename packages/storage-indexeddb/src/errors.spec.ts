@@ -108,15 +108,17 @@ describe('reading stored records', () => {
 
   it('fails a read that awaits something other than its ReadTx inside its transaction', async () => {
     const { store } = await newStore();
+    let written: unknown;
     const failure = await failureOf(
       store.read(async (tx) => {
         await tx.all('player');
-        // A readwrite transaction over the same stores starts only after this readonly one has finished, so
-        // awaiting the write is an await that outlives the transaction by ordering, not by a timer race.
-        await store.commit(ChangeSet.empty.put('player', player(1, 'Ann'), null));
+        // A readwrite transaction whose scope overlaps this readonly one's starts only after it has finished,
+        // so awaiting the write outlives the transaction by ordering, not by a timer race.
+        written = await store.commit(ChangeSet.empty.put('player', player(1, 'Ann'), null));
         return tx.all('player');
       }),
     );
+    expect(written).toEqual({ ok: true, value: undefined });
     expect(failure).toBeInstanceOf(StorageError);
     expect(failure).toMatchObject({
       code: 'STORAGE_UNAVAILABLE',
