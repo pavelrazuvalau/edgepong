@@ -188,7 +188,11 @@ export const FixtureView = z
   .readonly();
 export type FixtureView = z.infer<typeof FixtureView>;
 
-/** `provisional`: the rank was decided by lot while its group is still incomplete. */
+/**
+ * `provisional`: the rank was decided by lot while its group is still incomplete. `disqualified` (TR-12): the entry
+ * is out of the event by two match disqualifications, so this place is forfeited (shown empty); ranks are never
+ * shifted. A withdrawal alone never sets it.
+ */
 export const StandingView = z
   .strictObject({
     playerId: z.string(),
@@ -204,6 +208,7 @@ export const StandingView = z
     pointsLost: count,
     decidedBy: z.enum(['matchPoints', 'headToHead', 'gameRatio', 'pointRatio', 'lot']).nullable(),
     provisional: z.boolean(),
+    disqualified: z.boolean(),
   })
   .readonly();
 export type StandingView = z.infer<typeof StandingView>;

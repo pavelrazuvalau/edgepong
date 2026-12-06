@@ -1,5 +1,6 @@
 import { describe, it } from 'vitest';
 import type { MakeStore } from './journey-harness.js';
+import { journeyDisqualification } from './journey-disqualification.js';
 import { journeyJ9 } from './journey-export.js';
 import { journeyJ2 } from './journey-live.js';
 import { journeyPaging } from './journey-paging.js';
@@ -14,7 +15,7 @@ export interface JourneyOptions {
 
 /**
  * The product journeys of spec 4a §10 (J2, J3, J8, a lost refresh), MT-5 paging and spec 4b §9 (J4, the J9 export
- * tail) end to end through `createAppCore`, each on a new store from `makeStore`. They use only the `Store` port, so they run against every implementation.
+ * tail), TR-12 event disqualification end to end through `createAppCore`, each on a new store from `makeStore`. They use only the `Store` port, so they run against every implementation.
  */
 export function describeJourneys(
   name: string,
@@ -35,6 +36,8 @@ export function describeJourneys(
     it('J4: groups by Elo, a knockout with byes, a correction that voids, a withdrawal: rated matches count, walkovers not', async () => {
       await journeyJ4(makeStore);
     });
+    it('TR-12: two disqualifications put an entry out of the event; a correction brings it back', () =>
+      journeyDisqualification(makeStore));
     it('J9: export → import on a fresh device equals every query; a broken file changes nothing; import replaces other data', () =>
       journeyJ9(makeStore));
   });

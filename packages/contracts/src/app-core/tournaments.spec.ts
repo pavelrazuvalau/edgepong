@@ -190,6 +190,7 @@ describe('views', () => {
     pointsLost: 10,
     decidedBy: null,
     provisional: false,
+    disqualified: false,
   };
   const fixture = {
     id: 'ko:1:0',
@@ -228,6 +229,16 @@ describe('views', () => {
   };
   it('TournamentView accepts a full view', () => {
     expect(TournamentView.safeParse(view).success).toBe(true);
+  });
+  it('requires the TR-12 disqualified flag on every standing, as a boolean', () => {
+    const flagged = { ...view, finalStandings: [{ ...standing, disqualified: true }] };
+    expect(TournamentView.safeParse(flagged).success).toBe(true);
+    const unflagged = Object.fromEntries(
+      Object.entries(standing).filter(([key]) => key !== 'disqualified'),
+    );
+    expect(TournamentView.safeParse({ ...view, finalStandings: [unflagged] }).success).toBe(false);
+    const wrong = { ...view, finalStandings: [{ ...standing, disqualified: 'yes' }] };
+    expect(TournamentView.safeParse(wrong).success).toBe(false);
   });
   it('rejects an unknown status, side kind and decidedBy', () => {
     expect(TournamentView.safeParse({ ...view, status: 'done' }).success).toBe(false);

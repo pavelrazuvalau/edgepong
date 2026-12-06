@@ -137,8 +137,10 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   `status`, `draw`) and its entries; fixtures, standings and `complete` are projected on every read
   (`project.ts`): the tournament, its entries and its kept linked matches (`tournamentMatchPort.linked`) become
   the domain's `ProjectionInput` — entries by seed (`entryId` = player id), the draw's lot seed, the results
-  `fixtureResult` gives in play order (stage, round, fixture id; never storage or finish-time order), the
-  withdrawn entries, and the fixtures a live match occupies — and `projectTournament` decides. A draft has no
+  `fixtureResult` gives in play order (stage, round, fixture id; never storage or finish-time order), each with its
+  match's `updatedAt` as `at` (the last write: its result or the correction that set it; it orders event
+  disqualifications, TR-12), the withdrawn entries, and the fixtures a live match occupies — and
+  `projectTournament` decides; the view's standing rows carry its `disqualified` flag. A draft has no
   projection; a domain error on stored data throws `STORAGE_CORRUPTED` naming the tournament and the domain code.
   Plans are judged by the domain (`validatePlan` → `PLAN_INVALID` with its details) and stored as given. Only a
   draft changes (`TOURNAMENT_NOT_DRAFT`); an entry change also puts the tournament record, so the view version
