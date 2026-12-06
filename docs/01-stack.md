@@ -132,7 +132,7 @@ Pub/sub is in-memory behind an `EventBus` port; a Redis adapter only if multiple
 
 | Layer | Choice | Note |
 |---|---|---|
-| Runtime | Node.js 26 | pinned in `.nvmrc` (`26`), `engines` and the Dockerfile; pnpm 12.23.0 via `packageManager` (installed standalone, corepack is not bundled with Node 26) |
+| Runtime | Node.js 26 | pinned in `.nvmrc` (`26`), `engines` and the Dockerfile; pnpm 12.26.0 via `packageManager` (installed standalone, corepack is not bundled with Node 26) |
 | Monorepo | pnpm workspaces + Turborepo | task cache, `turbo run lint test build` |
 | Language | TypeScript 6.0 `strict` | `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`; held at 6.0.x because `typescript-eslint` peers `<6.1` |
 | Server | NestJS 11 + `@nestjs/platform-fastify` | `@fastify/static` 10 (the major `platform-fastify` 11 peers); `nestjs-zod` peers `^10 \|\| ^11` |

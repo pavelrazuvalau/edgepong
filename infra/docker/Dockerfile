@@ -7,7 +7,7 @@ FROM node:26.13.1-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a0292
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 # Node 26 no longer bundles corepack; pin the root packageManager version explicitly.
-RUN npm install --global pnpm@12.23.0
+RUN npm install --global pnpm@12.26.0
 WORKDIR /repo
 
 # --- deps: install the whole workspace (cached by lockfile + manifests) ---------------------------

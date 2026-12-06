@@ -25,7 +25,7 @@ modes, and **passwordless** sign-in via per-device cryptographic keys and one-ti
 
 ## Quick start
 
-Requires Node 26 (`nvm use`), pnpm 12.23.0 (`npm i -g pnpm@12.23.0`) and, for the image and e2e, Docker.
+Requires Node 26 (`nvm use`), pnpm 12.26.0 (`npm i -g pnpm@12.26.0`) and, for the image and e2e, Docker.
 
 ```sh
 nvm use && pnpm install

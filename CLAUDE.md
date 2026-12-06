@@ -71,7 +71,7 @@ to install it rather than improvising the workflow.
 
 ## Commands
 
-Node 26 (`nvm use`), pnpm 12.23.0 (`npm i -g pnpm@12.23.0`; corepack is not bundled with Node 26).
+Node 26 (`nvm use`), pnpm 12.26.0 (`npm i -g pnpm@12.26.0`; corepack is not bundled with Node 26).
 
 | Task | Command |
 |---|---|
