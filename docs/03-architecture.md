@@ -151,9 +151,10 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   `currentRatings`, else the league's start rating) — `tournaments` → `rating`, never back. `undoDraw` is refused
   while any match was ever linked, voided or deleted ones too (`tournamentMatchPort.everLinked`,
   `TOURNAMENT_HAS_MATCHES`); `cancel` voids every live linked match (`voidMatch`) and keeps the draw, so a
-  cancelled tournament still projects; it is read-only (every play, correction and withdrawal is
-  `TOURNAMENT_NOT_DRAWN`). Fixtures are played through `tournaments.startMatch` (a live linked match;
-  `matches.appendEvents` scores it unchanged), `tournaments.recordResult` (after the fact, any outcome kind, MT-7)
+  cancelled tournament still projects; it is read-only (every `tournaments.*` play, correction and withdrawal
+  is `TOURNAMENT_NOT_DRAWN`; `matches.appendEvents` on a match the cancel voided is `MATCH_NOT_LIVE`). Fixtures
+  are played through `tournaments.startMatch` (a live linked match; `matches.appendEvents` scores it
+  unchanged), `tournaments.recordResult` (after the fact, any outcome kind, MT-7)
   and `tournaments.voidMatch` (a live one started by mistake): `requirePending` admits only a fixture in the
   projection's `pending`, no side withdrawn and no linked match holding it (`FIXTURE_NOT_READY` /
   `FIXTURE_HAS_MATCH`); the players are its sides — active league membership is not required, the field froze at
@@ -527,10 +528,10 @@ yet) is never derived: it stays pending until the organizer finishes the match (
 voids it, and then the derivation applies.
 
 A result correction in an earlier stage is checked with `simulateCorrection(input)`: it takes one object
-(plan, entries, seed, results, `withdrawn`, `occupied`, the corrected `FixtureResult` and the set of `started` fixtures) and returns
-`{ projection, voided, ignoredStarted }` — the projection after the correction, the sorted ids of the
-fixtures to void (positional ids, so they stay comparable) and the sorted `started` ids that are no fixture
-of the tournament (stale caller data: returned for the caller to log, never silently dropped). A fixture whose
+(plan, entries, seed, results, `withdrawn`, `occupied`, the corrected `FixtureResult` and the `started` fixture
+ids) and returns `{ projection, voided, ignoredStarted }` — the projection after the correction, the sorted
+ids of the fixtures to void (positional ids, so they stay comparable) and the sorted `started` ids that are no
+fixture of the tournament (stale caller data: returned for the caller to log, never silently dropped). A fixture whose
 only result is a derived walkover is never voided — there is no match to void; the re-projection derives it
 again for its new sides. Nothing is written until the caller confirms. See
 `docs/specs/2026-11-29-domain-design.md` §4.5.
