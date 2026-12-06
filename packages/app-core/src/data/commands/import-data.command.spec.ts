@@ -162,6 +162,7 @@ describe('data.import (LM-5, spec 4b §6.2–§6.4)', () => {
         kind: 'match',
         id: m?.['id'] as string,
         path: `records.match.${i}`,
+        reason: 'fold-mismatch',
       }),
     });
     expect(countsOf(await contentOf(device.deps.store))).toEqual(countsOf({}));

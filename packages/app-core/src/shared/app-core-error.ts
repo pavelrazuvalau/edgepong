@@ -1,6 +1,6 @@
 import type { DomainErrorOf } from '@edgepong/domain';
 import type { ResultProblem, ScoringErrorCode } from '@edgepong/domain/scoring';
-import type { TournamentErrorDetails } from '@edgepong/domain/tournament';
+import type { TournamentErrorCode, TournamentErrorDetails } from '@edgepong/domain/tournament';
 import type { ZodError } from 'zod';
 import type { RecordKind } from './records.js';
 
@@ -10,6 +10,26 @@ export interface ValidationIssue {
   /** The Zod issue code, e.g. `too_small`. */
   readonly issue: string;
 }
+
+/**
+ * Why step `derived` of the import refused a record (spec 4b §6.3): an event log with a gap (`log-gap`); a live
+ * match whose stored status or outcome is not the fold of its log (`fold-mismatch`), or whose log does not fold
+ * (`log-not-started`, or the domain's `ScoringErrorCode`); an entry seed out of place (`seed-invalid`); a
+ * tournament that does not project (the domain's `TournamentErrorCode`, or `invalid-record` for a record the
+ * projection cannot use); a linked match on a fixture its tournament lacks (`fixture-unknown`), a second active
+ * match on one fixture (`fixture-occupied`), or an active match not played by its fixture's sides (`wrong-sides`).
+ */
+export type ImportDerivedReason =
+  | 'log-gap'
+  | 'fold-mismatch'
+  | 'log-not-started'
+  | ScoringErrorCode
+  | 'seed-invalid'
+  | TournamentErrorCode
+  | 'invalid-record'
+  | 'fixture-unknown'
+  | 'fixture-occupied'
+  | 'wrong-sides';
 
 export interface RecordConflict {
   readonly kind: RecordKind;
@@ -77,12 +97,16 @@ export type AppCoreErrorDetails = {
   readonly CORRECTION_AFFECTS_BRACKET: {
     readonly voided: readonly { readonly fixtureId: string; readonly matchId: string }[];
   };
-  /** `step`: the validation step of the import (spec 6.3) that failed. */
+  /**
+   * `step`: the validation step of the import (spec 4b §6.3) that failed; `reason`: why, set by step `derived`
+   * only (`ImportDerivedReason`).
+   */
   readonly IMPORT_INVALID: {
     readonly step: 'envelope' | 'schema' | 'unique' | 'reference' | 'derived';
     readonly kind?: string;
     readonly id?: string;
     readonly path?: string;
+    readonly reason?: ImportDerivedReason;
   };
   readonly IMPORT_VERSION_UNSUPPORTED: {
     readonly formatVersion: number;

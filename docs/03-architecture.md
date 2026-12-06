@@ -195,7 +195,8 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   1..n after the draw; each drawn tournament's draw projecting through the read path's `projectFor`; every kept
   linked match on a fixture of it, one active match per fixture; then the full projection, each active linked
   match played by its fixture's sides in order). The first problem
-  is `IMPORT_INVALID { step, kind, id?, path }` (a path into the file, never a value). `data.import` needs
+  is `IMPORT_INVALID { step, kind, id?, path, reason? }` (a path into the file, never a value; step `derived` names
+  why with a closed `ImportDerivedReason`: its own check's, or the fold's or the projection's code). `data.import` needs
   `confirmed: true`, then calls `Store.replaceAll` with the file's records; its `within` counts the device's
   records (`ReadTx.count`: a corrupt device never blocks the import that replaces it) and rebuilds forward a
   `leagueHistory` for each league and a `tournamentHistory` for each tournament of the file (the device's version

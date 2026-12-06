@@ -1,7 +1,6 @@
 import type { ScoreEvent } from '@edgepong/contracts';
-import { foldMatch } from '@edgepong/domain/scoring';
+import { foldMatch, type ScoringErrorCode } from '@edgepong/domain/scoring';
 import { canonicalJson } from '../shared/canonical-json.js';
-import type { StorageFailureReason } from '../shared/storage-error.js';
 import type { MatchRecord } from './match.record.js';
 
 /**
@@ -10,7 +9,7 @@ import type { MatchRecord } from './match.record.js';
  */
 export type StoredFold =
   | { readonly folds: true; readonly same: boolean }
-  | { readonly folds: false; readonly reason: StorageFailureReason };
+  | { readonly folds: false; readonly reason: 'log-not-started' | ScoringErrorCode };
 
 /**
  * Re-folds `events` (the match's log in `seq` order) with the match's rules and compares the result with the

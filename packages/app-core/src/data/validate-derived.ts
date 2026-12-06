@@ -1,10 +1,10 @@
 import type { TournamentProjection } from '@edgepong/domain/tournament';
 import { checkStoredFold, occupies, type MatchLink, type MatchRecord } from '../matches/index.js';
-import type { AppCoreError } from '../shared/app-core-error.js';
+import type { AppCoreError, ImportDerivedReason } from '../shared/app-core-error.js';
 import { StorageError } from '../shared/storage-error.js';
 import { projectFor, type TournamentRead, type TournamentRecord } from '../tournaments/index.js';
 import type { ValidatedSnapshot } from './exported-kinds.js';
-import { importInvalid } from './import-invalid.js';
+import { derivedInvalid } from './import-invalid.js';
 
 type Indexed<T> = { readonly row: T; readonly i: number };
 
@@ -31,7 +31,8 @@ function checkLogs(s: ValidatedSnapshot): AppCoreError | null {
     const sorted = [...log].sort((x, y) => x.row.seq - y.row.seq);
     const gap = sorted.find(({ row }, n) => row.seq !== n + 1);
     if (gap !== undefined) {
-      return importInvalid('derived', 'matchEvent', gap.row.id, `records.matchEvent.${gap.i}.seq`);
+      const at = `records.matchEvent.${gap.i}.seq`;
+      return derivedInvalid('log-gap', 'matchEvent', gap.row.id, at);
     }
   }
   return null;
@@ -47,9 +48,8 @@ function checkFolds(s: ValidatedSnapshot): AppCoreError | null {
       m,
       log.map(({ row }) => row.event),
     );
-    if (!checked.folds || !checked.same) {
-      return importInvalid('derived', 'match', m.id, `records.match.${i}`);
-    }
+    const reason = !checked.folds ? checked.reason : checked.same ? null : 'fold-mismatch';
+    if (reason !== null) return derivedInvalid(reason, 'match', m.id, `records.match.${i}`);
   }
   return null;
 }
@@ -70,8 +70,8 @@ function checkSeeds(s: ValidatedSnapshot): AppCoreError | null {
         ? seed === null
         : seed !== null && seed <= entries.length && !taken.has(seed);
       if (!fits) {
-        return importInvalid(
-          'derived',
+        return derivedInvalid(
+          'seed-invalid',
           'tournamentEntry',
           row.id,
           `records.tournamentEntry.${i}.seed`,
@@ -83,15 +83,31 @@ function checkSeeds(s: ValidatedSnapshot): AppCoreError | null {
   return null;
 }
 
-/** The projection of a stored tournament, or null when the read path refuses it as corrupt data. */
-function projectionOf(read: TournamentRead): TournamentProjection | null {
+/** Why the read path refused a stored tournament as corrupt data. */
+interface Refused {
+  readonly refused: ImportDerivedReason;
+}
+
+/**
+ * The projection of a stored tournament, or why the read path refuses it as corrupt data: `projectFor` throws
+ * `STORAGE_CORRUPTED` with the domain's `TournamentErrorCode` (`projectionCorrupted`) or `invalid-record` for a
+ * record it cannot use, so its reason is one of `ImportDerivedReason`.
+ */
+function projectionOf(read: TournamentRead): TournamentProjection | Refused {
   try {
-    return projectFor(read);
+    const projected = projectFor(read);
+    // Only drawn (or cancelled) tournaments are projected here (`drawn`): a draft has no projection.
+    if (projected === null) throw new Error('projectionOf: a draft tournament has no projection');
+    return projected;
   } catch (thrown) {
-    if (thrown instanceof StorageError && thrown.code === 'STORAGE_CORRUPTED') return null;
+    if (thrown instanceof StorageError && thrown.code === 'STORAGE_CORRUPTED') {
+      return { refused: (thrown.details.reason ?? 'invalid-record') as ImportDerivedReason };
+    }
     throw thrown;
   }
 }
+
+const isRefused = (p: TournamentProjection | Refused): p is Refused => 'refused' in p;
 
 /** The drawn (or cancelled) tournaments of the file, each with its index in the file. */
 const drawn = (s: ValidatedSnapshot): readonly Indexed<TournamentRecord>[] =>
@@ -105,8 +121,10 @@ function fixturesOf(s: ValidatedSnapshot): Map<string, ReadonlySet<string>> | Ap
   const fixtures = new Map<string, ReadonlySet<string>>();
   for (const { row, i } of drawn(s)) {
     const projection = projectionOf(readOf(s, row, []));
-    if (projection === null)
-      return importInvalid('derived', 'tournament', row.id, `records.tournament.${i}`);
+    if (isRefused(projection)) {
+      const at = `records.tournament.${i}`;
+      return derivedInvalid(projection.refused, 'tournament', row.id, at);
+    }
     const ids = projection.stages.flatMap((stage) => stage.fixtures.map((f) => f.id as string));
     fixtures.set(row.id, new Set(ids));
   }
@@ -146,11 +164,11 @@ function checkLinks(
   for (const { row, i, link } of linked) {
     const at = `records.match.${i}.tournament.fixtureId`;
     if (fixtures.get(link.tournamentId)?.has(link.fixtureId) !== true) {
-      return importInvalid('derived', 'match', row.id, at);
+      return derivedInvalid('fixture-unknown', 'match', row.id, at);
     }
     const key = `${link.tournamentId}|${link.fixtureId}`;
     if (occupies(row)) {
-      if (active.has(key)) return importInvalid('derived', 'match', row.id, at);
+      if (active.has(key)) return derivedInvalid('fixture-occupied', 'match', row.id, at);
       active.add(key);
     }
   }
@@ -175,7 +193,8 @@ function checkSides(
     const fixture = fixtures.get(link.fixtureId);
     const [a, b]: readonly (string | null | undefined)[] = [fixture?.a, fixture?.b];
     if (a !== row.a || b !== row.b) {
-      return importInvalid('derived', 'match', row.id, `records.match.${i}.tournament.fixtureId`);
+      const at = `records.match.${i}.tournament.fixtureId`;
+      return derivedInvalid('wrong-sides', 'match', row.id, at);
     }
   }
   return null;
@@ -196,8 +215,9 @@ function checkTournaments(s: ValidatedSnapshot): AppCoreError | null {
   if (problem !== null) return problem;
   for (const { row, i } of drawn(s)) {
     const projection = projectionOf(readOf(s, row, linked));
-    if (projection === null) {
-      return importInvalid('derived', 'tournament', row.id, `records.tournament.${i}`);
+    if (isRefused(projection)) {
+      const at = `records.tournament.${i}`;
+      return derivedInvalid(projection.refused, 'tournament', row.id, at);
     }
     const ofTournament = linked.filter(({ link }) => link.tournamentId === row.id);
     const wrongSides = checkSides(projection, ofTournament);

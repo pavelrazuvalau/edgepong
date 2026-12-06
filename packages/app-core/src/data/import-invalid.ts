@@ -2,6 +2,7 @@ import {
   appError,
   type AppCoreErrorDetails,
   type AppCoreErrorOf,
+  type ImportDerivedReason,
 } from '../shared/app-core-error.js';
 
 type Details = AppCoreErrorDetails['IMPORT_INVALID'];
@@ -21,4 +22,14 @@ export function importInvalid(
     'IMPORT_INVALID',
     id === undefined ? { step, kind, path } : { step, kind, id, path },
   );
+}
+
+/** `IMPORT_INVALID` of step `derived` (spec 4b §6.3 step 5): the record, the path and why it was refused. */
+export function derivedInvalid(
+  reason: ImportDerivedReason,
+  kind: string,
+  id: string,
+  path: string,
+): AppCoreErrorOf<'IMPORT_INVALID'> {
+  return appError('IMPORT_INVALID', { step: 'derived', kind, id, path, reason });
 }

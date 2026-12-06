@@ -31,6 +31,7 @@ describe('validateSnapshot (spec 4b §6.3 step 5)', () => {
           kind: 'match',
           id: m['id'] as string,
           path: `records.match.${i}`,
+          reason: 'fold-mismatch',
         }),
       );
     });
@@ -46,6 +47,7 @@ describe('validateSnapshot (spec 4b §6.3 step 5)', () => {
           kind: 'match',
           id: row('match', i)['id'] as string,
           path: `records.match.${i}`,
+          reason: 'fold-mismatch',
         }),
       );
     });
@@ -63,6 +65,7 @@ describe('validateSnapshot (spec 4b §6.3 step 5)', () => {
           kind: 'matchEvent',
           id: gap.records.matchEvent[third]?.['id'] as string,
           path: `records.matchEvent.${third}.seq`,
+          reason: 'log-gap',
         }),
       );
     });
@@ -74,7 +77,13 @@ describe('validateSnapshot (spec 4b §6.3 step 5)', () => {
         rows.filter((e) => e['matchId'] !== id),
       );
       expect(validateSnapshot(without)).toEqual(
-        invalid({ step: 'derived', kind: 'match', id: id as string, path: `records.match.${i}` }),
+        invalid({
+          step: 'derived',
+          kind: 'match',
+          id: id as string,
+          path: `records.match.${i}`,
+          reason: 'log-not-started',
+        }),
       );
     });
 
@@ -84,7 +93,13 @@ describe('validateSnapshot (spec 4b §6.3 step 5)', () => {
       const start = indexOf('matchEvent', (e) => e['matchId'] === id && e['seq'] === 1);
       const pointFirst = patched('matchEvent', start, { event: { type: 'point.won', side: 'A' } });
       expect(validateSnapshot(pointFirst)).toEqual(
-        invalid({ step: 'derived', kind: 'match', id: id as string, path: `records.match.${i}` }),
+        invalid({
+          step: 'derived',
+          kind: 'match',
+          id: id as string,
+          path: `records.match.${i}`,
+          reason: 'MATCH_NOT_STARTED',
+        }),
       );
     });
 
@@ -97,6 +112,7 @@ describe('validateSnapshot (spec 4b §6.3 step 5)', () => {
           kind: 'tournament',
           id: t['id'] as string,
           path: 'records.tournament.0',
+          reason: 'PLAN_INVALID',
         }),
       );
     });
@@ -111,6 +127,7 @@ describe('validateSnapshot (spec 4b §6.3 step 5)', () => {
           kind: 'match',
           id: m['id'] as string,
           path: `records.match.${i}.tournament.fixtureId`,
+          reason: 'fixture-unknown',
         }),
       );
     });
@@ -124,6 +141,7 @@ describe('validateSnapshot (spec 4b §6.3 step 5)', () => {
           kind: 'tournament',
           id: row('tournament', 0)['id'] as string,
           path: 'records.tournament.0',
+          reason: 'FIXTURE_NOT_READY',
         }),
       );
     });
@@ -135,7 +153,12 @@ describe('validateSnapshot (spec 4b §6.3 step 5)', () => {
       );
       const i = indexOf('match', isLinked);
       expect(validateSnapshot(unseeded)).toMatchObject(
-        invalid({ step: 'derived', kind: 'match', id: row('match', i)['id'] as string }),
+        invalid({
+          step: 'derived',
+          kind: 'match',
+          id: row('match', i)['id'] as string,
+          reason: 'fixture-unknown',
+        }),
       );
     });
 
@@ -150,6 +173,7 @@ describe('validateSnapshot (spec 4b §6.3 step 5)', () => {
           kind: 'match',
           id: UNKNOWN_ID,
           path: `records.match.${n}.tournament.fixtureId`,
+          reason: 'fixture-occupied',
         }),
       );
     });
@@ -165,6 +189,7 @@ describe('validateSnapshot (spec 4b §6.3 step 5)', () => {
           kind: 'match',
           id: m['id'] as string,
           path: `records.match.${i}.tournament.fixtureId`,
+          reason: 'wrong-sides',
         }),
       );
     });
@@ -179,6 +204,7 @@ describe('validateSnapshot (spec 4b §6.3 step 5)', () => {
           kind: 'match',
           id: m['id'] as string,
           path: `records.match.${i}.tournament.fixtureId`,
+          reason: 'wrong-sides',
         }),
       );
     });
@@ -213,6 +239,7 @@ describe('validateSnapshot (spec 4b §6.3 step 5)', () => {
         kind: 'tournamentEntry' as const,
         id: row('tournamentEntry', j)['id'] as string,
         path: `records.tournamentEntry.${j}.seed`,
+        reason: 'seed-invalid' as const,
       });
       const seedOf = (j: number) => row('tournamentEntry', j)['seed'] as number;
 
