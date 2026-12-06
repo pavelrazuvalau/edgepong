@@ -218,7 +218,13 @@ describe('correctFixtureResult (tournaments.correctResult, TR-11)', () => {
     await expect(correcting).rejects.toBeInstanceOf(StorageError);
     await expect(correcting).rejects.toMatchObject({
       code: 'STORAGE_CORRUPTED',
-      details: { kind: 'tournament', id: tournamentId },
+      details: {
+        kind: 'tournament',
+        id: tournamentId,
+        reason: 'FIXTURE_NOT_READY',
+        fixtureId: 'ko-r2-m1',
+      },
+      cause: { name: 'FIXTURE_NOT_READY', details: { fixtureId: 'ko-r2-m1', status: 'waiting' } },
     });
   });
 

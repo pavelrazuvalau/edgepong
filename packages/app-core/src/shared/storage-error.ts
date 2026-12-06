@@ -44,8 +44,9 @@ export type StorageFailureReason =
   | 'abort-failed';
 
 /**
- * What a `StorageError` names: the record (`kind`, `id`), the `reason`, and for a schema version problem the
- * migration `version` that failed or the `supported` version. Ids and codes only, never values read or written.
+ * What a `StorageError` names: the record (`kind`, `id`), the `reason`, for a schema version problem the
+ * migration `version` that failed or the `supported` version, and for a tournament that does not project the
+ * domain error's `fixtureId` / `stageId` when it has them. Ids and codes only, never values read or written.
  */
 export interface StorageErrorDetails {
   readonly kind?: RecordKind;
@@ -53,6 +54,8 @@ export interface StorageErrorDetails {
   readonly reason?: StorageFailureReason;
   readonly version?: number;
   readonly supported?: number;
+  readonly fixtureId?: string;
+  readonly stageId?: string;
 }
 
 /**

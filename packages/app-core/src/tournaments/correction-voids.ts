@@ -4,7 +4,7 @@ import { simulateCorrection, type FixtureId } from '@edgepong/domain/tournament'
 import { occupies, type MatchRecord } from '../matches/index.js';
 import { appError, type AppCoreError } from '../shared/app-core-error.js';
 import { StorageError, type StorageFailureReason } from '../shared/storage-error.js';
-import { projectionInput } from './project.js';
+import { projectionCorrupted, projectionInput } from './project.js';
 import type { TournamentRead } from './tournament-reader.js';
 
 /** A fixture the correction voids and the match that holds it. */
@@ -44,7 +44,7 @@ export function correctionVoids(
     correction: { fixtureId: fixtureId as FixtureId, outcome, at: now },
     started,
   });
-  if (!simulated.ok) throw corrupted(read, simulated.error.code);
+  if (!simulated.ok) throw projectionCorrupted(read.tournament.id, simulated.error);
   const voided = simulated.value.voided.map((fixtureId) => {
     const match = holders.get(fixtureId);
     if (match === undefined) throw corrupted(read, 'invalid-record');

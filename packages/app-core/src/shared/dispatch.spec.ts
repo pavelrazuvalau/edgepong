@@ -209,6 +209,30 @@ describe('dispatch', () => {
     ]);
   });
 
+  it('logs the fixtureId and stageId of a StorageError (a tournament that does not project)', async () => {
+    const { deps, logger } = setup();
+    const thrown = new StorageError('STORAGE_CORRUPTED', {
+      kind: 'tournament',
+      id: 't1',
+      reason: 'RESULT_INVALID',
+      fixtureId: 'ko-r1-m1',
+      stageId: 'ko',
+    });
+    await expect(dispatch(deps, 'x.y', () => Promise.reject(thrown))).rejects.toBe(thrown);
+    expect(logger.lines.map((l) => l.fields)).toEqual([
+      {
+        useCase: 'x.y',
+        durationMs: 0,
+        errorCode: 'STORAGE_CORRUPTED',
+        kind: 'tournament',
+        id: 't1',
+        reason: 'RESULT_INVALID',
+        fixtureId: 'ko-r1-m1',
+        stageId: 'ko',
+      },
+    ]);
+  });
+
   it('logs the version and supported details of a StorageError and the name of its cause', async () => {
     const { deps, logger } = setup();
     const cause = new DOMException('Ann typed this', 'QuotaExceededError');

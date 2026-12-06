@@ -79,13 +79,14 @@ line is `info`, or `warn` when the committed change carries something to look at
 (names, correction reasons, error messages) and no score data goes into fields: only ids, `useCase`, `durationMs`,
 `errorCode` and other non-free-text values — codes, kinds and flags such as `status`, `rated`, `appended`,
 `outcomeKind`, `matches`, `full`, `conflicts`, `issues` (paths and Zod codes) and, on `usecase.failed`, `kind`,
-`reason` (a closed set, `StorageFailureReason`), `version`, `supported`, `errorName`, `causeName`.
+`reason` (a closed set, `StorageFailureReason`), `version`, `supported`, `fixtureId`, `stageId`, `errorName`,
+`causeName`.
 
 | `event` | Level | When |
 |---|---|---|
 | `usecase.completed` | `debug` | a command or query succeeded (`useCase`, `durationMs`) |
 | `usecase.rejected` | `warn` | an expected failure was returned (`errorCode` plus the scalar fields of the error details: ids, codes, indexes; lists as `a:b,a:b`) |
-| `usecase.failed` | `error` | a throw: a `StorageError` with its `STORAGE_*` code plus its `kind`, `id`, `reason`, `version`, `supported` details; anything else `INTERNAL_ERROR` plus `errorName` (the error's `name`, never its message); either adds `causeName` (the `name` of an `Error` cause, never its message); the error is rethrown unchanged |
+| `usecase.failed` | `error` | a throw: a `StorageError` with its `STORAGE_*` code plus its `kind`, `id`, `reason`, `version`, `supported`, `fixtureId`, `stageId` details (a tournament that does not project: the domain code as `reason`, the fixture or stage it names, and the domain refusal as cause, so `causeName` is the code); anything else `INTERNAL_ERROR` plus `errorName` (the error's `name`, never its message); either adds `causeName` (the `name` of an `Error` cause, never its message); the error is rethrown unchanged |
 | `match.started` / `match.finished` / `match.corrected` / `match.deleted` | `info` | the match changed state and the change committed (a tournament fixture's start or result adds `tournamentId`, `fixtureId`) |
 | `league.created` | `info` | a league was created |
 | `tournament.created` / `tournament.drawn` / `tournament.draw_undone` / `tournament.cancelled` | `info` | the tournament changed state and the change committed (`tournamentId`, `leagueId`; `drawn` adds the entry count) |

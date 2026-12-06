@@ -264,8 +264,17 @@ describe('getTournament', () => {
     expect(thrown).toBeInstanceOf(StorageError);
     expect(thrown).toMatchObject({
       code: 'STORAGE_CORRUPTED',
-      details: { kind: 'tournament', id: tournamentId, reason: 'UNKNOWN_FIXTURE' },
+      details: {
+        kind: 'tournament',
+        id: tournamentId,
+        reason: 'UNKNOWN_FIXTURE',
+        fixtureId: 'ko-r9-m9',
+      },
     });
+    // The domain refusal as the cause, named after its code, with its details.
+    const cause = (thrown as StorageError).cause;
+    expect(cause).toBeInstanceOf(Error);
+    expect(cause).toMatchObject({ name: 'UNKNOWN_FIXTURE', details: { fixtureId: 'ko-r9-m9' } });
   });
 
   it('throws STORAGE_CORRUPTED for a drawn tournament with an unseeded entry', async () => {
@@ -283,7 +292,8 @@ describe('getTournament', () => {
     await patchTournament(s.deps, tournamentId, { plan });
     await expect(getTournament(s.deps)(s.ctx, { tournamentId })).rejects.toMatchObject({
       code: 'STORAGE_CORRUPTED',
-      details: { kind: 'tournament', id: tournamentId, reason: 'PLAN_INVALID' },
+      details: { kind: 'tournament', id: tournamentId, reason: 'PLAN_INVALID', stageId: 'ko' },
+      cause: { name: 'PLAN_INVALID' },
     });
   });
 });

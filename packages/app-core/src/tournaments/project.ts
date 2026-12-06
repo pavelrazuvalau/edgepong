@@ -5,6 +5,7 @@ import {
   type GivenResult,
   type ProjectionInput,
   type SeededEntry,
+  type TournamentError,
   type TournamentProjection,
 } from '@edgepong/domain/tournament';
 import { fixtureResult } from '../matches/index.js';
@@ -17,10 +18,48 @@ import type { TournamentRead } from './tournament-reader.js';
 const corrupted = (kind: RecordKind, id: string, reason: StorageFailureReason): StorageError =>
   new StorageError('STORAGE_CORRUPTED', { kind, id, reason });
 
+/** The domain's refusal of stored tournament data, kept as a `StorageError` cause: named after its code. */
+class TournamentRefusal extends Error {
+  override readonly name: TournamentError['code'];
+  readonly details: TournamentError['details'];
+
+  constructor(error: TournamentError) {
+    super(error.code);
+    this.name = error.code;
+    this.details = error.details;
+  }
+}
+
+/** The fixture and stage ids a domain error's details name, if any. */
+const idsOf = (details: object): { fixtureId?: string; stageId?: string } => ({
+  ...('fixtureId' in details && typeof details.fixtureId === 'string'
+    ? { fixtureId: details.fixtureId }
+    : {}),
+  ...('stageId' in details && typeof details.stageId === 'string'
+    ? { stageId: details.stageId }
+    : {}),
+});
+
+/**
+ * `STORAGE_CORRUPTED` for a tournament whose stored data the domain refuses (`error`): the domain code as `reason`,
+ * its `fixtureId` / `stageId` when it names them (ids only, 07 §4), and the refusal itself as `cause`.
+ */
+export const projectionCorrupted = (tournamentId: string, error: TournamentError): StorageError =>
+  new StorageError(
+    'STORAGE_CORRUPTED',
+    {
+      kind: 'tournament',
+      id: tournamentId,
+      reason: error.code,
+      ...idsOf(error.details),
+    },
+    { cause: new TournamentRefusal(error) },
+  );
+
 /** The domain projection of stored data; an error cannot come from the commands, so it is corruption. */
 function project(read: TournamentRead, input: ProjectionInput): TournamentProjection {
   const projected = projectTournament(input);
-  if (!projected.ok) throw corrupted('tournament', read.tournament.id, projected.error.code);
+  if (!projected.ok) throw projectionCorrupted(read.tournament.id, projected.error);
   return projected.value;
 }
 
@@ -96,8 +135,8 @@ export function projectionInput(read: TournamentRead): ProjectionInput {
 
 /**
  * The projection of a tournament (spec 4b §4.2): null for a draft (nothing is drawn yet), else the domain's
- * projection of `projectionInput`. A domain error on stored data is `STORAGE_CORRUPTED` naming the tournament
- * and the domain code, never a partial view.
+ * projection of `projectionInput`. A domain error on stored data is `STORAGE_CORRUPTED` naming the tournament,
+ * the domain code and its ids (`projectionCorrupted`), never a partial view.
  */
 export function projectFor(read: TournamentRead): TournamentProjection | null {
   return read.tournament.status === 'draft' ? null : project(read, projectionInput(read));

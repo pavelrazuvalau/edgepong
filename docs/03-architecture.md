@@ -141,7 +141,8 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   match's `updatedAt` as `at` (the last write: its result or the correction that set it; it orders event
   disqualifications, TR-12), the withdrawn entries, and the fixtures a live match occupies — and
   `projectTournament` decides; the view's standing rows carry its `disqualified` flag. A draft has no
-  projection; a domain error on stored data throws `STORAGE_CORRUPTED` naming the tournament and the domain code.
+  projection; a domain error on stored data throws `STORAGE_CORRUPTED` naming the tournament, the domain code as
+  `reason` and the `fixtureId` / `stageId` it names, with the domain refusal as `cause` (named after the code).
   Plans are judged by the domain (`validatePlan` → `PLAN_INVALID` with its details) and stored as given. Only a
   draft changes (`TOURNAMENT_NOT_DRAFT`); an entry change also puts the tournament record, so the view version
   `"<tournament.version>.<tournamentHistory.version or 0>"` moves with every change to the projection's inputs.
