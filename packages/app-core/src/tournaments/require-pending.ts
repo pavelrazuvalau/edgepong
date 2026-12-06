@@ -7,12 +7,22 @@ import type { TournamentRead } from './tournament-reader.js';
 /** A pending fixture: both sides are entries (`entryId` = player id). */
 export type PendingFixture = Fixture & { readonly a: EntryId; readonly b: EntryId };
 
+/** The entries out of the event: withdrawn by hand (TR-10) or event-disqualified in the projection (TR-12). */
+function outOfEvent(read: TournamentRead, projection: TournamentProjection): ReadonlySet<string> {
+  const rows = [...projection.stages.flatMap((s) => s.standings), ...projection.finalStandings];
+  return new Set<string>([
+    ...read.entries.flatMap((e) => (e.withdrawnAt === null ? [] : [e.playerId])),
+    ...rows.flatMap((r) => (r.disqualified ? [r.entryId] : [])),
+  ]);
+}
+
 /**
  * The fixture `fixtureId` when a match may be played for it (spec 4b §5.2): it is among the projection's `pending`
- * fixtures, neither side is withdrawn and no linked match holds it (`occupies`: live, or ended with a result).
- * Else `FIXTURE_NOT_READY` with its projected status (`unknown` when the draw has no such fixture) — `ready` when
- * it is pending but a side withdrew while a live match held it (the derivation leaves such a fixture alone, §5.4) —
- * or `FIXTURE_HAS_MATCH` with the match that holds it.
+ * fixtures, neither side is out of the event and no linked match holds it (`occupies`: live, or ended with a
+ * result). Else `FIXTURE_NOT_READY` with its projected status (`unknown` when the draw has no such fixture) — for a
+ * pending fixture with a side out (withdrawn or event-disqualified while a live match held it: the derivation
+ * leaves such a fixture alone, §5.4) `status: 'ready', reason: 'side-out'` and that side's `playerId`, checked
+ * before the holder — or `FIXTURE_HAS_MATCH` with the match that holds it.
  */
 export function requirePending(
   read: TournamentRead,
@@ -28,9 +38,18 @@ export function requirePending(
   if (!pending || a === null || b === null) {
     return err(appError('FIXTURE_NOT_READY', { fixtureId, status: fixture.status }));
   }
-  const sides: readonly string[] = [a, b];
-  const withdrawn = read.entries.some((e) => e.withdrawnAt !== null && sides.includes(e.playerId));
-  if (withdrawn) return err(appError('FIXTURE_NOT_READY', { fixtureId, status: fixture.status }));
+  const out = outOfEvent(read, projection);
+  const outSide = [a, b].find((side) => out.has(side));
+  if (outSide !== undefined) {
+    return err(
+      appError('FIXTURE_NOT_READY', {
+        fixtureId,
+        status: 'ready',
+        reason: 'side-out',
+        playerId: outSide,
+      }),
+    );
+  }
   const holder = read.matches.find((m) => m.tournament?.fixtureId === fixtureId && occupies(m));
   if (holder !== undefined) {
     return err(appError('FIXTURE_HAS_MATCH', { fixtureId, matchId: holder.id }));

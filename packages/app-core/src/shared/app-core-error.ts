@@ -56,10 +56,22 @@ export type AppCoreErrorDetails = {
   /** The domain's own details (`validatePlan`), reused. */
   readonly PLAN_INVALID: TournamentErrorDetails['PLAN_INVALID'];
   readonly ENTRIES_INVALID: TournamentErrorDetails['ENTRIES_INVALID'];
-  readonly FIXTURE_NOT_READY: {
-    readonly fixtureId: string;
-    readonly status: 'waiting' | 'ready' | 'bye' | 'done' | 'unknown';
-  };
+  /**
+   * The fixture's projected status (`unknown`: the draw has no such fixture); `reason: 'side-out'` with the
+   * side's `playerId` when it is pending but that side is out of the event (withdrawn or event-disqualified,
+   * TR-10 / TR-12) while a live match holds it.
+   */
+  readonly FIXTURE_NOT_READY:
+    | {
+        readonly fixtureId: string;
+        readonly status: 'waiting' | 'ready' | 'bye' | 'done' | 'unknown';
+      }
+    | {
+        readonly fixtureId: string;
+        readonly status: 'ready';
+        readonly reason: 'side-out';
+        readonly playerId: string;
+      };
   readonly FIXTURE_HAS_MATCH: { readonly fixtureId: string; readonly matchId: string };
   readonly MATCH_MANAGED_BY_TOURNAMENT: { readonly matchId: string; readonly tournamentId: string };
   readonly CORRECTION_AFFECTS_BRACKET: {

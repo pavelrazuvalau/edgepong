@@ -197,10 +197,55 @@ describe('startFixtureMatch (tournaments.startMatch, TR-8)', () => {
     const live = await start(s, tournamentId, 'ko-r1-m1');
     if (!live.ok) throw new Error(live.error.code);
     await patchEntry(s.deps, tournamentId, memberId(4), { withdrawnAt: s.clock.now() });
-    // The live match holds the fixture (no derived walkover over it): still ready, but a side is withdrawn.
+    // The live match holds the fixture (no derived walkover over it): still ready, but a side is out.
     expect(await start(s, tournamentId, 'ko-r1-m1')).toEqual({
       ok: false,
-      error: appError('FIXTURE_NOT_READY', { fixtureId: 'ko-r1-m1', status: 'ready' }),
+      error: appError('FIXTURE_NOT_READY', {
+        fixtureId: 'ko-r1-m1',
+        status: 'ready',
+        reason: 'side-out',
+        playerId: memberId(4),
+      }),
+    });
+  });
+
+  it('refuses a fixture whose side was disqualified from the event during its live match, as a withdrawn side (TR-12)', async () => {
+    const { s, tournamentId } = await drawn(POOL_THEN_FINAL_PLAN);
+    const own = (await view(s, tournamentId)).stages[0]?.fixtures.filter((f) =>
+      [f.a, f.b].some((x) => x.kind === 'player' && x.playerId === memberId(4)),
+    );
+    const [held, ...others] = own ?? [];
+    if (held === undefined || others.length !== 2)
+      throw new Error('memberId(4) has 3 pool fixtures');
+    const live = await start(s, tournamentId, held.id);
+    if (!live.ok) throw new Error(live.error.code);
+    for (const f of others) {
+      if (f.a.kind !== 'player' || f.b.kind !== 'player') throw new Error('not a player fixture');
+      const winner = f.a.playerId === memberId(4) ? 'B' : 'A';
+      await seedLinkedMatch(s.deps, {
+        leagueId: s.leagueId,
+        a: f.a.playerId,
+        b: f.b.playerId,
+        rules: BO1,
+        rated: true,
+        link: { tournamentId, fixtureId: f.id },
+        now: s.clock.now(),
+        outcome: { kind: 'disqualified', winner, games: [winner === 'A' ? [5, 3] : [3, 5]] },
+      });
+    }
+    const out = (await view(s, tournamentId)).stages[0]?.standings.find(
+      (r) => r.playerId === memberId(4),
+    );
+    expect(out?.disqualified).toBe(true);
+    // Not FIXTURE_HAS_MATCH: the out side is checked first, exactly as for a withdrawn side.
+    expect(await start(s, tournamentId, held.id)).toEqual({
+      ok: false,
+      error: appError('FIXTURE_NOT_READY', {
+        fixtureId: held.id,
+        status: 'ready',
+        reason: 'side-out',
+        playerId: memberId(4),
+      }),
     });
   });
 

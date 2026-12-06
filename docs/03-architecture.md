@@ -158,8 +158,9 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   are played through `tournaments.startMatch` (a live linked match; `matches.appendEvents` scores it
   unchanged), `tournaments.recordResult` (after the fact, any outcome kind, MT-7)
   and `tournaments.voidMatch` (a live one started by mistake): `requirePending` admits only a fixture in the
-  projection's `pending`, no side withdrawn and no linked match holding it (`FIXTURE_NOT_READY` /
-  `FIXTURE_HAS_MATCH`); the players are its sides — active league membership is not required, the field froze at
+  projection's `pending`, no side out of the event (withdrawn, or event-disqualified per the projection's
+  `disqualified` flag: `FIXTURE_NOT_READY` with `reason: 'side-out'`, checked first) and no linked match holding it
+  (`FIXTURE_NOT_READY` / `FIXTURE_HAS_MATCH`); the players are its sides — active league membership is not required, the field froze at
   the draw — the rules its stage's (`format.matchRules(config)`), `rated` the tournament's. Each of them puts the
   tournament record at the version read (`touchTournament`) and bumps `tournamentHistory` (the start too), so two
   plays decided from one snapshot conflict, and a play races an undo draw or a cancel to `CONCURRENT_MODIFICATION`
