@@ -8,3 +8,6 @@ allowBuilds:
   better-sqlite3: true
   esbuild: false
 saveExact: true
+overrides:
+  # @nestjs/platform-ws 11 pins ws 8.21.2 (GHSA-37g9-w4hg-h9qr); drop once NestJS 12 lifts it
+  '@nestjs/platform-ws>ws': 8.23.1

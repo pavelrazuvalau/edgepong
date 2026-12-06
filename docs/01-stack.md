@@ -35,7 +35,12 @@ TypeScript choice above. That core is `@edgepong/app-core` (framework-free use c
 **Decision:** TypeScript full-stack. Its weaknesses are mitigated by engineering: pinned versions +
 Renovate, `dependency-cruiser` in CI, only boring, mature libraries. Vulnerabilities: GitHub Dependabot
 alerts are on and feed Renovate, which opens `security`-labelled fix PRs outside its schedule; Dependabot's
-own update PRs stay off so `renovate.json` constraints apply to every update.
+own update PRs stay off so `renovate.json` constraints apply to every update. Renovate fixes direct
+dependencies only: a vulnerable transitive one is lifted in the lockfile within its parent's range
+(`pnpm update --recursive --depth Infinity <name>`), or else forced by an `overrides` entry in
+`pnpm-workspace.yaml` that names the advisory and when to drop it. An advisory fixed only in a new major,
+in a tool that runs at build or dev time and never ships, may be accepted instead: today esbuild 0.18
+(drizzle-kit), minimatch 9/10 (`@swc/cli`, workbox-build) and glob 11 (workbox-build).
 
 ## 2. Backend framework
 
