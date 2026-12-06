@@ -16,10 +16,12 @@ import { expectedProjection, oracleFacts, projectedFacts } from './tournament-or
 const STEPS = 200;
 
 /**
- * The time budget of one seed. A seed runs well within vitest's default 5 s alone, but took longer than that
- * while every package's tests ran at once; 60 s leaves room on a slow machine without hiding a hang.
+ * The time budget of one seed (measured with the 4b tournament commands): alone a seed takes 0.4–0.9 s on the
+ * in-memory store and 1.5–2.5 s on fake-indexeddb, but up to 5.4 s under a full `pnpm test` (every package at
+ * once, with coverage), past vitest's default 5 s. 30 s is over five times that worst case for a slower machine,
+ * while a hung seed still fails within half a minute.
  */
-const SEED_TIMEOUT_MS = 60_000;
+const SEED_TIMEOUT_MS = 30_000;
 
 /**
  * Checks the levels of truth of one league after a step (spec 4a §5.4); returns whether its projection is
@@ -78,11 +80,16 @@ async function checkTournaments(w: World, leagueId: string, where: string): Prom
   }
 }
 
-/** Runs `fn`; an error it throws is rethrown as `Error(where)` with the original as `cause`. */
+/**
+ * Runs `fn`; an error it throws is rethrown as `Error(where)` with the original as `cause`. A failed check (an
+ * `AssertionError`) is rethrown unchanged: every check here names where it ran in its message, and wrapped, its
+ * expected/actual diff would only show as a cause.
+ */
 export async function located<T>(where: string, fn: () => Promise<T>): Promise<T> {
   try {
     return await fn();
   } catch (cause) {
+    if (cause instanceof Error && cause.name === 'AssertionError') throw cause;
     throw new Error(where, { cause });
   }
 }

@@ -101,7 +101,12 @@ export function appError<C extends AppCoreErrorCode>(
   return (d === undefined ? { code } : { code, details: d }) as AppCoreErrorOf<C>;
 }
 
-/** `VALIDATION_FAILED` with one issue per Zod issue (path and code only, never the offending value). */
+/**
+ * `VALIDATION_FAILED` with one issue per Zod issue (path and code only, never the offending value). A path holds
+ * object keys and array indexes of the schema, so it carries no submitted text — except under a `z.record` (or a
+ * `z.map`), whose keys are submitted data and would reach the issue path, and through it the log (07 §4). No
+ * input schema uses one; adding one means masking those path segments here first (e.g. as `*`), with a test.
+ */
 export function fromZod(error: ZodError): AppCoreErrorOf<'VALIDATION_FAILED'> {
   const issues = error.issues.map((i) => ({ path: i.path.map(String).join('.'), issue: i.code }));
   return appError('VALIDATION_FAILED', { issues });

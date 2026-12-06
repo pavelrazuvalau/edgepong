@@ -44,6 +44,18 @@ describe('invariant runner', () => {
     expect((thrown as Error).cause).toBe(failure);
   });
 
+  it('rethrows a failed check unchanged: its message already says where, and vitest shows its diff', async () => {
+    const thrown = await located('seed 1, step 2 (record in L)', () =>
+      Promise.resolve().then(() => expect(1, 'seed 1, step 2: a check').toBe(2)),
+    ).then(
+      () => undefined,
+      (e: unknown) => e,
+    );
+    expect(thrown).toMatchObject({ name: 'AssertionError', expected: 2, actual: 1 });
+    expect((thrown as Error).message).toMatch(/^seed 1, step 2: a check/);
+    expect((thrown as Error).cause).toBeUndefined();
+  });
+
   it('passes a value through', async () => {
     expect(await located('anywhere', () => Promise.resolve(3))).toBe(3);
   });
