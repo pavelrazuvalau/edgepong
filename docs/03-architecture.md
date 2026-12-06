@@ -265,7 +265,8 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   null) through a cursor in the `versionchange` transaction (`version` and `updatedAt` kept).
   A migration that throws, or a request of the upgrade that fails later (a migration wraps its request callbacks
   with the runner's `guard`), is `STORAGE_UNAVAILABLE { reason: 'migration-failed', version }` with the real error
-  as the cause; the upgrade is rolled back. A newer database is `STORAGE_VERSION_UNSUPPORTED`; an upgrade blocked by another tab is
+  as the cause (an abort without an error gets a synthesized `AbortError`; a request error the migration handled
+  with `preventDefault` is not a failure); the upgrade is rolled back. A newer database is `STORAGE_VERSION_UNSUPPORTED`; an upgrade blocked by another tab is
   `STORAGE_UNAVAILABLE { reason: 'blocked' }` (a migration that fails after that surfaces on the next open). A
   connection closes itself on `versionchange`; a call on a closed connection is `STORAGE_UNAVAILABLE` with the
   reason it closed: `closed` (`close()`), `version-change` (another connection upgraded) or `closed-by-browser`.

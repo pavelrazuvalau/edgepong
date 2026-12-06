@@ -100,4 +100,46 @@ describe('the migration runner: failures after a migration returned', () => {
     });
     await expectUnchanged(name);
   });
+
+  it('reports an abort without an error with a synthesized AbortError as cause', async () => {
+    const name = nextName();
+    await latestWithAnn(name);
+    const next: Migration = (_db, tx) => {
+      const read = tx.objectStore('player').get(ann.id);
+      read.onsuccess = () => tx.abort(); // an abort no one reported: tx.error stays null
+    };
+    const failure = await failureOf(openDatabase(indexedDB, name, [...MIGRATIONS, next]));
+    expect(failure).toMatchObject({
+      code: 'STORAGE_UNAVAILABLE',
+      details: { reason: 'migration-failed', version: DB_VERSION + 1 },
+    });
+    const cause = (failure as StorageError).cause;
+    expect(cause).toBeInstanceOf(DOMException);
+    expect(cause).toMatchObject({ name: 'AbortError' });
+    await expectUnchanged(name);
+  });
+
+  it('ignores a request error the migration handled and reports the real failure', async () => {
+    const name = nextName();
+    await latestWithAnn(name);
+    const real = new Error('real');
+    const next: Migration = (_db, tx, { guard }) => {
+      const taken = tx.objectStore('player').add({ ...ann, version: 1 });
+      taken.onerror = (event) => {
+        event.preventDefault(); // handled: the upgrade goes on
+        // fake-indexeddb 6.2.8 keeps a private `canceled` flag and never sets `defaultPrevented`; a browser does.
+        Object.defineProperty(event, 'defaultPrevented', { value: true });
+      };
+      const read = tx.objectStore('player').get(ann.id);
+      read.onsuccess = guard(() => {
+        throw real;
+      });
+    };
+    const failure = await failureOf(openDatabase(indexedDB, name, [...MIGRATIONS, next]));
+    expect(failure).toMatchObject({
+      details: { reason: 'migration-failed', version: DB_VERSION + 1 },
+      cause: real,
+    });
+    await expectUnchanged(name);
+  });
 });

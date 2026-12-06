@@ -71,7 +71,9 @@ export function openDatabase(
  * Runs the migrations above `oldVersion`. A migration that throws aborts the upgrade at once; so does a throw in
  * a callback it wrapped with `guard`, reported with that migration's version. A request that fails, or an abort
  * no one reported, after the migrations returned cannot be traced to the migration that placed it: it is
- * reported with the last version reached and the request's (or the transaction's) error.
+ * reported with the last version reached and the request's (or the transaction's) error — a synthesized
+ * `AbortError` for an abort without one. A request error the migration handled with `preventDefault` is not a
+ * failure and is not recorded.
  */
 function upgrade(
   req: IDBOpenDBRequest,
@@ -83,11 +85,15 @@ function upgrade(
   if (tx === null) throw new Error('onupgradeneeded without a versionchange transaction');
   let reached = oldVersion;
   tx.addEventListener('error', (event) => {
+    // A request error the migration handled (`preventDefault`) does not abort the upgrade: not a failure.
+    if (event.defaultPrevented) return;
     const failedRequest = event.target as IDBRequest | null;
     record({ version: reached, cause: failedRequest?.error ?? tx.error });
   });
   tx.addEventListener('abort', () => {
-    record({ version: reached, cause: tx.error });
+    // An abort without an error (e.g. `abort()` called by a callback) still gets a cause: the chain is never empty.
+    const cause = tx.error ?? new DOMException('The upgrade transaction was aborted', 'AbortError');
+    record({ version: reached, cause });
   });
   for (const migrate of migrations.slice(oldVersion)) {
     reached += 1;
