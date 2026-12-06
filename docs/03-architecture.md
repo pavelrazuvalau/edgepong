@@ -264,8 +264,8 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   for `commit`. Versioned migrations (`MIGRATIONS`, `DB_VERSION` = their count,
   LM-3) run in `onupgradeneeded` from the stored version; a shipped migration is written out, never derived from
   `INDEXES`. v2 (spec 4b §4.3) adds the tournament stores and `match.byTournament`, and rewrites every stored match
-  with `tournament: null` and `endedAt` (`updatedAt` for a match with an outcome — v1 kept no end time — else
-  null) through a cursor in the `versionchange` transaction (`version` and `updatedAt` kept).
+  with `tournament: null` and `endedAt` (v1 kept no end time: for a match with an outcome `playedAt` when it was
+  entered after the fact, `updatedAt` when it was live; else null) through a cursor in the `versionchange` transaction (`version` and `updatedAt` kept).
   A migration that throws, or a request of the upgrade that fails later (a migration wraps its request callbacks
   with the runner's `guard`), is `STORAGE_UNAVAILABLE { reason: 'migration-failed', version }` with the real error
   as the cause (an abort without an error gets a synthesized `AbortError`; a request error the migration handled

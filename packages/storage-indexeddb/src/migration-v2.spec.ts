@@ -3,6 +3,7 @@ import {
   RECORD_KINDS,
   type AnyRecord,
   type Ctx,
+  type MatchRecord,
   type RecordKind,
   type Store,
 } from '@edgepong/app-core';
@@ -139,16 +140,29 @@ describe('migration v1 → v2 over 4a data', () => {
 });
 
 describe('migration v1 → v2: the end time of a match', () => {
-  it('backfills endedAt = updatedAt for a match with an outcome, null for one without', async () => {
+  it('backfills endedAt: playedAt after the fact, updatedAt for a live match, null without an outcome', async () => {
     const source = createInMemoryStore();
     await seed(source, new SequentialIds());
     const before = await dump(source);
-    // Give the finished match a last write later than its play time, so the backfill's source shows.
+    // Last writes later than the play times, so the backfill's source shows; plus a live match that finished.
+    const stored = before.match as readonly MatchRecord[];
+    const after = stored.find((m) => m.mode === 'after-the-fact');
+    const live = stored.find((m) => m.mode === 'live');
+    if (after === undefined || live === undefined) throw new Error('seed: two matches expected');
+    const finishedLive: MatchRecord = {
+      ...live,
+      id: '00000000-0099-7000-8000-000000000000' as MatchRecord['id'],
+      status: 'finished',
+      outcome: after.outcome,
+      playedAt: 3000,
+      updatedAt: 6000,
+    };
     const records = {
       ...before,
-      match: before.match.map((m) =>
-        'outcome' in m && m.outcome !== null ? { ...m, updatedAt: 5000 } : m,
-      ),
+      match: [
+        ...stored.map((m) => (m === after ? { ...m, playedAt: 4000, updatedAt: 5000 } : m)),
+        finishedLive,
+      ],
     };
     const name = nextName();
     await v1Database(name, records);
@@ -156,11 +170,12 @@ describe('migration v1 → v2: the end time of a match', () => {
     const store = await openIndexedDbStore({ name });
     open.push(store);
     const matches = (await dump(store)).match.map((m) =>
-      'endedAt' in m ? [m.status, m.endedAt] : [m.id, 'no endedAt'],
+      'endedAt' in m ? [m.mode, m.status, m.endedAt] : [m.id, 'no endedAt'],
     );
     expect(matches.sort()).toEqual([
-      ['finished', 5000],
-      ['live', null],
+      ['after-the-fact', 'finished', 4000],
+      ['live', 'finished', 6000],
+      ['live', 'live', null],
     ]);
   });
 });
