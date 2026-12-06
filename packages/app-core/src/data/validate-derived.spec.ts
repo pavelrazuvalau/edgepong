@@ -162,6 +162,43 @@ describe('validateSnapshot (spec 4b §6.3 step 5)', () => {
       );
     });
 
+    it('refuses a deleted linked match on a fixture its tournament does not have (CR-4)', () => {
+      const i = indexOf('match', isLinked);
+      const m = row('match', i);
+      const link = { ...(m['tournament'] as object), fixtureId: 'ko-r9-m9' };
+      expect(
+        validateSnapshot(patched('match', i, { tournament: link, deletedAt: m['playedAt'] })),
+      ).toEqual(
+        invalid({
+          step: 'derived',
+          kind: 'match',
+          id: m['id'] as string,
+          path: `records.match.${i}.tournament.fixtureId`,
+          reason: 'fixture-unknown',
+        }),
+      );
+    });
+
+    it('refuses a deleted linked match of a draft tournament (CR-4)', () => {
+      const draft = patched('tournament', 0, { status: 'draft', draw: null });
+      const unseeded = withRecords(draft, 'tournamentEntry', (rows) =>
+        rows.map((r) => ({ ...r, seed: null })),
+      );
+      const deleted = withRecords(unseeded, 'match', (rows) =>
+        rows.map((r) => (isLinked(r) ? { ...r, deletedAt: r['playedAt'] } : r)),
+      );
+      const i = indexOf('match', isLinked);
+      expect(validateSnapshot(deleted)).toEqual(
+        invalid({
+          step: 'derived',
+          kind: 'match',
+          id: row('match', i)['id'] as string,
+          path: `records.match.${i}.tournament.fixtureId`,
+          reason: 'fixture-unknown',
+        }),
+      );
+    });
+
     it('refuses two active matches on one fixture', () => {
       const i = indexOf('match', (m) => isLinked(m) && m['status'] === 'finished');
       const m = row('match', i);

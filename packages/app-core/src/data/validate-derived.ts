@@ -8,7 +8,7 @@ import { derivedInvalid } from './import-invalid.js';
 
 type Indexed<T> = { readonly row: T; readonly i: number };
 
-/** A kept (not deleted) linked match with its index in the file and its link. */
+/** A linked match with its index in the file and its link. */
 type Linked = Indexed<MatchRecord> & { readonly link: MatchLink };
 
 const byId = (x: { readonly id: string }, y: { readonly id: string }): number =>
@@ -155,7 +155,10 @@ function readOf(
   };
 }
 
-/** Every kept linked match points at a fixture of its tournament (a draft has none); one active match a fixture. */
+/**
+ * Every linked match — a deleted one too: the link stays in the file and in the store — points at a fixture of
+ * its tournament (a draft has none); one active kept match a fixture.
+ */
 function checkLinks(
   linked: readonly Linked[],
   fixtures: ReadonlyMap<string, ReadonlySet<string>>,
@@ -167,7 +170,7 @@ function checkLinks(
       return derivedInvalid('fixture-unknown', 'match', row.id, at);
     }
     const key = `${link.tournamentId}|${link.fixtureId}`;
-    if (occupies(row)) {
+    if (row.deletedAt === null && occupies(row)) {
       if (active.has(key)) return derivedInvalid('fixture-occupied', 'match', row.id, at);
       active.add(key);
     }
@@ -201,17 +204,18 @@ function checkSides(
 }
 
 /**
- * The tournaments against their matches: each drawn tournament's draw projects; every kept linked match points
- * at a fixture of it, at most one active match (live, or with a result) per fixture; then each projects with its
- * results, and each active match is played by its fixture's sides.
+ * The tournaments against their matches: each drawn tournament's draw projects; every linked match, deleted
+ * ones included, points at a fixture of it, at most one active kept match (live, or with a result) per fixture;
+ * then each projects with its kept results, and each active match is played by its fixture's sides.
  */
 function checkTournaments(s: ValidatedSnapshot): AppCoreError | null {
-  const linked = s.match.flatMap((row, i): Linked[] =>
-    row.tournament !== null && row.deletedAt === null ? [{ row, i, link: row.tournament }] : [],
+  const everLinked = s.match.flatMap((row, i): Linked[] =>
+    row.tournament !== null ? [{ row, i, link: row.tournament }] : [],
   );
+  const linked = everLinked.filter(({ row }) => row.deletedAt === null);
   const fixtures = fixturesOf(s);
   if (!(fixtures instanceof Map)) return fixtures;
-  const problem = checkLinks(linked, fixtures);
+  const problem = checkLinks(everLinked, fixtures);
   if (problem !== null) return problem;
   for (const { row, i } of drawn(s)) {
     const projection = projectionOf(readOf(s, row, linked));

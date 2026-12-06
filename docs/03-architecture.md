@@ -193,8 +193,8 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   uniqueness (ids and every unique index of `INDEXES`), references (any membership, a removed one too, for a
   match's players; a linked match in its tournament's league) and derived consistency (gapless logs from 1,
   live-mode folds via `checkStoredFold`, shared with `matches.verify`; entry seeds null in a draft and exactly
-  1..n after the draw; each drawn tournament's draw projecting through the read path's `projectFor`; every kept
-  linked match on a fixture of it, one active match per fixture; then the full projection, each active linked
+  1..n after the draw; each drawn tournament's draw projecting through the read path's `projectFor`; every
+  linked match, a deleted one too, on a fixture of it, one active kept match per fixture; then the full projection, each active linked
   match played by its fixture's sides in order). The first problem
   is `IMPORT_INVALID { step, kind, id?, path, reason? }` (a path into the file, never a value; step `derived` names
   why with a closed `ImportDerivedReason`: its own check's, or the fold's or the projection's code). `data.import` needs
