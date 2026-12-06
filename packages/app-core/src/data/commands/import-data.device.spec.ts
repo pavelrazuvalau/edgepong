@@ -97,4 +97,30 @@ describe('data.import over the device as it is (H1, CR-2)', () => {
       tournament: (before.tournament ?? 0) + 2,
     });
   });
+
+  it('fails as INTERNAL_ERROR over a store that breaks the contract by skipping within', async () => {
+    const file = await exportOf(await populated());
+    const device = await leagueWithTwo();
+    const inner = device.deps.store;
+    const skipping: Store = {
+      read: (fn) => inner.read(fn),
+      commit: (changes) => inner.commit(changes),
+      replaceAll: (records) => inner.replaceAll(records),
+    };
+    const thrown = await importData(over(device, skipping).deps)(device.ctx, {
+      file,
+      confirmed: true,
+    }).then(
+      () => undefined,
+      (e: unknown) => e,
+    );
+    expect(thrown).toBeInstanceOf(Error);
+    expect((thrown as Error).message).toBe('data.import: replaceAll did not run within');
+    expect(device.logger.lines.at(-1)).toMatchObject({
+      level: 'error',
+      event: 'usecase.failed',
+      fields: { useCase: 'data.import', errorCode: 'INTERNAL_ERROR' },
+    });
+    expect(device.logger.lines.some((l) => l.event === 'data.imported')).toBe(false);
+  });
 });
