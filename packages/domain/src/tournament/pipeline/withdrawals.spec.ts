@@ -4,7 +4,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { GamesToWin, MatchOutcome, MatchRules } from '../../scoring/index.js';
-import type { Fixture, FixtureResult, SeededEntry } from '../format.js';
+import type { Fixture, SeededEntry } from '../format.js';
+import type { GivenResult } from './disqualifications.js';
 import type { EntryId, FixtureId, StageId } from '../ids.js';
 import type { StagePlan, TournamentPlan } from './plan.js';
 import { projectTournament, type ProjectionInput, type TournamentProjection } from './project.js';
@@ -21,9 +22,10 @@ const ittf = (gamesToWin: GamesToWin): MatchRules => ({
 
 const winA: MatchOutcome = { kind: 'played', winner: 'A', games: [[11, 5]] };
 const winB: MatchOutcome = { kind: 'played', winner: 'B', games: [[5, 11]] };
-const result = (fixtureId: string, outcome: MatchOutcome = winA): FixtureResult => ({
+const result = (fixtureId: string, outcome: MatchOutcome = winA): GivenResult => ({
   fixtureId: fixtureId as FixtureId,
   outcome,
+  at: 0,
 });
 const entries = (prefix: string, n: number): SeededEntry[] =>
   Array.from({ length: n }, (_, i) => ({ entryId: `${prefix}${i + 1}` as EntryId, seed: i + 1 }));
@@ -85,7 +87,7 @@ const row = (p: TournamentProjection, stageId: string, entryId: string) =>
  * Every result of `groupId` in plan8, the side placed earlier in `order` winning, so the group
  * finishes in `order`.
  */
-function groupInOrder(groupId: string, order: readonly string[]): FixtureResult[] {
+function groupInOrder(groupId: string, order: readonly string[]): GivenResult[] {
   return allFixtures(project({ ...base8, results: [] }))
     .filter((f) => f.stageId === 'grp' && f.groupId === groupId)
     .map((f) => {

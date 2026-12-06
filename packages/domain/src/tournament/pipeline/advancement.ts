@@ -57,14 +57,28 @@ function placeholders(
   };
 }
 
-/** Standings with real entries; rows whose slot is not filled yet are left out. */
+/** A standing row of the tournament projection: real entry, plus the event-disqualification flag. */
+export interface TournamentStanding extends Standing {
+  /**
+   * The entry is out of the event by two match disqualifications (TR-12, Reg 3.5.2.11): this
+   * place is forfeited. Ranks are computed as without the flag and never shifted. A withdrawal
+   * alone never sets it.
+   */
+  readonly disqualified: boolean;
+}
+
+/**
+ * Standings with real entries, each flagged when its entry is in `disqualified`; rows whose slot
+ * is not filled yet are left out.
+ */
 export function realStandings(
   rows: readonly Standing[],
   real: (id: EntryId) => EntryId | null,
-): Standing[] {
+  disqualified: ReadonlySet<EntryId>,
+): TournamentStanding[] {
   return rows.flatMap((s) => {
     const entryId = real(s.entryId);
-    return entryId === null ? [] : [{ ...s, entryId }];
+    return entryId === null ? [] : [{ ...s, entryId, disqualified: disqualified.has(entryId) }];
   });
 }
 
@@ -81,7 +95,11 @@ export function realStandings(
  * positions, all groups) + 1 — fixed by the structure alone. Rows keep their stage stats and
  * `groupId`.
  */
-function eliminated(runs: readonly StageRun[], k: number): Standing[] {
+function eliminated(
+  runs: readonly StageRun[],
+  k: number,
+  disqualified: ReadonlySet<EntryId>,
+): TournamentStanding[] {
   const run = runs[k];
   const slots = [...(runs[k + 1]?.slots.values() ?? [])];
   const advancement = run?.stage.format.advancement;
@@ -105,22 +123,27 @@ function eliminated(runs: readonly StageRun[], k: number): Standing[] {
     const before = rows.filter((r) => r.position < position).length;
     return [{ ...s, rank: slots.length + before + 1 }];
   });
-  return realStandings(ranked, (id) => realEntry(runs, k, id));
+  return realStandings(ranked, (id) => realEntry(runs, k, id), disqualified);
 }
 
 /**
  * Final standings (spec §4.5): the last stage's standings, then the non-advancing entries of
- * each earlier stage, latest stage first (`eliminated`). All with real entries.
+ * each earlier stage, latest stage first (`eliminated`). All with real entries, flagged when in
+ * `disqualified` (TR-12) — ranks stay as computed.
  * - Groups keep the stage's group order (g1, g2, …, g10), not the string order of their ids.
  * - A last stage with several groups (not specified by the spec) yields its standings as they
  *   are: ranks per group, so several entries share rank 1.
  */
-export function finalStandings(runs: readonly StageRun[]): Standing[] {
+export function finalStandings(
+  runs: readonly StageRun[],
+  disqualified: ReadonlySet<EntryId>,
+): TournamentStanding[] {
   const last = runs.length - 1;
   const run = runs[last];
   if (run === undefined) return [];
   const { format } = run.stage;
-  const rows = realStandings(format.standings(run.state), (id) => realEntry(runs, last, id));
-  for (let k = last - 1; k >= 0; k -= 1) rows.push(...eliminated(runs, k));
+  const real = (id: EntryId) => realEntry(runs, last, id);
+  const rows = realStandings(format.standings(run.state), real, disqualified);
+  for (let k = last - 1; k >= 0; k -= 1) rows.push(...eliminated(runs, k, disqualified));
   return rows;
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GamesToWin, MatchOutcome, MatchRules } from '../../scoring/index.js';
-import type { FixtureResult, SeededEntry } from '../format.js';
+import type { SeededEntry } from '../format.js';
+import type { GivenResult } from './disqualifications.js';
 import type { EntryId, FixtureId, StageId } from '../ids.js';
 import type { TournamentPlan } from './plan.js';
 import { projectLeniently, projectTournament, type TournamentProjection } from './project.js';
@@ -20,9 +21,10 @@ const entries: SeededEntry[] = Array.from({ length: 8 }, (_, i) => ({
   entryId: `e${i + 1}` as EntryId,
   seed: i + 1,
 }));
-const result = (fixtureId: string, outcome: MatchOutcome = winA): FixtureResult => ({
+const result = (fixtureId: string, outcome: MatchOutcome = winA): GivenResult => ({
   fixtureId: fixtureId as FixtureId,
   outcome,
+  at: 0,
 });
 
 /** 8 entries, 2 groups of 4 (g1 e1 e4 e5 e8, g2 e2 e3 e6 e7), top 2 → 4-draw (g1:1 v g2:2, g1:2 v g2:1). */
@@ -42,17 +44,17 @@ const plan: TournamentPlan = {
   ],
 };
 
-function strict(results: readonly FixtureResult[]): TournamentProjection {
+function strict(results: readonly GivenResult[]): TournamentProjection {
   const res = projectTournament({ plan, entries, seed: 's', results });
   if (!res.ok) throw new Error(`project: ${res.error.code}`);
   return res.value;
 }
 
 /** Every group result, side A winning (or `outcome` in group `g1`). */
-const groupResults = (g1: MatchOutcome = winA): FixtureResult[] =>
+const groupResults = (g1: MatchOutcome = winA): GivenResult[] =>
   (strict([]).stages[0]?.fixtures ?? []).map((f) => result(f.id, f.groupId === 'g1' ? g1 : winA));
 
-const lenient = (results: readonly FixtureResult[], reference: TournamentProjection) =>
+const lenient = (results: readonly GivenResult[], reference: TournamentProjection) =>
   projectLeniently({ plan, entries, seed: 's', results }, reference);
 
 describe('projectLeniently', () => {

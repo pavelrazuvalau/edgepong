@@ -516,8 +516,9 @@ scoring's `validateOutcome(rules, outcome)` and rejects an invalid one with `RES
 game, problem }` (a winner contradicting its games, a best-of-1 score in a best-of-5 stage, negative points);
 `rules.gamesToWin` and `rules.pointsPerGame` also give the tie-break credits of walkovers and retirements.
 
-`projectTournament(input)` takes one object (plan, entries, seed, results and the optional `withdrawn:
-{ entryId, at }[]`, `at` in epoch ms). A withdrawal is not a result: the pipeline derives the walkovers (TR-10)
+`projectTournament(input)` takes one object (plan, entries, seed, results — each a `GivenResult`, a fixture result
+with `at`, the epoch ms its match reached the outcome — and the optional `withdrawn: { entryId, at }[]`, `at` in
+epoch ms). A withdrawal is not a result: the pipeline derives the walkovers (TR-10)
 — every pending fixture of a withdrawn entry without a given result becomes a walkover for the other side,
 repeated until none is added, because one walkover can make the next fixture pending. Both sides withdrawn →
 the later `at` wins, the same `at` → the better seed in the stage. Derived walkovers are applied like given
@@ -527,9 +528,19 @@ true` on the projected fixture (not rated). A fixture listed in the optional `oc
 yet) is never derived: it stays pending until the organizer finishes the match (a result, e.g. a retirement) or
 voids it, and then the derivation applies.
 
+Event disqualification (TR-12, ITTF Reg 3.5.2.9 / 3.5.2.11) is derived on read too (`pipeline/disqualifications.ts`):
+an entry with two given results lost by `disqualified` is out of the event from the `at` of the second (in time
+order) and is treated exactly like a withdrawn entry from then on — its remaining fixtures become derived
+walkovers, its results stand; with a manual withdrawal as well it is out from the earlier of the two times. The
+projection runs in passes until the disqualifications a pass finds are those it started with, so a fixture where
+both sides are out is decided by their real out times whatever the play order; without a `disqualified` result one
+pass is enough. Standing rows (`TournamentStanding`, stage and final) carry `disqualified: true` for such an entry:
+its place is forfeited, ranks are computed as without it and nobody moves up. Correcting or voiding one of the two
+disqualifications re-projects without them. A withdrawal alone never sets the flag.
+
 A result correction in an earlier stage is checked with `simulateCorrection(input)`: it takes one object
-(plan, entries, seed, results, `withdrawn`, `occupied`, the corrected `FixtureResult` and the `started` fixture
-ids) and returns `{ projection, voided, ignoredStarted }` — the projection after the correction, the sorted
+(plan, entries, seed, results, `withdrawn`, `occupied`, the corrected `GivenResult` — `at` the time of the
+correction — and the `started` fixture ids) and returns `{ projection, voided, ignoredStarted }` — the projection after the correction, the sorted
 ids of the fixtures to void (positional ids, so they stay comparable) and the sorted `started` ids that are no
 fixture of the tournament (stale caller data: returned for the caller to log, never silently dropped). A fixture whose
 only result is a derived walkover is never voided — there is no match to void; the re-projection derives it

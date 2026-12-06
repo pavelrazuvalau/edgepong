@@ -22,6 +22,8 @@ export { createFormatRegistry, tournamentFormats } from './registry.js';
 export { projectTournament } from './pipeline/project.js';
 export type { ProjectionInput, StageProjection, TournamentProjection } from './pipeline/project.js';
 export type { Withdrawal } from './pipeline/withdrawals.js';
+export type { GivenResult } from './pipeline/disqualifications.js';
+export type { TournamentStanding } from './pipeline/advancement.js';
 export { simulateCorrection } from './simulate-correction.js';
 export type { CorrectionInput, CorrectionSimulation } from './simulate-correction.js';
 export { validatePlan } from './pipeline/plan.js';

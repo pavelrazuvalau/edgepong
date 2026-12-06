@@ -6,7 +6,7 @@
  */
 import { domainError } from '../shared/domain-error.js';
 import { err, ok, type Result } from '../shared/result.js';
-import type { Fixture, FixtureResult, TournamentError } from './format.js';
+import type { Fixture, TournamentError } from './format.js';
 import type { FixtureId } from './ids.js';
 import {
   fixturesById,
@@ -16,10 +16,14 @@ import {
   type ProjectionInput,
   type TournamentProjection,
 } from './pipeline/project.js';
+import type { GivenResult } from './pipeline/disqualifications.js';
 
 export interface CorrectionInput extends ProjectionInput {
-  /** Replaces the result of `correction.fixtureId` in `results`. */
-  readonly correction: FixtureResult;
+  /**
+   * Replaces the result of `correction.fixtureId` in `results`; its `at` is when the correction
+   * is made (it orders an event disqualification it creates, TR-12).
+   */
+  readonly correction: GivenResult;
   /** Fixtures whose match has started (may have no result yet); order and repeats do not matter. */
   readonly started: readonly FixtureId[];
 }

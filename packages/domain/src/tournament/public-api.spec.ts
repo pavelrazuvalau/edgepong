@@ -11,6 +11,7 @@ import type {
   Fixture,
   FixtureId,
   FixtureStatus,
+  GivenResult,
   PlanInvalidReason,
   SeededEntry,
   Slot,
@@ -22,6 +23,7 @@ import type {
   TournamentErrorDetails,
   TournamentPlan,
   TournamentProjection,
+  TournamentStanding,
 } from './index.js';
 
 type ErrorOf<C extends TournamentErrorCode> = Extract<TournamentError, { code: C }>;
@@ -78,6 +80,13 @@ describe('tournament public types', () => {
     expectTypeOf<TournamentProjection>().toEqualTypeOf<Readonly<TournamentProjection>>();
     expectTypeOf<CorrectionInput['started']>().toEqualTypeOf<readonly FixtureId[]>();
     expectTypeOf<Standing['provisional']>().toEqualTypeOf<boolean>();
+    expectTypeOf<TournamentStanding>().toEqualTypeOf<Readonly<TournamentStanding>>();
+    expectTypeOf<TournamentStanding['disqualified']>().toEqualTypeOf<boolean>();
+    expectTypeOf<TournamentProjection['finalStandings']>().toEqualTypeOf<
+      readonly TournamentStanding[]
+    >();
+    expectTypeOf<GivenResult['at']>().toEqualTypeOf<number>();
+    expectTypeOf<CorrectionInput['correction']>().toEqualTypeOf<GivenResult>();
   });
 
   it('types error details per code', () => {

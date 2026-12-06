@@ -2,7 +2,8 @@
  * Multi-stage tournament projection (spec §4.5 "Pipeline"). Pure: the same plan, entries, seed and
  * results always give the same projection. `projectLeniently` is the lenient mode that
  * `simulateCorrection` (TR-11) uses; both share `initializeRuns`, `applyToRuns` (apply.ts), the
- * derived walkovers of withdrawn entries (withdrawals.ts) and `projectRuns`.
+ * derived walkovers of withdrawn entries (withdrawals.ts) — event-disqualified ones included
+ * (disqualifications.ts, TR-12) — and `projectRuns`.
  */
 import { domainError } from '../../shared/domain-error.js';
 import { deriveRandom } from '../../shared/random.js';
@@ -10,11 +11,9 @@ import { err, ok, type Result } from '../../shared/result.js';
 import type {
   DrawNotes,
   Fixture,
-  FixtureResult,
   InitializeError,
   SeededEntry,
   Slot,
-  Standing,
   TournamentError,
 } from '../format.js';
 import type { EntryId, FixtureId, StageId } from '../ids.js';
@@ -24,8 +23,10 @@ import {
   realEntry,
   realStandings,
   type StageRun,
+  type TournamentStanding,
 } from './advancement.js';
 import { applyToRuns, projectedFixture } from './apply.js';
+import { OutOfEvent, untilSettled, type GivenResult } from './disqualifications.js';
 import { validatePlan, type TournamentPlan, type ValidStage } from './plan.js';
 import {
   deriveWithdrawals,
@@ -42,8 +43,8 @@ export interface StageProjection {
   readonly fixtures: readonly Fixture[];
   /** Fixtures that accept a result now: format-ready with both sides filled. */
   readonly pending: readonly Fixture[];
-  /** Rows of entries already known (real ids). */
-  readonly standings: readonly Standing[];
+  /** Rows of entries already known (real ids); `disqualified` per TR-12. */
+  readonly standings: readonly TournamentStanding[];
   readonly complete: boolean;
   /** Formats with a draw (knockout): which draw levels were relaxed and why; absent otherwise. */
   readonly drawNotes?: DrawNotes;
@@ -53,7 +54,7 @@ export interface TournamentProjection {
   readonly stages: readonly StageProjection[];
   readonly complete: boolean;
   /** See `finalStandings` (advancement.ts). */
-  readonly finalStandings: readonly Standing[];
+  readonly finalStandings: readonly TournamentStanding[];
 }
 
 const asEntry = (slot: Slot): SeededEntry => ({
@@ -100,11 +101,17 @@ export function initializeRuns(
   return ok(runs);
 }
 
+/** What a projection marks: the derived walkovers' fixtures and the event-disqualified entries (TR-12). */
+interface Marks {
+  readonly derived: ReadonlySet<FixtureId>;
+  readonly disqualified: ReadonlySet<EntryId>;
+}
+
 function stageProjection(
   runs: readonly StageRun[],
   k: number,
   run: StageRun,
-  derived: ReadonlySet<FixtureId>,
+  { derived, disqualified }: Marks,
 ): StageProjection {
   const { stage, state } = run;
   const fixtures = stage.format.fixtures(state).map((f) => {
@@ -116,23 +123,34 @@ function stageProjection(
     formatId: stage.format.id,
     fixtures,
     pending: fixtures.filter((f) => f.status === 'ready'),
-    standings: realStandings(stage.format.standings(state), (id) => realEntry(runs, k, id)),
+    standings: realStandings(
+      stage.format.standings(state),
+      (id) => realEntry(runs, k, id),
+      disqualified,
+    ),
     complete: stage.format.isComplete(state),
     ...(stage.format.drawNotes === undefined ? {} : { drawNotes: stage.format.drawNotes(state) }),
   };
 }
 
-/** The projection of `runs`; the fixtures in `derived` are marked `derived: true`. */
+/**
+ * The projection of `runs`; the fixtures in `derived` are marked `derived: true`, the standing rows
+ * of the entries in `disqualified` are flagged (TR-12).
+ */
 export function projectRuns(
   runs: readonly StageRun[],
   derived: readonly FixtureId[] = [],
+  disqualified: readonly Withdrawal[] = [],
 ): TournamentProjection {
-  const marked = new Set(derived);
-  const stages = runs.map((run, k) => stageProjection(runs, k, run, marked));
+  const marks: Marks = {
+    derived: new Set(derived),
+    disqualified: new Set(disqualified.map((d) => d.entryId)),
+  };
+  const stages = runs.map((run, k) => stageProjection(runs, k, run, marks));
   return {
     stages,
     complete: stages.every((s) => s.complete),
-    finalStandings: finalStandings(runs),
+    finalStandings: finalStandings(runs, marks.disqualified),
   };
 }
 
@@ -140,11 +158,17 @@ export interface ProjectionInput {
   readonly plan: TournamentPlan;
   readonly entries: readonly SeededEntry[];
   readonly seed: string;
-  readonly results: readonly FixtureResult[];
+  /**
+   * Given results in play order. Two `disqualified` losses of one entry put it out of the event
+   * from the later `at` (TR-12, disqualifications.ts): it is then treated as withdrawn, and its
+   * standing rows are flagged `disqualified`.
+   */
+  readonly results: readonly GivenResult[];
   /**
    * Withdrawn entries (TR-10, spec 2026-12-05 §5.4): each pending fixture of theirs without a
    * result in `results` gets a derived walkover for the other side (withdrawals.ts), marked
-   * `derived: true`. Absent or empty: nothing is derived.
+   * `derived: true`. An entry also event-disqualified is out from the earlier of the two times.
+   * Absent or empty: nothing is derived for a withdrawal.
    */
   readonly withdrawn?: readonly Withdrawal[];
   /**
@@ -171,13 +195,22 @@ function settle(progress: Derivation, rules: WithdrawalRules): Result<Derivation
   return ok({ runs: next.value.runs, derived: [...progress.derived, ...next.value.derived] });
 }
 
+/** The runs and derived walkovers at the end of a pass, with the event disqualifications it found. */
+interface Pass extends Derivation {
+  readonly found: readonly Withdrawal[];
+}
+
+/** Passes before giving up on settling (`untilSettled`); real inputs settle in at most two. */
+const passLimit = (input: ProjectionInput): number => input.entries.length + 1;
+
 /**
  * Validates the plan (`PLAN_INVALID`), initializes every stage and applies `results` in order;
  * the first rejected result is the error (spec §4.5). With `withdrawn`, the walkovers due are
  * derived before the first result and after each one, so a given result may follow a derived
  * walkover (a knockout match after a group finished by walkovers); a fixture with a result in
  * `results` is never derived. The outcome is the same as deriving after all results whenever
- * that order succeeds.
+ * that order succeeds. Event-disqualified entries (TR-12) are out like withdrawn ones, settled
+ * over passes (`untilSettled`); their standing rows are flagged.
  */
 export function projectTournament(
   input: ProjectionInput,
@@ -185,14 +218,23 @@ export function projectTournament(
   const init = start(input);
   if (!init.ok) return init;
   const given = input.results.map((r) => r.fixtureId);
-  const rules = withdrawalRules(input.withdrawn ?? [], input.entries, given, input.occupied ?? []);
-  let progress = settle({ runs: init.value, derived: [] }, rules);
-  for (const result of input.results) {
-    if (!progress.ok) return progress;
-    const applied = applyToRuns(progress.value.runs, result);
-    progress = applied.ok ? settle({ ...progress.value, runs: applied.value }, rules) : applied;
-  }
-  return progress.ok ? ok(projectRuns(progress.value.runs, progress.value.derived)) : progress;
+  const rulesOf = (withdrawn: readonly Withdrawal[]): WithdrawalRules =>
+    withdrawalRules(withdrawn, input.entries, given, input.occupied ?? []);
+  const pass = (known: readonly Withdrawal[]): Result<Pass, TournamentError> => {
+    const out = new OutOfEvent(input.withdrawn ?? [], known, rulesOf);
+    let progress = settle({ runs: init.value, derived: [] }, out.rules);
+    for (const result of input.results) {
+      if (!progress.ok) return progress;
+      const applied = applyToRuns(progress.value.runs, result);
+      if (!applied.ok) return applied;
+      out.add(applied.value, result);
+      progress = settle({ ...progress.value, runs: applied.value }, out.rules);
+    }
+    return progress.ok ? ok({ ...progress.value, found: out.found }) : progress;
+  };
+  const done = untilSettled(pass, passLimit(input));
+  if (!done.ok) return done;
+  return ok(projectRuns(done.value.runs, done.value.derived, done.value.found));
 }
 
 /** Every fixture of the projection by id. */
@@ -214,39 +256,53 @@ export interface LenientProjection {
  * `projectTournament`, but a result is dropped instead of failing when its fixture is unknown,
  * not `ready` (incl. already done), or its real sides (a, b — order matters) differ from the
  * same fixture in `reference` (the projection before the correction). Walkovers of `withdrawn`
- * entries are derived as in `projectTournament`; a dropped result's fixture counts as having no
- * result, so a withdrawal may then decide it. Every other error, from the plan, a format's
+ * and event-disqualified entries are derived as in `projectTournament` (a dropped result never
+ * counts as a disqualification); a dropped result's fixture counts as having no result, so a
+ * withdrawal may then decide it. Every other error, from the plan, a format's
  * initialize or its applyResult, passes through.
  */
 export function projectLeniently(
   input: ProjectionInput,
   reference: TournamentProjection,
 ): Result<LenientProjection, TournamentError> {
-  const before = fixturesById(reference);
   const init = start(input);
   if (!init.ok) return init;
+  const pass = (known: readonly Withdrawal[]) => lenientPass(input, reference, init.value, known);
+  const done = untilSettled(pass, passLimit(input));
+  if (!done.ok) return done;
+  const { runs, derived, found, dropped } = done.value;
+  return ok({ projection: projectRuns(runs, derived, found), dropped });
+}
+
+/** One pass of `projectLeniently` from the initialized `runs`, with the disqualifications `known`. */
+function lenientPass(
+  input: ProjectionInput,
+  reference: TournamentProjection,
+  runs: StageRun[],
+  known: readonly Withdrawal[],
+): Result<Pass & Pick<LenientProjection, 'dropped'>, TournamentError> {
+  const before = fixturesById(reference);
   // `given` shrinks as results are dropped: a dropped result's fixture may then be derived.
   const given = new Set(input.results.map((r) => r.fixtureId));
-  const rules: WithdrawalRules = {
-    ...withdrawalRules(input.withdrawn ?? [], input.entries, [], input.occupied ?? []),
+  const out = new OutOfEvent(input.withdrawn ?? [], known, (withdrawn) => ({
+    ...withdrawalRules(withdrawn, input.entries, [], input.occupied ?? []),
     given,
-  };
-  let progress = settle({ runs: init.value, derived: [] }, rules);
+  }));
+  let progress = settle({ runs, derived: [] }, out.rules);
   const dropped: FixtureId[] = [];
   for (const result of input.results) {
     if (!progress.ok) return progress;
-    const { runs } = progress.value;
-    const now = projectedFixture(runs, result.fixtureId);
+    const now = projectedFixture(progress.value.runs, result.fixtureId);
     if (now?.status !== 'ready' || !sameSides(now, before.get(result.fixtureId))) {
       dropped.push(result.fixtureId);
       given.delete(result.fixtureId);
-      progress = settle(progress.value, rules);
+      progress = settle(progress.value, out.rules);
       continue;
     }
-    const applied = applyToRuns(runs, result);
-    progress = applied.ok ? settle({ ...progress.value, runs: applied.value }, rules) : applied;
+    const applied = applyToRuns(progress.value.runs, result);
+    if (!applied.ok) return applied;
+    out.add(applied.value, result);
+    progress = settle({ ...progress.value, runs: applied.value }, out.rules);
   }
-  if (!progress.ok) return progress;
-  const { runs, derived } = progress.value;
-  return ok({ projection: projectRuns(runs, derived), dropped });
+  return progress.ok ? ok({ ...progress.value, found: out.found, dropped }) : progress;
 }

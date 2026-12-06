@@ -16,7 +16,8 @@ import { describe, expect, it } from 'vitest';
 import type { GameScore, MatchOutcome } from '../scoring/index.js';
 import { seededRandom } from '../shared/random.js';
 import { other } from '../shared/side.js';
-import type { Fixture, FixtureResult, SeededEntry } from './format.js';
+import type { Fixture, SeededEntry } from './format.js';
+import type { GivenResult } from './pipeline/disqualifications.js';
 import type { EntryId, FixtureId } from './ids.js';
 import { projectTournament, type TournamentProjection } from './pipeline/project.js';
 import type { TournamentPlan } from './pipeline/plan.js';
@@ -68,7 +69,7 @@ function mirror(outcome: MatchOutcome): MatchOutcome {
 }
 
 function project(
-  results: readonly FixtureResult[],
+  results: readonly GivenResult[],
   withdrawn: readonly Withdrawal[] = [],
   occupied: readonly FixtureId[] = [],
 ): TournamentProjection {
@@ -82,8 +83,8 @@ const allFixtures = (p: TournamentProjection): readonly Fixture[] =>
 const fixture = (p: TournamentProjection, id: string): Fixture | undefined =>
   allFixtures(p).find((f) => f.id === id);
 
-/** The `FixtureResult` for `r` against projection `p`, outcome turned to the fixture's sides. */
-function toResult(p: TournamentProjection, r: J4Result | Correction): FixtureResult {
+/** The `GivenResult` for `r` against projection `p`, outcome turned to the fixture's sides (`at` 0: no disqualification). */
+function toResult(p: TournamentProjection, r: J4Result | Correction): GivenResult {
   const [first, holds] =
     'fixture' in r
       ? [r.winner, (f: Fixture) => f.id === r.fixture]
@@ -92,14 +93,18 @@ function toResult(p: TournamentProjection, r: J4Result | Correction): FixtureRes
         : [r.a, (f: Fixture) => (f.a === r.a && f.b === r.b) || (f.a === r.b && f.b === r.a)];
   const fixture = allFixtures(p).find(holds);
   if (fixture === undefined && 'fixture' in r) {
-    return { fixtureId: r.fixture as FixtureId, outcome: r.outcome };
+    return { fixtureId: r.fixture as FixtureId, outcome: r.outcome, at: 0 };
   }
   if (fixture === undefined) throw new Error(`no fixture for ${JSON.stringify(r)}`);
-  return { fixtureId: fixture.id, outcome: fixture.b === first ? mirror(r.outcome) : r.outcome };
+  return {
+    fixtureId: fixture.id,
+    outcome: fixture.b === first ? mirror(r.outcome) : r.outcome,
+    at: 0,
+  };
 }
 
 /** J4's results in order, as fixture results. */
-const j4Results: readonly FixtureResult[] = base.results.reduce<FixtureResult[]>(
+const j4Results: readonly GivenResult[] = base.results.reduce<GivenResult[]>(
   (done, r) => [...done, toResult(project(done), r)],
   [],
 );
@@ -253,7 +258,7 @@ describe('simulateCorrection: derived walkovers (TR-10)', () => {
   const out = (entryId: string): Withdrawal[] => [{ entryId: entryId as EntryId, at: 1 }];
 
   function simulate(
-    results: readonly FixtureResult[],
+    results: readonly GivenResult[],
     withdrawn: readonly Withdrawal[],
     occupied: readonly FixtureId[] = [],
   ) {

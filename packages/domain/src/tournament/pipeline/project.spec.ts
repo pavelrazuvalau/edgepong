@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { GamesToWin, MatchOutcome, MatchRules } from '../../scoring/index.js';
 import { deriveRandom } from '../../shared/random.js';
-import type { Fixture, FixtureResult, SeededEntry } from '../format.js';
+import type { Fixture, SeededEntry } from '../format.js';
+import type { GivenResult } from './disqualifications.js';
 import type { EntryId, FixtureId, StageId } from '../ids.js';
 import { roundRobinGroups } from '../formats/round-robin-groups/format.js';
 import type { RoundRobinConfig } from '../formats/round-robin-groups/config.js';
@@ -20,9 +21,10 @@ const ittf = (gamesToWin: GamesToWin): MatchRules => ({
 const winA: MatchOutcome = { kind: 'played', winner: 'A', games: [[11, 5]] };
 const entries = (n: number): SeededEntry[] =>
   Array.from({ length: n }, (_, i) => ({ entryId: `e${i + 1}` as EntryId, seed: i + 1 }));
-const result = (fixtureId: string, outcome: MatchOutcome = winA): FixtureResult => ({
+const result = (fixtureId: string, outcome: MatchOutcome = winA): GivenResult => ({
   fixtureId: fixtureId as FixtureId,
   outcome,
+  at: 0,
 });
 
 const groups = (stageId: string, config: Partial<RoundRobinConfig>, count?: number): StagePlan => ({
@@ -49,7 +51,7 @@ const plan6: TournamentPlan = {
 function project(
   plan: TournamentPlan,
   n: number,
-  results: readonly FixtureResult[],
+  results: readonly GivenResult[],
   seed = 'seed',
 ): TournamentProjection {
   const res = projectTournament({ plan, entries: entries(n), seed, results });
@@ -374,7 +376,7 @@ describe('projectTournament: slots', () => {
 });
 
 describe('projectTournament: standings and completion', () => {
-  const all8 = (): FixtureResult[] => [
+  const all8 = (): GivenResult[] => [
     ...groupResults(plan8, 8, 'grp', 'g1'),
     ...groupResults(plan8, 8, 'grp', 'g2'),
     result('ko-r1-m1'),
@@ -429,7 +431,7 @@ describe('projectTournament: standings and completion', () => {
     if (!init.ok) throw new Error('init');
     // Before any result the group order is pure lot, so it exposes the stream.
     expect(stage(project(plan8, 8, []), 'grp').standings).toEqual(
-      roundRobinGroups.standings(init.value),
+      roundRobinGroups.standings(init.value).map((s) => ({ ...s, disqualified: false })),
     );
   });
 
@@ -447,7 +449,7 @@ describe('projectTournament: three stages', () => {
       knockout('ko'),
     ],
   };
-  const first = (): FixtureResult[] => [
+  const first = (): GivenResult[] => [
     ...groupResults(plan, 8, 'grp', 'g1'),
     ...groupResults(plan, 8, 'grp', 'g2'),
   ];

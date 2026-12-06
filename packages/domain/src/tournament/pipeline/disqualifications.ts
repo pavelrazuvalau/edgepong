@@ -1,0 +1,125 @@
+/**
+ * Automatic event disqualification (TR-12; ITTF Reg 3.5.2.9 / 3.5.2.11; spec 2026-12-06). An entry
+ * that loses two given matches of the tournament by disqualification is out of the event from the
+ * end of the second one: the pipeline treats it as withdrawn from then on (withdrawals.ts) and
+ * flags its standing rows; its results stand and no rank moves. Pure.
+ */
+import type { Result } from '../../shared/result.js';
+import type { FixtureResult } from '../format.js';
+import type { EntryId } from '../ids.js';
+import type { StageRun } from './advancement.js';
+import { projectedFixture } from './apply.js';
+import type { Withdrawal, WithdrawalRules } from './withdrawals.js';
+
+/** A result given for a fixture (a kept match), with the time the match reached its outcome. */
+export interface GivenResult extends FixtureResult {
+  /** Epoch ms; orders "out" times (event disqualification vs. withdrawal, spec 2026-12-05 §11.2). */
+  readonly at: number;
+}
+
+/**
+ * The event-disqualified entries among `results` applied to `runs`: every entry that lost at
+ * least two of them with outcome kind `disqualified` (the loser is the projected side opposite
+ * `outcome.winner`), out at the `at` of its second such result in time order. A result whose
+ * fixture or loser the runs do not know is not counted. Entries in order of their first such loss.
+ */
+export function eventDisqualifications(
+  runs: readonly StageRun[],
+  results: readonly GivenResult[],
+): Withdrawal[] {
+  const losses = new Map<EntryId, number[]>();
+  for (const { fixtureId, outcome, at } of results) {
+    if (outcome.kind !== 'disqualified') continue;
+    const fixture = projectedFixture(runs, fixtureId);
+    const loser = outcome.winner === 'A' ? fixture?.b : fixture?.a;
+    if (loser === undefined || loser === null) continue;
+    losses.set(loser, [...(losses.get(loser) ?? []), at]);
+  }
+  return [...losses].flatMap(([entryId, times]) => {
+    const second = [...times].sort((x, y) => x - y)[1];
+    return second === undefined ? [] : [{ entryId, at: second }];
+  });
+}
+
+/**
+ * One withdrawal per entry out of the event: a manual one at its latest `at` (as
+ * `withdrawalRules` keeps a repeated entry), an event disqualification at its `at`, and the
+ * earlier of the two when an entry has both. Manual entries first, each in first-seen order.
+ */
+export function combineWithdrawals(
+  manual: readonly Withdrawal[],
+  disqualified: readonly Withdrawal[],
+): Withdrawal[] {
+  const outAt = new Map<EntryId, number>();
+  for (const w of manual) outAt.set(w.entryId, Math.max(w.at, outAt.get(w.entryId) ?? w.at));
+  for (const d of disqualified) outAt.set(d.entryId, Math.min(d.at, outAt.get(d.entryId) ?? d.at));
+  return [...outAt].map(([entryId, at]) => ({ entryId, at }));
+}
+
+/**
+ * Who is out of the event during one projection pass (TR-12), as `WithdrawalRules` built by
+ * `rulesOf`: the manual withdrawals combined (`combineWithdrawals`) with the event
+ * disqualifications `known` before the pass (from the pass before, `untilSettled`) and those
+ * `found` among the results applied so far — `known` wins for an entry in both. Only a
+ * `disqualified` result changes `found`. Used by both projection modes (project.ts).
+ */
+export class OutOfEvent {
+  private readonly applied: GivenResult[] = [];
+  private readonly manual: readonly Withdrawal[];
+  private readonly known: readonly Withdrawal[];
+  private readonly rulesOf: (withdrawn: readonly Withdrawal[]) => WithdrawalRules;
+  /** The event disqualifications among the results applied so far. */
+  found: Withdrawal[] = [];
+  rules: WithdrawalRules;
+
+  constructor(
+    manual: readonly Withdrawal[],
+    known: readonly Withdrawal[],
+    rulesOf: (withdrawn: readonly Withdrawal[]) => WithdrawalRules,
+  ) {
+    this.manual = manual;
+    this.known = known;
+    this.rulesOf = rulesOf;
+    this.rules = this.current();
+  }
+
+  /** Records `result`, just applied to `runs`. */
+  add(runs: readonly StageRun[], result: GivenResult): void {
+    this.applied.push(result);
+    if (result.outcome.kind !== 'disqualified') return;
+    this.found = eventDisqualifications(runs, this.applied);
+    this.rules = this.current();
+  }
+
+  private current(): WithdrawalRules {
+    const isKnown = new Set(this.known.map((k) => k.entryId));
+    const fresh = this.found.filter((f) => !isKnown.has(f.entryId));
+    return this.rulesOf(combineWithdrawals(this.manual, [...this.known, ...fresh]));
+  }
+}
+
+const sameOut = (x: readonly Withdrawal[], y: readonly Withdrawal[]): boolean => {
+  const atOf = new Map(y.map((w) => [w.entryId, w.at]));
+  return x.length === y.length && x.every((w) => atOf.get(w.entryId) === w.at);
+};
+
+/**
+ * Runs projection passes until the event disqualifications a pass finds are those it was given
+ * up front (TR-12). Pass 1 knows none, so a disqualification counts only from the result that
+ * makes it; each next pass knows the last one's from the start, as a manual withdrawal is known,
+ * so a fixture where both sides are out is decided by their real out times (the later one wins,
+ * spec 2026-12-05 §11.2) whatever the play order. Without any `disqualified` result one pass is
+ * enough. At most `limit` passes: an input that does not settle by then (no such input is known)
+ * keeps the last pass. An error ends the passes.
+ */
+export function untilSettled<T extends { readonly found: readonly Withdrawal[] }, E>(
+  pass: (known: readonly Withdrawal[]) => Result<T, E>,
+  limit: number,
+): Result<T, E> {
+  let known: readonly Withdrawal[] = [];
+  for (let n = 1; ; n += 1) {
+    const done = pass(known);
+    if (!done.ok || n >= limit || sameOut(done.value.found, known)) return done;
+    known = done.value.found;
+  }
+}

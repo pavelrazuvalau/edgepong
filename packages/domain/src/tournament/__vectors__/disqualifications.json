@@ -1,0 +1,818 @@
+[
+  {
+    "name": "(a) group of 4, Bo1: p3 loses to p0 and p1 by disqualification (Reg 3.5.2.9) - p2-p3 is a derived walkover for p2, p3 keeps 0 match points for each loss (Reg 3.7.5.1) and is flagged, ranks as computed",
+    "entries": ["p0", "p1", "p2", "p3"],
+    "seed": "dq",
+    "results": [
+      {
+        "a": "p0",
+        "b": "p3",
+        "outcome": {
+          "kind": "disqualified",
+          "winner": "A",
+          "games": [[5, 3]]
+        },
+        "at": 100
+      },
+      {
+        "a": "p1",
+        "b": "p3",
+        "outcome": {
+          "kind": "disqualified",
+          "winner": "A",
+          "games": [[4, 6]]
+        },
+        "at": 200
+      },
+      {
+        "a": "p0",
+        "b": "p1",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [[11, 7]]
+        },
+        "at": 300
+      },
+      {
+        "a": "p1",
+        "b": "p2",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [[11, 8]]
+        },
+        "at": 400
+      }
+    ],
+    "expect": {
+      "derived": [["p2", "p3"]],
+      "pending": [["p0", "p2"]],
+      "complete": false,
+      "standings": [
+        {
+          "entryId": "p1",
+          "rank": 1,
+          "played": 3,
+          "won": 2,
+          "lost": 1,
+          "matchPoints": 5,
+          "gamesWon": 2,
+          "gamesLost": 1,
+          "pointsWon": 22,
+          "pointsLost": 25,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": false
+        },
+        {
+          "entryId": "p0",
+          "rank": 2,
+          "played": 2,
+          "won": 2,
+          "lost": 0,
+          "matchPoints": 4,
+          "gamesWon": 2,
+          "gamesLost": 0,
+          "pointsWon": 16,
+          "pointsLost": 10,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": false
+        },
+        {
+          "entryId": "p2",
+          "rank": 3,
+          "played": 2,
+          "won": 1,
+          "lost": 1,
+          "matchPoints": 3,
+          "gamesWon": 1,
+          "gamesLost": 1,
+          "pointsWon": 8,
+          "pointsLost": 11,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": false
+        },
+        {
+          "entryId": "p3",
+          "rank": 4,
+          "played": 3,
+          "won": 0,
+          "lost": 3,
+          "matchPoints": 0,
+          "gamesWon": 0,
+          "gamesLost": 3,
+          "pointsWon": 9,
+          "pointsLost": 9,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": true
+        }
+      ]
+    }
+  },
+  {
+    "name": "(b) scenario (a) played to the end: final standings keep every rank as computed, p3's place is forfeited (Reg 3.5.2.11, flag) and nobody moves up",
+    "entries": ["p0", "p1", "p2", "p3"],
+    "seed": "dq",
+    "results": [
+      {
+        "a": "p0",
+        "b": "p3",
+        "outcome": {
+          "kind": "disqualified",
+          "winner": "A",
+          "games": [[5, 3]]
+        },
+        "at": 100
+      },
+      {
+        "a": "p1",
+        "b": "p3",
+        "outcome": {
+          "kind": "disqualified",
+          "winner": "A",
+          "games": [[4, 6]]
+        },
+        "at": 200
+      },
+      {
+        "a": "p0",
+        "b": "p1",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [[11, 7]]
+        },
+        "at": 300
+      },
+      {
+        "a": "p1",
+        "b": "p2",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [[11, 8]]
+        },
+        "at": 400
+      },
+      {
+        "a": "p0",
+        "b": "p2",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [[11, 9]]
+        },
+        "at": 500
+      }
+    ],
+    "expect": {
+      "derived": [["p2", "p3"]],
+      "pending": [],
+      "complete": true,
+      "standings": [
+        {
+          "entryId": "p0",
+          "rank": 1,
+          "played": 3,
+          "won": 3,
+          "lost": 0,
+          "matchPoints": 6,
+          "gamesWon": 3,
+          "gamesLost": 0,
+          "pointsWon": 27,
+          "pointsLost": 19,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": false
+        },
+        {
+          "entryId": "p1",
+          "rank": 2,
+          "played": 3,
+          "won": 2,
+          "lost": 1,
+          "matchPoints": 5,
+          "gamesWon": 2,
+          "gamesLost": 1,
+          "pointsWon": 22,
+          "pointsLost": 25,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": false
+        },
+        {
+          "entryId": "p2",
+          "rank": 3,
+          "played": 3,
+          "won": 1,
+          "lost": 2,
+          "matchPoints": 4,
+          "gamesWon": 1,
+          "gamesLost": 2,
+          "pointsWon": 17,
+          "pointsLost": 22,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": false
+        },
+        {
+          "entryId": "p3",
+          "rank": 4,
+          "played": 3,
+          "won": 0,
+          "lost": 3,
+          "matchPoints": 0,
+          "gamesWon": 0,
+          "gamesLost": 3,
+          "pointsWon": 9,
+          "pointsLost": 9,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": true
+        }
+      ],
+      "finalStandings": [
+        {
+          "entryId": "p0",
+          "rank": 1,
+          "played": 3,
+          "won": 3,
+          "lost": 0,
+          "matchPoints": 6,
+          "gamesWon": 3,
+          "gamesLost": 0,
+          "pointsWon": 27,
+          "pointsLost": 19,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": false
+        },
+        {
+          "entryId": "p1",
+          "rank": 2,
+          "played": 3,
+          "won": 2,
+          "lost": 1,
+          "matchPoints": 5,
+          "gamesWon": 2,
+          "gamesLost": 1,
+          "pointsWon": 22,
+          "pointsLost": 25,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": false
+        },
+        {
+          "entryId": "p2",
+          "rank": 3,
+          "played": 3,
+          "won": 1,
+          "lost": 2,
+          "matchPoints": 4,
+          "gamesWon": 1,
+          "gamesLost": 2,
+          "pointsWon": 17,
+          "pointsLost": 22,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": false
+        },
+        {
+          "entryId": "p3",
+          "rank": 4,
+          "played": 3,
+          "won": 0,
+          "lost": 3,
+          "matchPoints": 0,
+          "gamesWon": 0,
+          "gamesLost": 3,
+          "pointsWon": 9,
+          "pointsLost": 9,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": true
+        }
+      ]
+    }
+  },
+  {
+    "name": "(c) scenario (a) with p1-p3 voided: one disqualification only - no walkover, no flag",
+    "entries": ["p0", "p1", "p2", "p3"],
+    "seed": "dq",
+    "results": [
+      {
+        "a": "p0",
+        "b": "p3",
+        "outcome": {
+          "kind": "disqualified",
+          "winner": "A",
+          "games": [[5, 3]]
+        },
+        "at": 100
+      },
+      {
+        "a": "p0",
+        "b": "p1",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [[11, 7]]
+        },
+        "at": 300
+      },
+      {
+        "a": "p1",
+        "b": "p2",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [[11, 8]]
+        },
+        "at": 400
+      }
+    ],
+    "expect": {
+      "derived": [],
+      "pending": [
+        ["p0", "p2"],
+        ["p1", "p3"],
+        ["p2", "p3"]
+      ],
+      "complete": false,
+      "standings": [
+        {
+          "entryId": "p0",
+          "rank": 1,
+          "played": 2,
+          "won": 2,
+          "lost": 0,
+          "matchPoints": 4,
+          "gamesWon": 2,
+          "gamesLost": 0,
+          "pointsWon": 16,
+          "pointsLost": 10,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": false
+        },
+        {
+          "entryId": "p1",
+          "rank": 2,
+          "played": 2,
+          "won": 1,
+          "lost": 1,
+          "matchPoints": 3,
+          "gamesWon": 1,
+          "gamesLost": 1,
+          "pointsWon": 18,
+          "pointsLost": 19,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": false
+        },
+        {
+          "entryId": "p2",
+          "rank": 3,
+          "played": 1,
+          "won": 0,
+          "lost": 1,
+          "matchPoints": 1,
+          "gamesWon": 0,
+          "gamesLost": 1,
+          "pointsWon": 8,
+          "pointsLost": 11,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": false
+        },
+        {
+          "entryId": "p3",
+          "rank": 4,
+          "played": 1,
+          "won": 0,
+          "lost": 1,
+          "matchPoints": 0,
+          "gamesWon": 0,
+          "gamesLost": 1,
+          "pointsWon": 3,
+          "pointsLost": 5,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": false
+        }
+      ]
+    }
+  },
+  {
+    "name": "(d) p3 withdrew by hand at 500 and is disqualified a second time at 300: out at 300 (the earlier), so p2 (withdrawn at 400) wins p2-p3",
+    "entries": ["p0", "p1", "p2", "p3"],
+    "seed": "dq",
+    "withdrawn": [
+      {
+        "entryId": "p3",
+        "at": 500
+      },
+      {
+        "entryId": "p2",
+        "at": 400
+      }
+    ],
+    "results": [
+      {
+        "a": "p0",
+        "b": "p3",
+        "outcome": {
+          "kind": "disqualified",
+          "winner": "A",
+          "games": [[5, 3]]
+        },
+        "at": 100
+      },
+      {
+        "a": "p1",
+        "b": "p3",
+        "outcome": {
+          "kind": "disqualified",
+          "winner": "A",
+          "games": [[4, 6]]
+        },
+        "at": 300
+      },
+      {
+        "a": "p0",
+        "b": "p1",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [[11, 7]]
+        },
+        "at": 50
+      }
+    ],
+    "expect": {
+      "derived": [
+        ["p0", "p2"],
+        ["p1", "p2"],
+        ["p2", "p3"]
+      ],
+      "pending": [],
+      "complete": true,
+      "standings": [
+        {
+          "entryId": "p0",
+          "rank": 1,
+          "played": 3,
+          "won": 3,
+          "lost": 0,
+          "matchPoints": 6,
+          "gamesWon": 3,
+          "gamesLost": 0,
+          "pointsWon": 16,
+          "pointsLost": 10,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": false
+        },
+        {
+          "entryId": "p1",
+          "rank": 2,
+          "played": 3,
+          "won": 2,
+          "lost": 1,
+          "matchPoints": 5,
+          "gamesWon": 2,
+          "gamesLost": 1,
+          "pointsWon": 11,
+          "pointsLost": 17,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": false
+        },
+        {
+          "entryId": "p2",
+          "rank": 3,
+          "played": 3,
+          "won": 1,
+          "lost": 2,
+          "matchPoints": 2,
+          "gamesWon": 1,
+          "gamesLost": 2,
+          "pointsWon": 0,
+          "pointsLost": 0,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": false
+        },
+        {
+          "entryId": "p3",
+          "rank": 4,
+          "played": 3,
+          "won": 0,
+          "lost": 3,
+          "matchPoints": 0,
+          "gamesWon": 0,
+          "gamesLost": 3,
+          "pointsWon": 9,
+          "pointsLost": 9,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": true
+        }
+      ]
+    }
+  },
+  {
+    "name": "(e) both sides of p2-p3 out: p3 by disqualification at 300, p2 withdrawn at 400 - the later (p2) wins; a withdrawal alone never sets the flag",
+    "entries": ["p0", "p1", "p2", "p3"],
+    "seed": "dq",
+    "withdrawn": [
+      {
+        "entryId": "p2",
+        "at": 400
+      }
+    ],
+    "results": [
+      {
+        "a": "p0",
+        "b": "p3",
+        "outcome": {
+          "kind": "disqualified",
+          "winner": "A",
+          "games": [[5, 3]]
+        },
+        "at": 100
+      },
+      {
+        "a": "p1",
+        "b": "p3",
+        "outcome": {
+          "kind": "disqualified",
+          "winner": "A",
+          "games": [[4, 6]]
+        },
+        "at": 300
+      },
+      {
+        "a": "p0",
+        "b": "p1",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [[11, 7]]
+        },
+        "at": 50
+      }
+    ],
+    "expect": {
+      "derived": [
+        ["p0", "p2"],
+        ["p1", "p2"],
+        ["p2", "p3"]
+      ],
+      "pending": [],
+      "complete": true,
+      "standings": [
+        {
+          "entryId": "p0",
+          "rank": 1,
+          "played": 3,
+          "won": 3,
+          "lost": 0,
+          "matchPoints": 6,
+          "gamesWon": 3,
+          "gamesLost": 0,
+          "pointsWon": 16,
+          "pointsLost": 10,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": false
+        },
+        {
+          "entryId": "p1",
+          "rank": 2,
+          "played": 3,
+          "won": 2,
+          "lost": 1,
+          "matchPoints": 5,
+          "gamesWon": 2,
+          "gamesLost": 1,
+          "pointsWon": 11,
+          "pointsLost": 17,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": false
+        },
+        {
+          "entryId": "p2",
+          "rank": 3,
+          "played": 3,
+          "won": 1,
+          "lost": 2,
+          "matchPoints": 2,
+          "gamesWon": 1,
+          "gamesLost": 2,
+          "pointsWon": 0,
+          "pointsLost": 0,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": false
+        },
+        {
+          "entryId": "p3",
+          "rank": 4,
+          "played": 3,
+          "won": 0,
+          "lost": 3,
+          "matchPoints": 0,
+          "gamesWon": 0,
+          "gamesLost": 3,
+          "pointsWon": 9,
+          "pointsLost": 9,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": true
+        }
+      ]
+    }
+  },
+  {
+    "name": "(e2) both sides of p2-p3 out: p2 withdrawn at 200, p3 by disqualification at 300 - the later (p3) wins; p3's 3rd place is forfeited and p2 stays 4th",
+    "entries": ["p0", "p1", "p2", "p3"],
+    "seed": "dq",
+    "withdrawn": [
+      {
+        "entryId": "p2",
+        "at": 200
+      }
+    ],
+    "results": [
+      {
+        "a": "p0",
+        "b": "p3",
+        "outcome": {
+          "kind": "disqualified",
+          "winner": "A",
+          "games": [[5, 3]]
+        },
+        "at": 100
+      },
+      {
+        "a": "p1",
+        "b": "p3",
+        "outcome": {
+          "kind": "disqualified",
+          "winner": "A",
+          "games": [[4, 6]]
+        },
+        "at": 300
+      },
+      {
+        "a": "p0",
+        "b": "p1",
+        "outcome": {
+          "kind": "played",
+          "winner": "A",
+          "games": [[11, 7]]
+        },
+        "at": 50
+      }
+    ],
+    "expect": {
+      "derived": [
+        ["p0", "p2"],
+        ["p1", "p2"],
+        ["p3", "p2"]
+      ],
+      "pending": [],
+      "complete": true,
+      "standings": [
+        {
+          "entryId": "p0",
+          "rank": 1,
+          "played": 3,
+          "won": 3,
+          "lost": 0,
+          "matchPoints": 6,
+          "gamesWon": 3,
+          "gamesLost": 0,
+          "pointsWon": 16,
+          "pointsLost": 10,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": false
+        },
+        {
+          "entryId": "p1",
+          "rank": 2,
+          "played": 3,
+          "won": 2,
+          "lost": 1,
+          "matchPoints": 5,
+          "gamesWon": 2,
+          "gamesLost": 1,
+          "pointsWon": 11,
+          "pointsLost": 17,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": false
+        },
+        {
+          "entryId": "p3",
+          "rank": 3,
+          "played": 3,
+          "won": 1,
+          "lost": 2,
+          "matchPoints": 2,
+          "gamesWon": 1,
+          "gamesLost": 2,
+          "pointsWon": 9,
+          "pointsLost": 9,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": true
+        },
+        {
+          "entryId": "p2",
+          "rank": 4,
+          "played": 3,
+          "won": 0,
+          "lost": 3,
+          "matchPoints": 0,
+          "gamesWon": 0,
+          "gamesLost": 3,
+          "pointsWon": 0,
+          "pointsLost": 0,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": false
+        }
+      ],
+      "finalStandings": [
+        {
+          "entryId": "p0",
+          "rank": 1,
+          "played": 3,
+          "won": 3,
+          "lost": 0,
+          "matchPoints": 6,
+          "gamesWon": 3,
+          "gamesLost": 0,
+          "pointsWon": 16,
+          "pointsLost": 10,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": false
+        },
+        {
+          "entryId": "p1",
+          "rank": 2,
+          "played": 3,
+          "won": 2,
+          "lost": 1,
+          "matchPoints": 5,
+          "gamesWon": 2,
+          "gamesLost": 1,
+          "pointsWon": 11,
+          "pointsLost": 17,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": false
+        },
+        {
+          "entryId": "p3",
+          "rank": 3,
+          "played": 3,
+          "won": 1,
+          "lost": 2,
+          "matchPoints": 2,
+          "gamesWon": 1,
+          "gamesLost": 2,
+          "pointsWon": 9,
+          "pointsLost": 9,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": true
+        },
+        {
+          "entryId": "p2",
+          "rank": 4,
+          "played": 3,
+          "won": 0,
+          "lost": 3,
+          "matchPoints": 0,
+          "gamesWon": 0,
+          "gamesLost": 3,
+          "pointsWon": 0,
+          "pointsLost": 0,
+          "decidedBy": "matchPoints",
+          "provisional": false,
+          "disqualified": false
+        }
+      ]
+    }
+  }
+]

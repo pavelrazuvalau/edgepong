@@ -2,7 +2,7 @@ import {
   projectTournament,
   type EntryId,
   type FixtureId,
-  type FixtureResult,
+  type GivenResult,
   type ProjectionInput,
   type SeededEntry,
   type TournamentProjection,
@@ -46,11 +46,11 @@ const positions = (skeleton: TournamentProjection): ReadonlyMap<FixtureId, Posit
  * goes last (the projection then rejects it as corrupt data).
  */
 function inPlayOrder(
-  results: readonly FixtureResult[],
+  results: readonly GivenResult[],
   skeleton: TournamentProjection,
-): readonly FixtureResult[] {
+): readonly GivenResult[] {
   const at = positions(skeleton);
-  const key = (r: FixtureResult): Position => at.get(r.fixtureId) ?? [Infinity, Infinity];
+  const key = (r: GivenResult): Position => at.get(r.fixtureId) ?? [Infinity, Infinity];
   return [...results].sort((x, y) => {
     const [xs, xr] = key(x);
     const [ys, yr] = key(y);
@@ -62,8 +62,9 @@ function inPlayOrder(
 
 /**
  * The domain input of a drawn tournament (spec 4b §4.2, §5.4): its plan, its entries by seed, the lot seed of
- * its draw, the results of its linked matches (`fixtureResult`) in play order, its withdrawn entries, and the
- * fixtures a live match occupies. Stored data the domain refuses throws `STORAGE_CORRUPTED`.
+ * its draw, the results of its linked matches (`fixtureResult`) in play order — each `at` its match's `updatedAt`,
+ * the last write (its result or the correction that set it), which orders event disqualifications (TR-12) — its
+ * withdrawn entries, and the fixtures a live match occupies. Stored data the domain refuses throws `STORAGE_CORRUPTED`.
  */
 export function projectionInput(read: TournamentRead): ProjectionInput {
   const { tournament } = read;
@@ -77,7 +78,7 @@ export function projectionInput(read: TournamentRead): ProjectionInput {
     const outcome = fixtureResult(m);
     return outcome === null || m.tournament === null
       ? []
-      : [{ fixtureId: m.tournament.fixtureId, outcome }];
+      : [{ fixtureId: m.tournament.fixtureId, outcome, at: m.updatedAt }];
   });
   return {
     ...draw,

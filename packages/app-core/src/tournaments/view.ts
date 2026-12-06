@@ -10,8 +10,8 @@ import type {
   Fixture,
   SlotSource,
   StageProjection,
-  Standing,
   TournamentProjection,
+  TournamentStanding,
 } from '@edgepong/domain/tournament';
 import { occupies, type MatchRecord } from '../matches/index.js';
 import { inSeedOrder } from './entry-order.js';
@@ -54,7 +54,8 @@ const fixtureView = (f: Fixture, match: MatchRecord | undefined): FixtureView =>
   derived: f.derived === true,
 });
 
-const standingView = ({ entryId, groupId, ...row }: Standing): StandingView => ({
+/** A standing row; `disqualified` (TR-12) passes through with the rest. */
+const standingView = ({ entryId, groupId, ...row }: TournamentStanding): StandingView => ({
   playerId: entryId,
   ...(groupId === undefined ? {} : { groupId }),
   ...row,

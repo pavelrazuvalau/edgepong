@@ -25,7 +25,8 @@
  * `projectTournament(plan, seedByRating(entries), seed, …)` with a groups stage `grp` feeding a
  * knockout `ko`. A result is `{ a, b, outcome }` (a group match, outcome seen from `a`) or
  * `{ winner, outcome }` (the pending knockout fixture holding `winner`, outcome seen from the
- * winner); the runner turns each into a `FixtureResult` against the projection so far and
+ * winner); the runner turns each into a `GivenResult` against the projection so far — `at` is
+ * the result's index in `results` (play order; these vectors hold no disqualification) — and
  * re-projects after every result. `expect.groups` gives each group's members in final standing
  * order (checked as a set before any result, as the order at the end); `expect.draw` gives the
  * knockout's first-round positions as slot ids (`null` = bye). After every prefix of results each
@@ -55,7 +56,8 @@ import {
 } from '../scoring/index.js';
 import { seededRandom } from '../shared/random.js';
 import { other } from '../shared/side.js';
-import type { Fixture, FixtureResult, Standing } from './format.js';
+import type { Fixture, Standing } from './format.js';
+import type { GivenResult } from './pipeline/disqualifications.js';
 import type { EntryId, StageId } from './ids.js';
 import { projectTournament, type TournamentProjection } from './pipeline/project.js';
 import type { TournamentPlan } from './pipeline/plan.js';
@@ -247,7 +249,7 @@ interface PipelineExpect {
 
 type PipelineInput = Pick<PipelineVector, 'plan' | 'entries' | 'seed' | 'withdrawn'>;
 
-function tryPipeline(v: PipelineInput, results: readonly FixtureResult[]) {
+function tryPipeline(v: PipelineInput, results: readonly GivenResult[]) {
   const entries = seedByRating(
     v.entries.map((e) => ({ entryId: e.id as EntryId, rating: e.rating })),
     seededRandom(v.seed),
@@ -268,10 +270,7 @@ function tryPipeline(v: PipelineInput, results: readonly FixtureResult[]) {
   });
 }
 
-function projectPipeline(
-  v: PipelineInput,
-  results: readonly FixtureResult[],
-): TournamentProjection {
+function projectPipeline(v: PipelineInput, results: readonly GivenResult[]): TournamentProjection {
   const res = tryPipeline(v, results);
   if (!res.ok) throw new Error(`project: ${res.error.code} ${JSON.stringify(res.error.details)}`);
   return res.value;
@@ -280,7 +279,7 @@ function projectPipeline(
 const fixturesOf = (p: TournamentProjection, stageId: string): readonly Fixture[] =>
   p.stages.find((s) => s.stageId === stageId)?.fixtures ?? [];
 
-function toFixtureResult(p: TournamentProjection, r: PipelineResult): FixtureResult {
+function toGivenResult(p: TournamentProjection, r: PipelineResult, at: number): GivenResult {
   const [first, holds] =
     'winner' in r
       ? [r.winner, (f: Fixture) => f.status === 'ready' && (f.a === r.winner || f.b === r.winner)]
@@ -288,7 +287,7 @@ function toFixtureResult(p: TournamentProjection, r: PipelineResult): FixtureRes
   const fixture = p.stages.flatMap((s) => s.fixtures).find(holds);
   if (fixture === undefined) throw new Error(`no fixture for ${JSON.stringify(r)}`);
   const outcome = fixture.a === first ? r.outcome : mirror(r.outcome);
-  return { fixtureId: fixture.id, outcome };
+  return { fixtureId: fixture.id, outcome, at };
 }
 
 /** `slot:grp:<group>:<position>` → its group and the entry at that position of `expect.groups`. */
@@ -336,11 +335,11 @@ function checkDraw(v: PipelineVector, p: TournamentProjection): void {
 
 /** Applies the results one by one until the projection fails; that error must be `expected`. */
 function checkRejected(v: Omit<PipelineVector, 'expect'>, expected: PipelineError['error']): void {
-  const applied: FixtureResult[] = [];
+  const applied: GivenResult[] = [];
   let res = tryPipeline(v, applied);
   for (const r of v.results) {
     if (!res.ok) break;
-    applied.push(toFixtureResult(res.value, r));
+    applied.push(toGivenResult(res.value, r, applied.length));
     res = tryPipeline(v, applied);
   }
   expect(res).toEqual({ ok: false, error: expected });
@@ -361,11 +360,11 @@ function runPipelineVector(raw: RawPipelineVector): void {
     const inGroup = fixturesOf(start, 'grp').filter((f) => f.groupId === group);
     expect(new Set(inGroup.flatMap((f) => [f.a, f.b])), group).toEqual(new Set(members));
   }
-  const applied: FixtureResult[] = [];
+  const applied: GivenResult[] = [];
   let p = start;
   checkDraw(v, p);
   for (const r of v.results) {
-    applied.push(toFixtureResult(p, r));
+    applied.push(toGivenResult(p, r, applied.length));
     p = projectPipeline(v, applied);
     checkDraw(v, p);
     for (const c of (v.expect.pending ?? []).filter((x) => x.after === applied.length)) {

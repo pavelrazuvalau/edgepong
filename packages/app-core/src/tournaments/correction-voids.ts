@@ -25,12 +25,14 @@ export interface CorrectionVoids {
  * The domain's `simulateCorrection` over the read path's input (spec 4b §5.3 step 2): `started` = the fixtures a
  * linked match holds (`occupies`: live, or ended with a result), the corrected one excluded; each fixture it voids
  * is named by the match that holds it. The caller has checked that `fixtureId` has a result. A domain error, or a
- * voided fixture no match holds, cannot come from stored data the commands wrote: `STORAGE_CORRUPTED`.
+ * voided fixture no match holds, cannot come from stored data the commands wrote: `STORAGE_CORRUPTED`. `now` is
+ * the correction's time: the corrected match's `updatedAt`, so the result's `at` as the read path will see it.
  */
 export function correctionVoids(
   read: TournamentRead,
   fixtureId: string,
   outcome: MatchOutcome,
+  now: number,
 ): CorrectionVoids {
   const holders = new Map<FixtureId, MatchRecord>();
   for (const m of read.matches) {
@@ -39,7 +41,7 @@ export function correctionVoids(
   const started = [...holders.keys()].filter((id) => id !== fixtureId);
   const simulated = simulateCorrection({
     ...projectionInput(read),
-    correction: { fixtureId: fixtureId as FixtureId, outcome },
+    correction: { fixtureId: fixtureId as FixtureId, outcome, at: now },
     started,
   });
   if (!simulated.ok) throw corrupted(read, simulated.error.code);

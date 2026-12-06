@@ -4,10 +4,10 @@ import {
   type EntryId,
   type Fixture,
   type FixtureId,
-  type FixtureResult,
+  type GivenResult,
   type ProjectionInput,
-  type Standing,
   type TournamentProjection,
+  type TournamentStanding,
 } from '@edgepong/domain/tournament';
 import type { MatchRecord } from '../matches/match.record.js';
 import type { Store } from '../shared/store.js';
@@ -21,13 +21,16 @@ function projected(tournamentId: string, input: ProjectionInput): TournamentProj
   return r.value;
 }
 
-/** A linked match that gives its fixture a result: finished, or abandoned with an outcome (spec 4b §4.1). */
-const resultOf = (m: MatchRecord): FixtureResult[] =>
+/**
+ * A linked match that gives its fixture a result: finished, or abandoned with an outcome (spec 4b §4.1); `at` = its
+ * `updatedAt` (TR-12).
+ */
+const resultOf = (m: MatchRecord): GivenResult[] =>
   m.tournament !== null &&
   m.deletedAt === null &&
   m.outcome !== null &&
   (m.status === 'finished' || m.status === 'abandoned')
-    ? [{ fixtureId: m.tournament.fixtureId, outcome: m.outcome }]
+    ? [{ fixtureId: m.tournament.fixtureId, outcome: m.outcome, at: m.updatedAt }]
     : [];
 
 /**
@@ -67,7 +70,7 @@ export async function expectedProjection(
       .sort((x, y) => x.rank - y.rank || Number(x.id > y.id) - Number(x.id < y.id))
       .map((f, i) => [f.id, i]),
   );
-  const position = (r: FixtureResult) => defined(rank.get(r.fixtureId), `fixture ${r.fixtureId}`);
+  const position = (r: GivenResult) => defined(rank.get(r.fixtureId), `fixture ${r.fixtureId}`);
   const results = stored.matches.flatMap(resultOf).sort((x, y) => position(x) - position(y));
   return projected(tournamentId, {
     ...draw,
@@ -106,7 +109,7 @@ const viewFixtureFacts = (f: TournamentView['stages'][number]['fixtures'][number
   derived: f.derived,
 });
 
-const standingFacts = ({ entryId, groupId, ...row }: Standing) => ({
+const standingFacts = ({ entryId, groupId, ...row }: TournamentStanding) => ({
   playerId: entryId,
   groupId,
   ...row,
