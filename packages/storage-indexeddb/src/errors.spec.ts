@@ -106,12 +106,14 @@ describe('reading stored records', () => {
     expect(seen).toEqual(['Ann', 'Bob', 2, 'Ann']);
   });
 
-  it('fails a read that awaits something other than the store inside its transaction', async () => {
+  it('fails a read that awaits something other than its ReadTx inside its transaction', async () => {
     const { store } = await newStore();
     const failure = await failureOf(
       store.read(async (tx) => {
         await tx.all('player');
-        await new Promise((resolve) => setTimeout(resolve, 0));
+        // A readwrite transaction over the same stores starts only after this readonly one has finished, so
+        // awaiting the write is an await that outlives the transaction by ordering, not by a timer race.
+        await store.commit(ChangeSet.empty.put('player', player(1, 'Ann'), null));
         return tx.all('player');
       }),
     );
