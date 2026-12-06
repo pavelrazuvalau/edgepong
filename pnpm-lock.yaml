@@ -182,7 +182,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@nestjs/platform-ws>ws': 8.23.1
+  '@nestjs/platform-ws@11>ws': ^8.23.0
 
 importers:
 
