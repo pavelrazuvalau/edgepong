@@ -61,6 +61,23 @@ describe('updateTournament', () => {
     });
   });
 
+  it('clears a date given as null and keeps the other', async () => {
+    const s = await leagueWithTwo();
+    const tournamentId = await draftWith(s, []);
+    const dates = { startsOn: '2027-03-01', endsOn: '2027-03-02' };
+    expect((await updateTournament(s.deps)(s.ctx, { tournamentId, ...dates })).ok).toBe(true);
+    const r = await updateTournament(s.deps)(s.ctx, { tournamentId, endsOn: null });
+    expect(r).toMatchObject({
+      ok: true,
+      value: { value: { startsOn: '2027-03-01', endsOn: null, version: '3.0' } },
+    });
+    expect(await stored(s, tournamentId)).toMatchObject({
+      startsOn: '2027-03-01',
+      endsOn: null,
+      version: 3,
+    });
+  });
+
   it('with no field to change returns the current view and commits nothing', async () => {
     const s = await leagueWithTwo();
     const tournamentId = await draftWith(s, [ACTOR_ID]);

@@ -58,12 +58,12 @@ export const CreateTournamentInput = z.strictObject({
 });
 export type CreateTournamentInput = z.infer<typeof CreateTournamentInput>;
 
-/** Changes a draft: the fields given replace the stored ones. */
+/** Changes a draft: the fields given replace the stored ones; a date given as null is cleared. */
 export const UpdateTournamentInput = z.strictObject({
   tournamentId: id,
   name: name.optional(),
-  startsOn: IsoDate.optional(),
-  endsOn: IsoDate.optional(),
+  startsOn: IsoDate.nullable().optional(),
+  endsOn: IsoDate.nullable().optional(),
   rated: z.boolean().optional(),
   plan: TournamentPlan.optional(),
 });

@@ -97,6 +97,13 @@ describe('CreateTournamentInput / UpdateTournamentInput', () => {
     ).toBe(false);
     expect(UpdateTournamentInput.safeParse({ tournamentId: t, plan }).success).toBe(true);
   });
+  it('update takes null to clear a date', () => {
+    expect(UpdateTournamentInput.parse({ tournamentId: t, startsOn: null, endsOn: null })).toEqual({
+      tournamentId: t,
+      startsOn: null,
+      endsOn: null,
+    });
+  });
 });
 
 describe('id inputs', () => {

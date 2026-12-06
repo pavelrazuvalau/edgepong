@@ -8,9 +8,10 @@ import { requireDraft } from '../require-draft.js';
 import { toTournamentView } from '../view.js';
 
 /**
- * `tournaments.update` (TR-1): the fields given replace a draft's. A changed date is checked against the other
- * date as it will be (the stored one when only one is given): `VALIDATION_FAILED` on the field given, `endsOn`
- * when both are. With no field besides the id it is a no-op: the current view, nothing committed.
+ * `tournaments.update` (TR-1): the fields given replace a draft's (a date given as null is cleared). A changed date
+ * is checked against the other date as it will be (the stored one when only one is given): `VALIDATION_FAILED` on
+ * the field given, `endsOn` when both are. With no field besides the id it is a no-op: the current view, nothing
+ * committed.
  */
 export const updateTournament = defineCommand<UpdateTournamentInput, TournamentView>(
   'tournaments.update',
@@ -26,8 +27,9 @@ export const updateTournament = defineCommand<UpdateTournamentInput, TournamentV
       }
 
       const { version, ...current } = read.tournament;
-      const startsOn = input.startsOn ?? current.startsOn;
-      const endsOn = input.endsOn ?? current.endsOn;
+      // `null` clears a date; only an absent one keeps the stored date.
+      const startsOn = input.startsOn !== undefined ? input.startsOn : current.startsOn;
+      const endsOn = input.endsOn !== undefined ? input.endsOn : current.endsOn;
       const dates = checkDateOrder(
         startsOn,
         endsOn,
