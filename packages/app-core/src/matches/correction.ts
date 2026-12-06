@@ -1,8 +1,9 @@
 import type { MatchOutcome } from '@edgepong/contracts';
 import { err, ok, type Result } from '@edgepong/domain';
-import { appError, type AppCoreError } from '../shared/app-core-error.js';
+import { appError, type AppCoreError, type AppCoreErrorOf } from '../shared/app-core-error.js';
 import type { ChangeSet, RecordDraft } from '../shared/change-set.js';
 import type { CoreDeps } from '../shared/deps.js';
+import { StorageError } from '../shared/storage-error.js';
 import type { ReadTx } from '../shared/store.js';
 import type { Confirmation } from './confirmation.js';
 import { foldBatch } from './fold-batch.js';
@@ -49,34 +50,39 @@ export function checkCorrectable(
  * Adds the correction of `match` to `changes` (spec 4a §7, 4b §5.3): after the fact the outcome is replaced; a
  * live-mode match appends `result.corrected` to its log (ADR-0006: never rewritten) and stores the re-fold. The
  * match is put with its read version; the league watermark is bumped when the match counts for the rating before
- * or after, the tournament's when it is linked.
+ * or after, the tournament's when it is linked. Every expected failure is the caller's check (`checkCorrectable`,
+ * the outcome against the rules), so what is left is corrupt data, thrown as `STORAGE_CORRUPTED`.
  */
 export async function applyCorrection(
   tx: ReadTx,
   deps: Pick<CoreDeps, 'ids'>,
   changes: ChangeSet,
   correction: Correction,
-): Promise<Result<{ changes: ChangeSet; match: RecordDraft<'match'> }, AppCoreError>> {
+): Promise<{ changes: ChangeSet; match: RecordDraft<'match'> }> {
   const { match, outcome, logReason, confirmation, now } = correction;
   const result =
     logReason !== null
       ? await appendCorrection(tx, deps, changes, { match, outcome, reason: logReason, now })
-      : ok({ changes, status: 'finished' as const, outcome });
-  if (!result.ok) return result;
+      : { changes, status: 'finished' as const, outcome };
   const { version, ...fields } = match;
   const corrected: RecordDraft<'match'> = {
     ...fields,
-    status: result.value.status,
-    outcome: result.value.outcome,
+    status: result.status,
+    outcome: result.outcome,
     confirmation,
     updatedAt: now,
   };
-  const put = result.value.changes.put('match', corrected, version);
+  const put = result.changes.put('match', corrected, version);
   const bumped = await bumpMatchHistories(tx, put, { before: match, after: corrected, now });
-  return ok({ changes: bumped, match: corrected });
+  return { changes: bumped, match: corrected };
 }
 
-/** Appends `result.corrected` after the stored log and folds the whole log again (level 1, spec 4a §5.4). */
+/**
+ * Appends `result.corrected` after the stored log and folds the whole log again (level 1, spec 4a §5.4). The
+ * outcome is already judged against the rules and the match has ended, so a log that does not take the event
+ * (none, or one suspended by a red card) is corrupt data: `STORAGE_CORRUPTED` with the domain code as `reason`,
+ * never `EVENT_REJECTED`, which names an event the caller submitted.
+ */
 async function appendCorrection(
   tx: ReadTx,
   deps: Pick<CoreDeps, 'ids'>,
@@ -87,22 +93,17 @@ async function appendCorrection(
     readonly reason: string;
     readonly now: number;
   },
-): Promise<
-  Result<
-    {
-      readonly changes: ChangeSet;
-      readonly status: MatchRecord['status'];
-      readonly outcome: MatchOutcome;
-    },
-    AppCoreError
-  >
-> {
+): Promise<{
+  readonly changes: ChangeSet;
+  readonly status: MatchRecord['status'];
+  readonly outcome: MatchOutcome;
+}> {
   const { match, outcome, reason, now } = correction;
   const stored = await matchReader.events(tx, match.id);
   const event = { type: 'result.corrected', outcome, reason } as const;
   const eventId = newEventId(deps);
   const state = foldBatch(match, stored, [{ eventId, event, index: 0 }]);
-  if (!state.ok) return state;
+  if (!state.ok) throw corrupted(match.id, state.error);
   if (state.value.status === 'in-progress' || state.value.outcome === null) {
     throw new TypeError(`match ${match.id}: result.corrected must end the match with an outcome`);
   }
@@ -120,5 +121,13 @@ async function appendCorrection(
     },
     null,
   );
-  return ok({ changes: appended, status: state.value.status, outcome: state.value.outcome });
+  return { changes: appended, status: state.value.status, outcome: state.value.outcome };
 }
+
+/** A `result.corrected` the stored log does not take (see `appendCorrection`). */
+const corrupted = (matchId: string, error: AppCoreErrorOf<'EVENT_REJECTED'>) =>
+  new StorageError('STORAGE_CORRUPTED', {
+    kind: 'matchEvent',
+    id: matchId,
+    reason: error.details.reason,
+  });

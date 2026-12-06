@@ -1,5 +1,5 @@
 import type { MatchOutcome, MatchRules } from '@edgepong/contracts';
-import type { PlayerId, Result } from '@edgepong/domain';
+import { ok, type PlayerId, type Result } from '@edgepong/domain';
 import type { FixtureId } from '@edgepong/domain/tournament';
 import type { AppCoreError } from '../shared/app-core-error.js';
 import type { ChangeSet, RecordDraft } from '../shared/change-set.js';
@@ -120,5 +120,7 @@ export async function correctLinkedMatch(
 ): Promise<Result<{ changes: ChangeSet; match: RecordDraft<'match'> }, AppCoreError>> {
   const logReason = checkCorrectable(correction.match, correction.reason);
   if (!logReason.ok) return logReason;
-  return applyCorrection(tx, deps, changes, { ...correction, logReason: logReason.value });
+  return ok(
+    await applyCorrection(tx, deps, changes, { ...correction, logReason: logReason.value }),
+  );
 }

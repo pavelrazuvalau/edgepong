@@ -53,12 +53,11 @@ async function decide(
     confirmation: confirmation.value,
     now,
   });
-  if (!corrected.ok) return corrected;
 
   const ids = { matchId: match.id, leagueId: match.leagueId };
   return ok({
-    changes: corrected.value.changes,
-    value: toMatchView(corrected.value.match),
+    changes: corrected.changes,
+    value: toMatchView(corrected.match),
     events: [{ type: 'MatchCorrected', ...ids }],
     log: [{ event: 'match.corrected', fields: { ...ids, outcomeKind: outcome.value.kind } }],
   });

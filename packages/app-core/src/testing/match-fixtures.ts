@@ -34,6 +34,14 @@ export async function leagueWithTwo(name = 'Office') {
 
 type Setup = Awaited<ReturnType<typeof leagueWithTwo>>;
 
+/** What a match spec checks after a command: the stored match, its event log and its league's watermark. */
+export const storedMatch = (s: Setup, matchId: string) =>
+  s.deps.store.read(async (tx) => ({
+    match: await tx.get('match', matchId),
+    events: await tx.byIndex('matchEvent', 'byMatch', matchId),
+    history: await tx.get('leagueHistory', s.leagueId),
+  }));
+
 /** Starts a live Bo1 match actor (A) vs opponent (B), A serving first; returns its id. */
 export async function startBo1(s: Setup, leagueId = s.leagueId, rated = true): Promise<string> {
   const r = await startMatch(s.deps)(s.ctx, {

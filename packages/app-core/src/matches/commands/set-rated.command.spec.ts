@@ -1,16 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { appError } from '../../shared/app-core-error.js';
-import { leagueWithTwo, recordJ3, startBo1 } from '../../testing/match-fixtures.js';
+import { leagueWithTwo, recordJ3, startBo1, storedMatch } from '../../testing/match-fixtures.js';
 import { deleteMatch } from './delete-match.command.js';
 import { setRated } from './set-rated.command.js';
-
-type Setup = Awaited<ReturnType<typeof leagueWithTwo>>;
-
-const stored = (s: Setup, matchId: string) =>
-  s.deps.store.read(async (tx) => ({
-    match: await tx.get('match', matchId),
-    history: await tx.get('leagueHistory', s.leagueId),
-  }));
 
 describe('setRated (MT-3)', () => {
   it('makes a friendly match rated: bumps the watermark and reports MatchRatedChanged', async () => {
@@ -25,7 +17,7 @@ describe('setRated (MT-3)', () => {
         events: [{ type: 'MatchRatedChanged', leagueId: s.leagueId, matchId }],
       },
     });
-    const { match, history } = await stored(s, matchId);
+    const { match, history } = await storedMatch(s, matchId);
     expect(match).toMatchObject({ rated: true, version: 2 });
     expect(history).toMatchObject({ version: 1 });
     expect(s.logger.lines.slice(lines).map((l) => l.event)).toEqual(['usecase.completed']);
@@ -35,7 +27,7 @@ describe('setRated (MT-3)', () => {
     const s = await leagueWithTwo();
     const matchId = await recordJ3(s);
     await setRated(s.deps)(s.ctx, { matchId, rated: false });
-    const { match, history } = await stored(s, matchId);
+    const { match, history } = await storedMatch(s, matchId);
     expect(match).toMatchObject({ rated: false });
     expect(history).toMatchObject({ version: 2 });
   });
@@ -45,7 +37,7 @@ describe('setRated (MT-3)', () => {
     const matchId = await recordJ3(s);
     const r = await setRated(s.deps)(s.ctx, { matchId, rated: true });
     expect(r).toMatchObject({ ok: true, value: { value: { rated: true }, events: [] } });
-    const { match, history } = await stored(s, matchId);
+    const { match, history } = await storedMatch(s, matchId);
     expect(match).toMatchObject({ version: 1 });
     expect(history).toMatchObject({ version: 1 });
   });
@@ -55,7 +47,7 @@ describe('setRated (MT-3)', () => {
     const matchId = await recordJ3(s, { rated: false, outcome: { kind: 'walkover', winner: 'A' } });
     const r = await setRated(s.deps)(s.ctx, { matchId, rated: true });
     expect(r).toMatchObject({ ok: true, value: { events: [{ type: 'MatchRatedChanged' }] } });
-    expect((await stored(s, matchId)).history).toBeUndefined();
+    expect((await storedMatch(s, matchId)).history).toBeUndefined();
   });
 
   it('toggles a live match: its view keeps the folded state', async () => {
@@ -66,7 +58,7 @@ describe('setRated (MT-3)', () => {
       ok: true,
       value: { value: { rated: false, status: 'live', state: { status: 'in-progress' } } },
     });
-    expect((await stored(s, matchId)).history).toBeUndefined();
+    expect((await storedMatch(s, matchId)).history).toBeUndefined();
   });
 
   it('rejects a deleted match and an unknown one', async () => {

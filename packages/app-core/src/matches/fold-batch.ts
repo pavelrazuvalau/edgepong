@@ -1,7 +1,12 @@
 import type { ScoreEvent } from '@edgepong/contracts';
 import { err, ok, type Result } from '@edgepong/domain';
 import { foldMatch, type InProgressState, type OverState } from '@edgepong/domain/scoring';
-import { appError, type AppCoreError, type ValidationIssue } from '../shared/app-core-error.js';
+import {
+  appError,
+  type AppCoreError,
+  type AppCoreErrorOf,
+  type ValidationIssue,
+} from '../shared/app-core-error.js';
 import { canonicalJson } from '../shared/canonical-json.js';
 import { StorageError, type StorageFailureReason } from '../shared/storage-error.js';
 import type { MatchEventRecord } from './match-event.record.js';
@@ -51,7 +56,7 @@ export function foldBatch(
   match: Pick<MatchRecord, 'id' | 'rules'>,
   stored: readonly MatchEventRecord[],
   fresh: readonly FreshEvent[],
-): Result<InProgressState | OverState, AppCoreError> {
+): Result<InProgressState | OverState, AppCoreErrorOf<'EVENT_REJECTED'>> {
   const folded = foldMatch(match.rules, [
     ...stored.map((e) => e.event),
     ...fresh.map((e) => e.event),

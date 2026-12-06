@@ -1,6 +1,7 @@
 import type { ScoreEvent } from '@edgepong/contracts';
 import { describe, expect, it } from 'vitest';
 import { appError } from '../../shared/app-core-error.js';
+import { ChangeSet } from '../../shared/change-set.js';
 import {
   batch,
   commitsTogether,
@@ -9,6 +10,7 @@ import {
   points,
   recordJ3,
   startBo1,
+  storedMatch,
 } from '../../testing/match-fixtures.js';
 import { ACTOR_ID } from '../../testing/use-case-setup.js';
 import { appendEvents } from './append-events.command.js';
@@ -32,12 +34,6 @@ const REASON = 'Scores swapped by mistake';
 
 const correct = (s: Setup, matchId: string, outcome: unknown, patch: object = confirmed) =>
   correctResult(s.deps)(s.ctx, { matchId, outcome, reason: REASON, ...patch });
-const stored = (s: Setup, matchId: string) =>
-  s.deps.store.read(async (tx) => ({
-    match: await tx.get('match', matchId),
-    events: await tx.byIndex('matchEvent', 'byMatch', matchId),
-    history: await tx.get('leagueHistory', s.leagueId),
-  }));
 /** A live Bo1 finished 11:3 for A (rated, so the watermark is at 1). */
 async function finishedLive(s: Setup, rated = true): Promise<string> {
   const matchId = await startBo1(s, s.leagueId, rated);
@@ -57,7 +53,7 @@ describe('correctResult: an after-the-fact match (MT-4)', () => {
     const confirmation = { by: ACTOR_ID, at: s.clock.now() };
     expect(r.value.value).toMatchObject({ outcome: threeNil, status: 'finished', confirmation });
     expect(r.value.events).toEqual([{ type: 'MatchCorrected', leagueId: s.leagueId, matchId }]);
-    const { match, events, history } = await stored(s, matchId);
+    const { match, events, history } = await storedMatch(s, matchId);
     expect(match).toMatchObject({
       outcome: threeNil,
       confirmation,
@@ -79,7 +75,7 @@ describe('correctResult: an after-the-fact match (MT-4)', () => {
     const s = await leagueWithTwo();
     const matchId = await recordJ3(s, { outcome: walkover });
     await correct(s, matchId, J3_OUTCOME);
-    expect((await stored(s, matchId)).history).toMatchObject({ version: 1 });
+    expect((await storedMatch(s, matchId)).history).toMatchObject({ version: 1 });
   });
 
   it('does not touch the watermark for a friendly match', async () => {
@@ -87,7 +83,7 @@ describe('correctResult: an after-the-fact match (MT-4)', () => {
     const matchId = await recordJ3(s, { rated: false });
     const r = await correct(s, matchId, walkover);
     expect(r).toMatchObject({ ok: true, value: { events: [{ type: 'MatchCorrected' }] } });
-    expect((await stored(s, matchId)).history).toBeUndefined();
+    expect((await storedMatch(s, matchId)).history).toBeUndefined();
   });
 
   it('judges the outcome against the match rules: RESULT_INVALID, nothing written', async () => {
@@ -98,7 +94,10 @@ describe('correctResult: an after-the-fact match (MT-4)', () => {
       ok: false,
       error: appError('RESULT_INVALID', { game: 0, problem: 'margin' }),
     });
-    expect((await stored(s, matchId)).match).toMatchObject({ outcome: J3_OUTCOME, version: 1 });
+    expect((await storedMatch(s, matchId)).match).toMatchObject({
+      outcome: J3_OUTCOME,
+      version: 1,
+    });
   });
 
   it('requires the MT-7 confirmation', async () => {
@@ -151,13 +150,13 @@ describe('correctResult: a live-mode match (MT-4, ADR-0006)', () => {
       ok: false,
       error: appError('VALIDATION_FAILED', { issues: [{ path: 'reason', issue: 'invalid_type' }] }),
     });
-    expect((await stored(s, matchId)).match).toMatchObject({ version: 2 });
+    expect((await storedMatch(s, matchId)).match).toMatchObject({ version: 2 });
   });
 
   it('corrects a finished live match to a walkover: unrated, log keeps the points plus result.corrected, watermark bumped', async () => {
     const s = await leagueWithTwo();
     const matchId = await finishedLive(s);
-    expect((await stored(s, matchId)).history).toMatchObject({ version: 1 });
+    expect((await storedMatch(s, matchId)).history).toMatchObject({ version: 1 });
     const r = await correct(s, matchId, walkover);
     expect(r).toMatchObject({
       ok: true,
@@ -166,7 +165,7 @@ describe('correctResult: a live-mode match (MT-4, ADR-0006)', () => {
         events: [{ type: 'MatchCorrected', leagueId: s.leagueId, matchId }],
       },
     });
-    const { match, events, history } = await stored(s, matchId);
+    const { match, events, history } = await storedMatch(s, matchId);
     expect(match).toMatchObject({ status: 'finished', outcome: walkover, rated: true, version: 3 });
     expect(events.map((e) => e.seq)).toEqual(Array.from({ length: 16 }, (_, i) => i + 1));
     expect(events.slice(1, 15).every((e) => e.event.type === 'point.won')).toBe(true);
@@ -192,7 +191,7 @@ describe('correctResult: a live-mode match (MT-4, ADR-0006)', () => {
       ok: true,
       value: { value: { status: 'finished', outcome: played, confirmation: { by: ACTOR_ID } } },
     });
-    expect((await stored(s, matchId)).history).toMatchObject({ version: 1 });
+    expect((await storedMatch(s, matchId)).history).toMatchObject({ version: 1 });
   });
 
   it('may be corrected again: each correction is a new event', async () => {
@@ -204,12 +203,28 @@ describe('correctResult: a live-mode match (MT-4, ADR-0006)', () => {
       ok: true,
       value: { value: { outcome: again } },
     });
-    const { events, history } = await stored(s, matchId);
+    const { events, history } = await storedMatch(s, matchId);
     expect(events.map((e) => e.event.type).slice(-2)).toEqual([
       'result.corrected',
       'result.corrected',
     ]);
     expect(history).toBeUndefined();
+  });
+
+  it('throws STORAGE_CORRUPTED, not EVENT_REJECTED, when the stored log does not take the correction', async () => {
+    const s = await leagueWithTwo();
+    const matchId = await recordJ3(s);
+    // Corrupt data: a finished live-mode match with no log at all (startMatch writes match.started with it).
+    const { match } = await storedMatch(s, matchId);
+    if (match === undefined) throw new Error('recordJ3 stored no match');
+    const { version, ...fields } = match;
+    await s.deps.store.commit(ChangeSet.empty.put('match', { ...fields, mode: 'live' }, version));
+    await expect(correct(s, matchId, threeNil)).rejects.toMatchObject({
+      name: 'StorageError',
+      code: 'STORAGE_CORRUPTED',
+      details: { kind: 'matchEvent', id: matchId, reason: 'MATCH_NOT_STARTED' },
+    });
+    expect(await storedMatch(s, matchId)).toMatchObject({ match: { version: 2 }, events: [] });
   });
 });
 
@@ -224,6 +239,6 @@ describe('correctResult: races', () => {
     ]);
     expect(first.ok).toBe(true);
     expect(second).toMatchObject({ ok: false, error: { code: 'CONCURRENT_MODIFICATION' } });
-    expect((await stored(s, matchId)).match).toMatchObject({ outcome: walkover, version: 2 });
+    expect((await storedMatch(s, matchId)).match).toMatchObject({ outcome: walkover, version: 2 });
   });
 });

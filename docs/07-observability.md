@@ -118,7 +118,7 @@ infrastructure failures are thrown as `StorageError` with the original error as 
 | `RESULT_INVALID` | a recorded outcome violates the rules of the match | returned |
 | `RULES_INVALID` | match rules fail validation | returned |
 | `RATING_PARAMS_INVALID` | rating parameters fail validation | returned |
-| `EVENT_REJECTED` | the domain fold rejected a score event; the domain code is in `details.reason` | returned |
+| `EVENT_REJECTED` | the domain fold rejected a submitted score event; the domain code is in `details.reason`, its index in the batch in `atIndex`. A stored log that does not fold — also when a correction appends `result.corrected` to it — is `STORAGE_CORRUPTED` (`kind: matchEvent`, the domain code as `reason`) | returned |
 | `CONFIRMATION_REQUIRED` | a result needs the MT-7 confirmation; in 4a the acting player confirms it in the input (`confirmation: { confirmed: true }`) | returned |
 | `PROFILE_EXISTS` | the local profile is already set | returned |
 | `CONCURRENT_MODIFICATION` | a record changed since it was read (two tabs or requests); never retried by the core | returned |
