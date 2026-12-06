@@ -4,7 +4,8 @@ import type { SeededEntry } from '../format.js';
 import type { GivenResult } from './disqualifications.js';
 import type { EntryId, FixtureId, StageId } from '../ids.js';
 import type { TournamentPlan } from './plan.js';
-import { projectLeniently, projectTournament, type TournamentProjection } from './project.js';
+import { projectLeniently } from './project-lenient.js';
+import { projectTournament, type TournamentProjection } from './project.js';
 
 const ittf = (gamesToWin: GamesToWin): MatchRules => ({
   gamesToWin,

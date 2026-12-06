@@ -61,7 +61,7 @@ export function combineWithdrawals(
  * `rulesOf`: the manual withdrawals combined (`combineWithdrawals`) with the event
  * disqualifications `known` before the pass (as `untilSettled` settles them) and those
  * `found` among the results applied so far — `known` wins for an entry in both. Only a
- * `disqualified` result changes `found`. Used by both projection modes (project.ts).
+ * `disqualified` result changes `found`. Used by both projection modes (project.ts, project-lenient.ts).
  */
 export class OutOfEvent {
   private readonly applied: GivenResult[] = [];

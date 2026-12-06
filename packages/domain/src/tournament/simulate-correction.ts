@@ -8,11 +8,9 @@ import { domainError } from '../shared/domain-error.js';
 import { err, ok, type Result } from '../shared/result.js';
 import type { Fixture, TournamentError } from './format.js';
 import type { FixtureId } from './ids.js';
+import { fixturesById, projectLeniently, sameSides } from './pipeline/project-lenient.js';
 import {
-  fixturesById,
-  projectLeniently,
   projectTournament,
-  sameSides,
   type ProjectionInput,
   type TournamentProjection,
 } from './pipeline/project.js';
