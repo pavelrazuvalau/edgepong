@@ -100,7 +100,7 @@ through its `index.ts` (`fsd-slice-via-index`); slices of the same layer do not 
 | Level | Where | Tool | Requirement |
 |---|---|---|---|
 | Domain | `packages/domain` | Vitest + JSON test vectors | ≥ 90% coverage, all scoring rules and formats |
-| App core | `packages/app-core` | Vitest + the in-memory store (`@edgepong/app-core/testing`), `FakeClock`, `SequentialIds` | ≥ 90% coverage; every use case: happy path + each failure code |
+| App core | `packages/app-core` | Vitest + the in-memory store (`@edgepong/app-core/testing`), `FakeClock`, `SequentialIds` | ≥ 90% coverage of the production code plus the in-memory store and the test doubles the testing entry ships (fixtures, journeys, oracles and contract suites under `src/testing/` are tests, not measured); every use case: happy path + each failure code |
 | Store contract | `packages/app-core` (in-memory), `packages/storage-indexeddb` (`fake-indexeddb`) | `describeStoreContract`, `describeJourneys`, `describeInvariants` | both stores pass the same suites; `storage-indexeddb` ≥ 90% coverage, plus its migrations and error mapping |
 | Application | `modules/*/application` | Vitest + in-memory repositories | every command: happy path + failures |
 | Infrastructure | repositories | Vitest + real SQLite in a temp file | |

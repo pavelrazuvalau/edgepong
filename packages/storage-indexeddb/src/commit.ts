@@ -25,7 +25,7 @@ interface Ending {
   readonly error: DOMException | null;
 }
 
-const endingOf = (tx: IDBTransaction): Promise<Ending> =>
+export const endingOf = (tx: IDBTransaction): Promise<Ending> =>
   new Promise((resolve) => {
     tx.oncomplete = () => resolve({ completed: true, error: null });
     tx.onabort = () => resolve({ completed: false, error: tx.error });
@@ -81,8 +81,11 @@ export async function commit(
   throw new StorageError('STORAGE_UNAVAILABLE', { reason: 'transaction-aborted' }, { cause });
 }
 
-/** What a commit that failed with `cause` throws, once `tx` is aborted and has ended (see `commit`). */
-async function failure(
+/**
+ * What a write (`commit`, `replaceAll`) that failed with `cause` throws, once `tx` is aborted and has ended (see
+ * `commit`).
+ */
+export async function failure(
   tx: IDBTransaction,
   ending: Promise<Ending>,
   cause: unknown,

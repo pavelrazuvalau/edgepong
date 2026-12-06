@@ -25,7 +25,8 @@
  * `projectTournament(plan, seedByRating(entries), seed, …)` with a groups stage `grp` feeding a
  * knockout `ko`. A result is `{ a, b, outcome }` (a group match, outcome seen from `a`) or
  * `{ winner, outcome }` (the pending knockout fixture holding `winner`, outcome seen from the
- * winner); the runner turns each into a `FixtureResult` against the projection so far and
+ * winner); the runner turns each into a `GivenResult` against the projection so far — `at` is
+ * the result's index in `results` (play order; these vectors hold no disqualification) — and
  * re-projects after every result. `expect.groups` gives each group's members in final standing
  * order (checked as a set before any result, as the order at the end); `expect.draw` gives the
  * knockout's first-round positions as slot ids (`null` = bye). After every prefix of results each
@@ -37,6 +38,12 @@
  * `expect.finalStandings` (`toMatchObject`, same length, rows ordered by rank then entry id)
  * are checked at the end. A vector whose `expect` is `{ error }` instead must be rejected with
  * exactly that error: by the projection without results, or by the result that fails.
+ *
+ * `__vectors__/withdrawals.json` (TR-10, derived walkovers) has the shape of `j4.json` plus
+ * `withdrawn: [{ entryId, at, after }]` — the entry withdraws once `after` results are recorded:
+ * every projection of at least that many results gets it in `ProjectionInput.withdrawn` — and
+ * `expect.derived`: the ids of the fixtures marked `derived: true` at the end, sorted — each a
+ * walkover. `results` leave out the fixtures the derivation decides; the checks are those of J4.
  */
 import { describe, expect, it } from 'vitest';
 import {
@@ -49,16 +56,19 @@ import {
 } from '../scoring/index.js';
 import { seededRandom } from '../shared/random.js';
 import { other } from '../shared/side.js';
-import type { Fixture, FixtureResult, Standing } from './format.js';
+import type { Fixture, Standing } from './format.js';
+import type { GivenResult } from './pipeline/disqualifications.js';
 import type { EntryId, StageId } from './ids.js';
 import { projectTournament, type TournamentProjection } from './pipeline/project.js';
 import type { TournamentPlan } from './pipeline/plan.js';
+import type { Withdrawal } from './pipeline/withdrawals.js';
 import { seedByRating } from './seeding/by-rating.js';
 import { roundRobinGroups } from './formats/round-robin-groups/format.js';
 import { singleElimination, type KnockoutState } from './formats/single-elimination/format.js';
 import groupStandings from './__vectors__/group-standings.json' with { type: 'json' };
 import knockout from './__vectors__/knockout.json' with { type: 'json' };
 import j4 from './__vectors__/j4.json' with { type: 'json' };
+import withdrawals from './__vectors__/withdrawals.json' with { type: 'json' };
 
 interface VectorResult {
   readonly a: string;
@@ -219,6 +229,7 @@ interface PipelineVector {
   readonly plan: TournamentPlan;
   readonly entries: readonly { readonly id: string; readonly rating: number }[];
   readonly seed: string;
+  readonly withdrawn?: readonly (Withdrawal & { readonly after: number })[];
   readonly results: readonly PipelineResult[];
   readonly expect: PipelineExpect;
 }
@@ -231,25 +242,35 @@ interface PipelineExpect {
     readonly stageId: string;
     readonly fixtures: readonly string[];
   }[];
+  readonly derived?: readonly string[];
   readonly complete: boolean;
   readonly finalStandings: readonly Readonly<Record<string, unknown>>[];
 }
 
-function tryPipeline(
-  v: Pick<PipelineVector, 'plan' | 'entries' | 'seed'>,
-  results: readonly FixtureResult[],
-) {
+type PipelineInput = Pick<PipelineVector, 'plan' | 'entries' | 'seed' | 'withdrawn'>;
+
+function tryPipeline(v: PipelineInput, results: readonly GivenResult[]) {
   const entries = seedByRating(
     v.entries.map((e) => ({ entryId: e.id as EntryId, rating: e.rating })),
     seededRandom(v.seed),
   );
-  return projectTournament(v.plan, entries, v.seed, results);
+  const { plan, seed, withdrawn } = v;
+  return projectTournament({
+    plan,
+    entries,
+    seed,
+    results,
+    ...(withdrawn === undefined
+      ? {}
+      : {
+          withdrawn: withdrawn
+            .filter((w) => w.after <= results.length)
+            .map(({ entryId, at }) => ({ entryId, at })),
+        }),
+  });
 }
 
-function projectPipeline(
-  v: Pick<PipelineVector, 'plan' | 'entries' | 'seed'>,
-  results: readonly FixtureResult[],
-): TournamentProjection {
+function projectPipeline(v: PipelineInput, results: readonly GivenResult[]): TournamentProjection {
   const res = tryPipeline(v, results);
   if (!res.ok) throw new Error(`project: ${res.error.code} ${JSON.stringify(res.error.details)}`);
   return res.value;
@@ -258,7 +279,7 @@ function projectPipeline(
 const fixturesOf = (p: TournamentProjection, stageId: string): readonly Fixture[] =>
   p.stages.find((s) => s.stageId === stageId)?.fixtures ?? [];
 
-function toFixtureResult(p: TournamentProjection, r: PipelineResult): FixtureResult {
+function toGivenResult(p: TournamentProjection, r: PipelineResult, at: number): GivenResult {
   const [first, holds] =
     'winner' in r
       ? [r.winner, (f: Fixture) => f.status === 'ready' && (f.a === r.winner || f.b === r.winner)]
@@ -266,7 +287,7 @@ function toFixtureResult(p: TournamentProjection, r: PipelineResult): FixtureRes
   const fixture = p.stages.flatMap((s) => s.fixtures).find(holds);
   if (fixture === undefined) throw new Error(`no fixture for ${JSON.stringify(r)}`);
   const outcome = fixture.a === first ? r.outcome : mirror(r.outcome);
-  return { fixtureId: fixture.id, outcome };
+  return { fixtureId: fixture.id, outcome, at };
 }
 
 /** `slot:grp:<group>:<position>` → its group and the entry at that position of `expect.groups`. */
@@ -314,60 +335,72 @@ function checkDraw(v: PipelineVector, p: TournamentProjection): void {
 
 /** Applies the results one by one until the projection fails; that error must be `expected`. */
 function checkRejected(v: Omit<PipelineVector, 'expect'>, expected: PipelineError['error']): void {
-  const applied: FixtureResult[] = [];
+  const applied: GivenResult[] = [];
   let res = tryPipeline(v, applied);
   for (const r of v.results) {
     if (!res.ok) break;
-    applied.push(toFixtureResult(res.value, r));
+    applied.push(toGivenResult(res.value, r, applied.length));
     res = tryPipeline(v, applied);
   }
   expect(res).toEqual({ ok: false, error: expected });
 }
 
+type RawPipelineVector = Omit<PipelineVector, 'expect'> & {
+  readonly expect: PipelineExpect | PipelineError;
+};
+
+function runPipelineVector(raw: RawPipelineVector): void {
+  if ('error' in raw.expect) {
+    checkRejected(raw, raw.expect.error);
+    return;
+  }
+  const v: PipelineVector = { ...raw, expect: raw.expect };
+  const start = projectPipeline(v, []);
+  for (const [group, members] of Object.entries(v.expect.groups)) {
+    const inGroup = fixturesOf(start, 'grp').filter((f) => f.groupId === group);
+    expect(new Set(inGroup.flatMap((f) => [f.a, f.b])), group).toEqual(new Set(members));
+  }
+  const applied: GivenResult[] = [];
+  let p = start;
+  checkDraw(v, p);
+  for (const r of v.results) {
+    applied.push(toGivenResult(p, r, applied.length));
+    p = projectPipeline(v, applied);
+    checkDraw(v, p);
+    for (const c of (v.expect.pending ?? []).filter((x) => x.after === applied.length)) {
+      const pending = p.stages.find((s) => s.stageId === c.stageId)?.pending ?? [];
+      expect(
+        pending.map((f) => f.id),
+        `pending after ${c.after}`,
+      ).toEqual(c.fixtures);
+    }
+  }
+  expect(projectPipeline(v, applied)).toEqual(p);
+  const grp = p.stages.find((s) => s.stageId === 'grp')?.standings ?? [];
+  for (const [group, members] of Object.entries(v.expect.groups)) {
+    expect(
+      grp.filter((s) => s.groupId === group).map((s) => s.entryId),
+      group,
+    ).toEqual(members);
+  }
+  expect(p.complete).toBe(v.expect.complete);
+  const final = [...p.finalStandings].sort(
+    (x, y) => x.rank - y.rank || x.entryId.localeCompare(y.entryId),
+  );
+  expect(final).toHaveLength(v.expect.finalStandings.length);
+  expect(final).toMatchObject(v.expect.finalStandings);
+  const derived = p.stages.flatMap((s) => s.fixtures).filter((f) => f.derived === true);
+  expect(derived.map((f) => f.id).sort()).toEqual(v.expect.derived ?? []);
+  for (const f of derived) expect(f.outcome?.kind, f.id).toBe('walkover');
+}
+
 describe('pipeline', () => {
-  for (const raw of j4 as unknown as readonly (Omit<PipelineVector, 'expect'> & {
-    readonly expect: PipelineExpect | PipelineError;
-  })[]) {
-    it(raw.name, () => {
-      if ('error' in raw.expect) {
-        checkRejected(raw, raw.expect.error);
-        return;
-      }
-      const v: PipelineVector = { ...raw, expect: raw.expect };
-      const start = projectPipeline(v, []);
-      for (const [group, members] of Object.entries(v.expect.groups)) {
-        const inGroup = fixturesOf(start, 'grp').filter((f) => f.groupId === group);
-        expect(new Set(inGroup.flatMap((f) => [f.a, f.b])), group).toEqual(new Set(members));
-      }
-      const applied: FixtureResult[] = [];
-      let p = start;
-      checkDraw(v, p);
-      for (const r of v.results) {
-        applied.push(toFixtureResult(p, r));
-        p = projectPipeline(v, applied);
-        checkDraw(v, p);
-        for (const c of (v.expect.pending ?? []).filter((x) => x.after === applied.length)) {
-          const pending = p.stages.find((s) => s.stageId === c.stageId)?.pending ?? [];
-          expect(
-            pending.map((f) => f.id),
-            `pending after ${c.after}`,
-          ).toEqual(c.fixtures);
-        }
-      }
-      expect(projectPipeline(v, applied)).toEqual(p);
-      const grp = p.stages.find((s) => s.stageId === 'grp')?.standings ?? [];
-      for (const [group, members] of Object.entries(v.expect.groups)) {
-        expect(
-          grp.filter((s) => s.groupId === group).map((s) => s.entryId),
-          group,
-        ).toEqual(members);
-      }
-      expect(p.complete).toBe(v.expect.complete);
-      const final = [...p.finalStandings].sort(
-        (x, y) => x.rank - y.rank || x.entryId.localeCompare(y.entryId),
-      );
-      expect(final).toHaveLength(v.expect.finalStandings.length);
-      expect(final).toMatchObject(v.expect.finalStandings);
-    });
+  for (const v of j4 as unknown as readonly RawPipelineVector[])
+    it(v.name, () => runPipelineVector(v));
+});
+
+describe('withdrawals', () => {
+  for (const v of withdrawals as unknown as readonly RawPipelineVector[]) {
+    it(v.name, () => runPipelineVector(v));
   }
 });

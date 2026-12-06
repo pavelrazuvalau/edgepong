@@ -131,7 +131,9 @@ const view = {
   status: 'live',
   outcome: null,
   playedAt: 1,
+  endedAt: null,
   confirmation: null,
+  tournament: null,
 };
 
 describe('LiveMatchState', () => {
@@ -161,8 +163,14 @@ describe('MatchView', () => {
       status: 'finished',
       outcome: { kind: 'played', winner: 'A', games: [[11, 3]] },
       confirmation: { by: a, at: 2 },
+      endedAt: 2,
     };
     expect(MatchView.safeParse(finished).success).toBe(true);
+    expect(MatchView.safeParse({ ...finished, endedAt: -1 }).success).toBe(false);
+    const withoutEnd = Object.fromEntries(
+      Object.entries(finished).filter(([k]) => k !== 'endedAt'),
+    );
+    expect(MatchView.safeParse(withoutEnd).success).toBe(false);
   });
 
   it('rejects an unknown mode or status', () => {
@@ -172,6 +180,14 @@ describe('MatchView', () => {
 
   it('rejects an empty league id', () => {
     expect(MatchView.safeParse({ ...view, leagueId: '' }).success).toBe(false);
+  });
+
+  it('carries the tournament link of a voided tournament match (spec 4b §5.2)', () => {
+    const tournament = { tournamentId: b, fixtureId: 'ko-r1-m1' };
+    const voided = { ...view, status: 'voided', tournament };
+    expect(MatchView.parse(voided)).toEqual(voided);
+    expect(MatchView.safeParse({ ...view, tournament: undefined }).success).toBe(false);
+    expect(MatchView.safeParse({ ...view, tournament: { tournamentId: b } }).success).toBe(false);
   });
 });
 

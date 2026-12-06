@@ -5,12 +5,15 @@ import { compareRatio } from './ratio.js';
 import type { MatchTally } from './tally.js';
 
 export interface GroupMatch {
-  a: EntryId;
-  b: EntryId;
-  t: MatchTally;
+  readonly a: EntryId;
+  readonly b: EntryId;
+  readonly t: MatchTally;
 }
 
-type Line = Omit<Standing, 'entryId' | 'rank' | 'groupId' | 'decidedBy'>;
+/** A ranked row of one group; the format adds `groupId` and `provisional`. */
+export type GroupRow = Omit<Standing, 'groupId' | 'provisional'>;
+
+type Line = Omit<GroupRow, 'entryId' | 'rank' | 'decidedBy'>;
 type Compare = (x: Line, y: Line) => number;
 type Decided = Map<EntryId, TiebreakCriterion>;
 
@@ -137,7 +140,7 @@ export function rankGroup(
   entries: readonly EntryId[],
   tallies: readonly GroupMatch[],
   lotSeed: number,
-): Standing[] {
+): GroupRow[] {
   const overall = linesOf(entries, tallies);
   const ctx: Ctx = { matches: tallies, lotSeed, decided: new Map() };
   const order = partition(entries, overall, byMatchPoints).flatMap((part) =>

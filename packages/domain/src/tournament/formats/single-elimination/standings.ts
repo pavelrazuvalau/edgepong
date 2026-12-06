@@ -21,6 +21,7 @@ const emptyStats = (): Stats => ({
   pointsWon: 0,
   pointsLost: 0,
   decidedBy: null,
+  provisional: false,
 });
 
 /**

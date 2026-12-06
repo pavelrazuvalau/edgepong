@@ -1,7 +1,13 @@
 import type { ErrorCode } from '@edgepong/contracts';
+import type { TournamentErrorDetails } from '@edgepong/domain/tournament';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { z } from 'zod';
-import { appError, fromZod, type AppCoreErrorCode } from './app-core-error.js';
+import {
+  appError,
+  fromZod,
+  type AppCoreErrorCode,
+  type AppCoreErrorDetails,
+} from './app-core-error.js';
 import type { StorageErrorCode } from './storage-error.js';
 
 describe('appError', () => {
@@ -21,6 +27,44 @@ describe('appError', () => {
     expectTypeOf<AppCoreErrorCode>().toEqualTypeOf<
       Exclude<ErrorCode, NotFromUseCases | StorageErrorCode>
     >();
+  });
+});
+
+describe('tournament and import error details', () => {
+  it('types the details of the tournament and import codes', () => {
+    expect(appError('TOURNAMENT_NOT_FOUND', { tournamentId: 't' }).code).toBe(
+      'TOURNAMENT_NOT_FOUND',
+    );
+    expectTypeOf<AppCoreErrorDetails['TOURNAMENT_NOT_DRAFT']>().toEqualTypeOf<{
+      readonly tournamentId: string;
+      readonly status: 'drawn' | 'cancelled';
+    }>();
+    expectTypeOf<AppCoreErrorDetails['TOURNAMENT_HAS_MATCHES']>().toEqualTypeOf<{
+      readonly tournamentId: string;
+      readonly matchCount: number;
+    }>();
+    expectTypeOf<AppCoreErrorDetails['PLAN_INVALID']>().toEqualTypeOf<
+      TournamentErrorDetails['PLAN_INVALID']
+    >();
+    expectTypeOf<AppCoreErrorDetails['ENTRIES_INVALID']>().toEqualTypeOf<
+      TournamentErrorDetails['ENTRIES_INVALID']
+    >();
+    expectTypeOf<AppCoreErrorDetails['FIXTURE_NOT_READY']['status']>().toEqualTypeOf<
+      'waiting' | 'ready' | 'bye' | 'done' | 'unknown'
+    >();
+    expectTypeOf<AppCoreErrorDetails['FIXTURE_NOT_READY']['reason']>().toEqualTypeOf<
+      'unknown-fixture' | 'not-pending' | 'no-match' | 'side-out'
+    >();
+    expectTypeOf<AppCoreErrorDetails['CORRECTION_AFFECTS_BRACKET']['voided']>().toEqualTypeOf<
+      readonly { readonly fixtureId: string; readonly matchId: string }[]
+    >();
+    expectTypeOf<AppCoreErrorDetails['IMPORT_INVALID']['step']>().toEqualTypeOf<
+      'envelope' | 'schema' | 'unique' | 'reference' | 'derived'
+    >();
+    expectTypeOf<AppCoreErrorDetails['IMPORT_VERSION_UNSUPPORTED']>().toEqualTypeOf<{
+      readonly formatVersion: number;
+      readonly supported: number;
+    }>();
   });
 });
 

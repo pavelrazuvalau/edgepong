@@ -20,3 +20,4 @@ rules as they are now, read the living docs (`docs/01…07`) and, for ITTF rules
 | [2026-12-01-ittf-compliance-design](2026-12-01-ittf-compliance-design.md) | Phase 3 addendum: ITTF compliance corrections | 2026-12-04 (§2 expedite row, §3 intro) |
 | [2026-12-04-ittf-compliance-followups-design](2026-12-04-ittf-compliance-followups-design.md) | Phase 3 addendum 2: follow-ups from the PR #10 review | — |
 | [2026-12-04-app-core-4a-design](2026-12-04-app-core-4a-design.md) | Phase 4a: app core — players, leagues, matches, rating; IndexedDB store | — |
+| [2026-12-05-app-core-4b-design](2026-12-05-app-core-4b-design.md) | Phase 4b: app core — tournaments, export/import; IndexedDB schema v2 | — |

@@ -43,6 +43,9 @@ async function seeded() {
     for (let i = from; i < from + CHUNK; i += 1) {
       const a = random.nextInt(PLAYERS);
       const b = (a + 1 + random.nextInt(PLAYERS - 1)) % PLAYERS;
+      const winner = random.nextInt(2) === 0 ? 'A' : 'B';
+      // Entered out of play order, as late results are.
+      const playedAt = now - random.nextInt(365 * 86_400_000);
       const match: RecordDraft<'match'> = {
         id: s.deps.ids.next() as MatchId,
         leagueId,
@@ -53,11 +56,12 @@ async function seeded() {
         rated: true,
         mode: 'after-the-fact',
         status: 'finished',
-        outcome: { ...J3_OUTCOME, winner: random.nextInt(2) === 0 ? 'A' : 'B' },
-        // Entered out of play order, as late results are.
-        playedAt: now - random.nextInt(365 * 86_400_000),
+        outcome: { ...J3_OUTCOME, winner },
+        playedAt,
+        endedAt: playedAt,
         confirmation: { by: ACTOR_ID, at: now },
         deletedAt: null,
+        tournament: null,
         createdAt: now,
         updatedAt: now,
       };

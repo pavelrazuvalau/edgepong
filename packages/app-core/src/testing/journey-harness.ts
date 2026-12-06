@@ -2,6 +2,7 @@ import type { PlayerId, Result } from '@edgepong/domain';
 import { createAppCore, type AppCore } from '../composition.js';
 import type { AppCoreError } from '../shared/app-core-error.js';
 import type { Ctx } from '../shared/ctx.js';
+import type { IdGenerator } from '../shared/id-generator.js';
 import type { Store } from '../shared/store.js';
 import { FakeClock } from './fake-clock.js';
 import { interposingStore, type InterposingStore } from './racing-store.js';
@@ -22,11 +23,15 @@ export interface Harness {
   readonly logger: RecordingLogger;
 }
 
-export async function openCore(makeStore: MakeStore): Promise<Harness> {
+/** `ids`: another device of the same test passes its own (e.g. `new SequentialIds(0x1_0000)`) to mint other ids. */
+export async function openCore(
+  makeStore: MakeStore,
+  ids: IdGenerator = new SequentialIds(),
+): Promise<Harness> {
   const racing = interposingStore(await makeStore());
   const clock = new FakeClock();
   const logger = new RecordingLogger();
-  const core = createAppCore({ store: racing.store, clock, ids: new SequentialIds(), logger });
+  const core = createAppCore({ store: racing.store, clock, ids, logger });
   return { core, racing, clock, logger };
 }
 
@@ -64,6 +69,23 @@ export async function newLeague(
   return leagueId;
 }
 
+/** `value`, or a thrown error naming `what` when it is missing (setup and assertions only). */
+export function defined<T>(value: T | null | undefined, what: string): T {
+  if (value === undefined || value === null) throw new Error(`missing: ${what}`);
+  return value;
+}
+
 /** One log line as text, for the journey showcase: `level event {fields}`. */
 export const formatLine = (l: LogLine): string =>
   `${l.level.padEnd(5)} ${l.event} ${JSON.stringify(l.fields)}`;
+
+/**
+ * A tournament view without its version, for comparing a device with its import: the import rebuilds the match
+ * watermark forward past the device's (spec 4b §6.1), so `"<tournament>.<history>"` differs by design.
+ */
+export const unversioned = <T extends { readonly version: string }>(
+  view: T,
+): Omit<T, 'version'> => ({
+  ...view,
+  version: undefined,
+});

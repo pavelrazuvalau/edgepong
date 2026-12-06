@@ -23,4 +23,9 @@ describe('SequentialIds', () => {
     const [a, b] = [new SequentialIds(), new SequentialIds()];
     expect([a.next(), a.next()]).toEqual([b.next(), b.next()]);
   });
+
+  it('starts after a given counter: another device mints other ids', () => {
+    const ids = new SequentialIds(0x1_0000);
+    expect(ids.next()).toBe('00000001-0001-7000-8000-000000000000');
+  });
 });

@@ -13,6 +13,7 @@ import {
   OPPONENT_ID,
   points,
   startBo1,
+  storedMatch,
 } from '../../testing/match-fixtures.js';
 import { ACTOR_ID } from '../../testing/use-case-setup.js';
 import { appendEvents } from './append-events.command.js';
@@ -23,13 +24,6 @@ type Setup = Awaited<ReturnType<typeof leagueWithTwo>>;
 const confirmed = { confirmation: { confirmed: true } } as const;
 /** 11:3 for A in a Bo1: B scores first, so the last point finishes the match. */
 const elevenThree = (from = 1) => batch(from, [...points('B', 3), ...points('A', 11)]);
-
-const stored = async (s: Setup, matchId: string) =>
-  s.deps.store.read(async (tx) => ({
-    match: await tx.get('match', matchId),
-    events: await tx.byIndex('matchEvent', 'byMatch', matchId),
-    history: await tx.get('leagueHistory', s.leagueId),
-  }));
 
 const infoLines = (s: Setup) => s.logger.lines.filter((l) => l.level === 'info');
 
@@ -51,7 +45,7 @@ describe('appendEvents: scoring a live match (LV-1, LV-2)', () => {
       },
     });
     await appendEvents(s.deps)(s.ctx, { matchId, events: batch(3, points('B', 1)) });
-    const { match, events, history } = await stored(s, matchId);
+    const { match, events, history } = await storedMatch(s, matchId);
     expect(events.map((e) => [e.seq, e.eventId])).toEqual([
       [1, events[0]?.eventId],
       [2, eventIdOf(1)],
@@ -71,7 +65,7 @@ describe('appendEvents: finishing (LV-9, MT-7)', () => {
     const matchId = await startBo1(s);
     const r = await appendEvents(s.deps)(s.ctx, { matchId, events: elevenThree() });
     expect(r).toEqual({ ok: false, error: appError('CONFIRMATION_REQUIRED') });
-    const { match, events, history } = await stored(s, matchId);
+    const { match, events, history } = await storedMatch(s, matchId);
     expect(events).toHaveLength(1);
     expect(match).toMatchObject({ status: 'live', version: 1 });
     expect(history).toBeUndefined();
@@ -92,13 +86,16 @@ describe('appendEvents: finishing (LV-9, MT-7)', () => {
     });
     expect(r.value.value.view).not.toHaveProperty('state');
     expect(r.value.events).toEqual([{ type: 'MatchFinished', leagueId: s.leagueId, matchId }]);
-    const { match, events, history } = await stored(s, matchId);
+    const { match, events, history } = await storedMatch(s, matchId);
+    // Ended now, a minute after its start (`playedAt`).
     expect(match).toMatchObject({
       status: 'finished',
       outcome,
       confirmation,
       version: 2,
       updatedAt: s.clock.now(),
+      playedAt: s.clock.now() - 60_000,
+      endedAt: s.clock.now(),
     });
     expect(events.map((e) => e.seq)).toEqual(Array.from({ length: 15 }, (_, i) => i + 1));
     expect(history).toMatchObject({ version: 1 });
@@ -111,10 +108,12 @@ describe('appendEvents: finishing (LV-9, MT-7)', () => {
 
   it('bumps an existing watermark', async () => {
     const s = await leagueWithTwo();
-    for (const [i, matchId] of [await startBo1(s), await startBo1(s)].entries()) {
+    const first = await startBo1(s);
+    const second = await startBo1(s);
+    for (const [i, matchId] of [first, second].entries()) {
       await appendEvents(s.deps)(s.ctx, { matchId, events: elevenThree(100 * i), ...confirmed });
     }
-    expect((await stored(s, 'x')).history).toMatchObject({ version: 2 });
+    expect((await storedMatch(s, second)).history).toMatchObject({ version: 2 });
   });
 
   it('finishes a friendly match without touching the watermark', async () => {
@@ -122,7 +121,7 @@ describe('appendEvents: finishing (LV-9, MT-7)', () => {
     const matchId = await startBo1(s, s.leagueId, false);
     const r = await appendEvents(s.deps)(s.ctx, { matchId, events: elevenThree(), ...confirmed });
     expect(r).toMatchObject({ ok: true, value: { events: [{ type: 'MatchFinished' }] } });
-    expect((await stored(s, matchId)).history).toBeUndefined();
+    expect((await storedMatch(s, matchId)).history).toBeUndefined();
     expect(infoLines(s).at(-1)?.fields).toMatchObject({ rated: false });
   });
 
@@ -136,11 +135,13 @@ describe('appendEvents: finishing (LV-9, MT-7)', () => {
     expect(r).toMatchObject({
       ok: true,
       value: {
-        value: { view: { status: 'abandoned', outcome: null, confirmation: null } },
+        value: {
+          view: { status: 'abandoned', outcome: null, confirmation: null, endedAt: null },
+        },
         events: [{ type: 'MatchFinished' }],
       },
     });
-    expect((await stored(s, matchId)).history).toBeUndefined();
+    expect((await storedMatch(s, matchId)).history).toBeUndefined();
     expect(infoLines(s).at(-1)?.fields).toMatchObject({ status: 'abandoned' });
   });
 
@@ -166,11 +167,12 @@ describe('appendEvents: finishing (LV-9, MT-7)', () => {
             status: 'abandoned',
             outcome: { kind: 'retired', winner: 'A', games: [[2, 0]] },
             confirmation: { by: ACTOR_ID },
+            endedAt: s.clock.now(),
           },
         },
       },
     });
-    expect((await stored(s, matchId)).history).toBeUndefined();
+    expect((await storedMatch(s, matchId)).history).toBeUndefined();
   });
 
   it('rejects an event after the finish as MATCH_NOT_LIVE', async () => {
@@ -211,7 +213,7 @@ describe('appendEvents: idempotency on eventId', () => {
       value: { value: { appended: 0, acknowledged: 3, view: { state: { current: [3, 0] } } } },
     });
     expect(commit).not.toHaveBeenCalled();
-    expect((await stored(s, matchId)).events).toHaveLength(4);
+    expect((await storedMatch(s, matchId)).events).toHaveLength(4);
   });
 
   it('appends only the new events of a mixed batch, in submitted order', async () => {
@@ -223,7 +225,7 @@ describe('appendEvents: idempotency on eventId', () => {
     if (!e1 || !e2 || !e3 || !e4) throw new Error('fixture');
     const r = await appendEvents(s.deps)(s.ctx, { matchId, events: [e2, e3, e1, e4] });
     expect(r).toMatchObject({ ok: true, value: { value: { appended: 2, acknowledged: 2 } } });
-    const { events } = await stored(s, matchId);
+    const { events } = await storedMatch(s, matchId);
     expect(events.slice(1).map((e) => [e.seq, e.eventId, e.event.type])).toEqual([
       [2, e1.eventId, 'point.won'],
       [3, e2.eventId, 'point.won'],
@@ -261,7 +263,7 @@ describe('appendEvents: idempotency on eventId', () => {
       }),
     });
     expect(commit).not.toHaveBeenCalled();
-    expect((await stored(s, second)).events).toHaveLength(1);
+    expect((await storedMatch(s, second)).events).toHaveLength(1);
   });
 
   it('rejects a resent event id whose payload differs from the stored event', async () => {
@@ -307,7 +309,7 @@ describe('appendEvents: rejections', () => {
       ok: false,
       error: appError('EVENT_REJECTED', { reason: 'NOTHING_TO_UNDO', atIndex: 2 }),
     });
-    expect((await stored(s, matchId)).events).toHaveLength(2);
+    expect((await storedMatch(s, matchId)).events).toHaveLength(2);
   });
 
   it('rejects a domain-invalid event in the middle of a batch', async () => {
@@ -340,7 +342,7 @@ describe('appendEvents: rejections', () => {
     expect(
       await appendEvents(s.deps)(s.ctx, { matchId: ghost, events: batch(1, points('A', 1)) }),
     ).toEqual({ ok: false, error: appError('MATCH_NOT_FOUND', { matchId: ghost }) });
-    const match = (await stored(s, matchId)).match;
+    const match = (await storedMatch(s, matchId)).match;
     if (match === undefined) throw new Error('fixture');
     const { version, ...fields } = match;
     await s.deps.store.commit(ChangeSet.empty.put('match', { ...fields, deletedAt: 1 }, version));
@@ -398,9 +400,9 @@ describe('appendEvents: concurrent writers (no retry in the core)', () => {
           conflicts: [{ kind: 'leagueHistory', id: s.leagueId }],
         }),
       });
-      expect((await stored(s, m2)).match).toMatchObject({ status: 'live', version: 1 });
-      expect((await stored(s, m2)).events).toHaveLength(1);
-      expect((await stored(s, m1)).history).toMatchObject({ version: earlier + 1 });
+      expect((await storedMatch(s, m2)).match).toMatchObject({ status: 'live', version: 1 });
+      expect((await storedMatch(s, m2)).events).toHaveLength(1);
+      expect((await storedMatch(s, m1)).history).toMatchObject({ version: earlier + 1 });
     },
   );
 
@@ -436,6 +438,6 @@ describe('appendEvents: races with a delete (LV-2, MT-4)', () => {
       ok: false,
       error: appError('CONCURRENT_MODIFICATION', { conflicts: [{ kind: 'match', id: matchId }] }),
     });
-    expect((await stored(s, matchId)).events).toHaveLength(1);
+    expect((await storedMatch(s, matchId)).events).toHaveLength(1);
   });
 });

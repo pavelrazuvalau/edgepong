@@ -3,6 +3,21 @@ import type { RecordKind, RecordMap } from './records.js';
 type Field<K extends RecordKind> = keyof RecordMap[K] & string;
 
 /**
+ * A dotted key path one level into an object field of `K`, e.g. `'tournament.tournamentId'` (spec 4b §4.3).
+ * IndexedDB resolves it step by step and leaves a record out of the index when a step is missing or null (a
+ * `match` with `tournament: null`); the in-memory store resolves it the same way. Arrays are not walked.
+ */
+type NestedField<K extends RecordKind> = {
+  [F in Field<K>]: NonNullable<RecordMap[K][F]> extends infer V
+    ? V extends readonly unknown[]
+      ? never
+      : V extends object
+        ? `${F}.${keyof V & string}`
+        : never
+    : never;
+}[Field<K>];
+
+/**
  * A secondary index: `keyPath` is one field or several (a compound key, compared component by component);
  * `multiEntry` indexes every element of an array field; `unique` rejects a second record with the same key.
  */
@@ -12,12 +27,12 @@ export interface IndexDef {
   readonly multiEntry?: boolean;
 }
 
-/** An `IndexDef` whose key path names fields of `K`. */
+/** An `IndexDef` whose key path names fields of `K`, or fields of an object field (`NestedField`). */
 type IndexDefOf<K extends RecordKind> = IndexDef & {
-  readonly keyPath: Field<K> | readonly Field<K>[];
+  readonly keyPath: Field<K> | NestedField<K> | readonly (Field<K> | NestedField<K>)[];
 };
 
-/** The single index catalog both stores build (spec 4a §5.5). */
+/** The single index catalog both stores build (spec 4a §5.5, 4b §4.3). */
 export const INDEXES = {
   membership: {
     byLeague: { keyPath: 'leagueId' },
@@ -27,6 +42,8 @@ export const INDEXES = {
   match: {
     byLeague: { keyPath: ['leagueId', 'playedAt'] },
     byPlayer: { keyPath: 'players', multiEntry: true },
+    /** Only linked matches: a `tournament: null` match has no entry. */
+    byTournament: { keyPath: ['tournament.tournamentId', 'tournament.fixtureId'] },
   },
   matchEvent: {
     byMatch: { keyPath: ['matchId', 'seq'], unique: true },
@@ -38,6 +55,13 @@ export const INDEXES = {
   },
   ratingStanding: {
     byLeague: { keyPath: 'leagueId' },
+  },
+  tournament: {
+    byLeague: { keyPath: 'leagueId' },
+  },
+  tournamentEntry: {
+    byTournament: { keyPath: 'tournamentId' },
+    byTournamentPlayer: { keyPath: ['tournamentId', 'playerId'], unique: true },
   },
 } as const satisfies { readonly [K in RecordKind]?: Readonly<Record<string, IndexDefOf<K>>> };
 

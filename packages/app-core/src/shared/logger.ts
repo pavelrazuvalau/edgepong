@@ -7,18 +7,38 @@ export type BusinessLogEvent =
   | 'match.finished'
   | 'match.corrected'
   | 'match.deleted'
+  | 'match.voided'
   | 'league.created'
-  | 'rating.refreshed';
+  | 'rating.refreshed'
+  | 'tournament.created'
+  | 'tournament.drawn'
+  | 'tournament.draw_undone'
+  | 'tournament.cancelled'
+  | 'tournament.withdrawal'
+  | 'tournament.corrected'
+  | 'tournament.correction.ignored_started';
 
 /** What `createAppCore` logs about the rating refresh that follows a committed command. */
 export type RefreshLogEvent = 'rating.refresh.conflict' | 'rating.refresh.failed';
 
-export type LogEvent = UseCaseLogEvent | BusinessLogEvent | RefreshLogEvent;
+/**
+ * What the `data` use cases log themselves (spec 4b §6.2): an export and an import are not change sets, so their
+ * lines do not go through `Decision.log`. Counts per kind, ids and codes only, never names or file contents (07 §4).
+ */
+export type DataLogEvent =
+  | 'data.exported'
+  | 'data.imported'
+  | 'data.import.refresh_failed'
+  | 'data.import.history_unreadable';
+
+export type LogEvent = UseCaseLogEvent | BusinessLogEvent | RefreshLogEvent | DataLogEvent;
 
 /** One business log line a command asks the runner to write once its change set is committed. */
 export interface BusinessLog {
   readonly event: BusinessLogEvent;
   readonly fields: LogFields;
+  /** `info` when absent; `warn` for a committed change that carries something to look at. */
+  readonly level?: 'info' | 'warn';
 }
 
 /** Flat ids, codes, counts and durations only: no display names, notes or other free text (07 §4). */

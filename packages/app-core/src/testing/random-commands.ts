@@ -1,15 +1,20 @@
-import type { MemberView } from '@edgepong/contracts';
-import type { RandomSource, Result } from '@edgepong/domain';
-import type { AppCoreError } from '../shared/app-core-error.js';
-import type { Ctx } from '../shared/ctx.js';
-import { must, newLeague, newPlayer, setUpMe, type Harness } from './journey-harness.js';
-import { BO1, eventIdOf } from './match-fixtures.js';
+import type { RandomSource } from '@edgepong/domain';
+import { must } from './journey-harness.js';
+import { BO1 } from './match-fixtures.js';
 import { touchRatingState } from './racing-store.js';
-import { oneIn, pick, randomLiveScript, randomOutcome } from './random-outcomes.js';
+import { oneIn, pick, randomOutcome } from './random-outcomes.js';
+import {
+  TOURNAMENT_MATCH_COMMANDS,
+  TOURNAMENT_RUN,
+  TOURNAMENT_WEIGHTS,
+} from './random-tournament-commands.js';
+import { confirmation, members, outcomeOf, playScript, type World } from './random-world.js';
 import { allMatches } from './rating-oracle.js';
 
-/** The commands the invariant suite draws from (spec 4a §5.4), with their weights. */
-const WEIGHTS = {
+export { setUpWorld, type World } from './random-world.js';
+
+/** The 4a commands the invariant suite draws from (spec 4a §5.4), with their weights. */
+const LEAGUE_WEIGHTS = {
   createPlayer: 1,
   addMember: 2,
   removeMember: 1,
@@ -21,6 +26,9 @@ const WEIGHTS = {
   refresh: 2,
 } as const;
 
+/** Every command the suite draws from: the 4a ones and the tournament ones (spec 4b §9). */
+const WEIGHTS = { ...LEAGUE_WEIGHTS, ...TOURNAMENT_WEIGHTS };
+
 export type CommandKind = keyof typeof WEIGHTS;
 
 /** Match commands: their events refresh the rating, and the suite makes that refresh lose a race now and then. */
@@ -30,18 +38,8 @@ const MATCH_COMMANDS: ReadonlySet<CommandKind> = new Set([
   'correct',
   'setRated',
   'delete',
+  ...TOURNAMENT_MATCH_COMMANDS,
 ]);
-
-/** A core with a profile, two leagues and four players in both, plus the random source of one seed. */
-export interface World {
-  readonly h: Harness;
-  readonly ctx: Ctx;
-  readonly random: RandomSource;
-  readonly leagues: readonly string[];
-  /** The next scorer event id number (`eventIdOf`). */
-  nextEvent: number;
-  nextPlayer: number;
-}
 
 /** One drawn command: `outcome` is `ok`, the error code, or `skip` when nothing fit (e.g. no match yet). */
 export interface Step {
@@ -53,17 +51,6 @@ export interface Step {
 }
 
 export const isMatchCommand = (kind: CommandKind): boolean => MATCH_COMMANDS.has(kind);
-
-export async function setUpWorld(h: Harness, random: RandomSource): Promise<World> {
-  const ctx = await setUpMe(h);
-  const players = [];
-  for (const name of ['Bob', 'Cid', 'Dan', 'Eve']) players.push(await newPlayer(h, ctx, name));
-  const leagues = [
-    await newLeague(h, ctx, 'Office', players),
-    await newLeague(h, ctx, 'Training', players),
-  ];
-  return { h, ctx, random, leagues, nextEvent: 1, nextPlayer: 1 };
-}
 
 function drawKind(random: RandomSource): CommandKind {
   const entries = Object.entries(WEIGHTS) as [CommandKind, number][];
@@ -102,11 +89,6 @@ export async function runCommand(w: World, { kind, leagueId }: Drawn): Promise<S
   return { kind, leagueId, outcome, raced };
 }
 
-const outcomeOf = (r: Result<unknown, AppCoreError>): string => (r.ok ? 'ok' : r.error.code);
-
-const members = async (w: World, leagueId: string): Promise<readonly MemberView[]> =>
-  must(await w.h.core.leagues.members(w.ctx, { leagueId }), 'leagues.members');
-
 /** Two distinct active members of the league, or undefined when it has fewer. */
 async function twoMembers(w: World, leagueId: string): Promise<[string, string] | undefined> {
   const active = (await members(w, leagueId)).filter((m) => m.active).map((m) => m.player.id);
@@ -118,16 +100,17 @@ async function twoMembers(w: World, leagueId: string): Promise<[string, string] 
   return a === undefined || b === undefined ? undefined : [a, b];
 }
 
-/** A random match of the league that is not deleted (and, with `ended`, not live), or undefined. */
+/**
+ * A random league match (not linked to a tournament: the 4a commands refuse those) that is not deleted (and, with
+ * `ended`, not live), or undefined.
+ */
 async function someMatch(w: World, leagueId: string, ended = false) {
   const matches = await allMatches(w.h.core, w.ctx, leagueId);
   return pick(
     w.random,
-    matches.filter((m) => !ended || m.status !== 'live'),
+    matches.filter((m) => m.tournament === null && (!ended || m.status !== 'live')),
   );
 }
-
-const confirmation = { confirmed: true } as const;
 
 const RUN: Record<CommandKind, (w: World, leagueId: string) => Promise<string>> = {
   createPlayer: async (w) => {
@@ -177,17 +160,7 @@ const RUN: Record<CommandKind, (w: World, leagueId: string) => Promise<string>> 
     const start = { leagueId, a: pair[0], b: pair[1], rules: BO1, firstServer: 'A', leftSide: 'B' };
     const started = await w.h.core.matches.start(w.ctx, start);
     if (!started.ok) return started.error.code;
-    const matchId = started.value.id;
-    const script = randomLiveScript(w.random);
-    const batch = (events: typeof script.body) =>
-      events.map((event) => ({ eventId: eventIdOf(w.nextEvent++), event }));
-    const body = await w.h.core.matches.appendEvents(w.ctx, {
-      matchId,
-      events: batch(script.body),
-    });
-    if (!body.ok) return body.error.code;
-    const end = { matchId, events: batch(script.end), confirmation };
-    return outcomeOf(await w.h.core.matches.appendEvents(w.ctx, end));
+    return playScript(w, started.value.id, true);
   },
   correct: async (w, leagueId) => {
     const match = await someMatch(w, leagueId, true);
@@ -211,4 +184,5 @@ const RUN: Record<CommandKind, (w: World, leagueId: string) => Promise<string>> 
     const input = { leagueId, full: oneIn(w.random, 3) };
     return outcomeOf(await w.h.core.rating.refresh(w.ctx, input));
   },
+  ...TOURNAMENT_RUN,
 };

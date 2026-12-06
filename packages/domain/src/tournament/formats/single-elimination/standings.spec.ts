@@ -128,6 +128,7 @@ describe('singleElimination.standings', () => {
       pointsWon: 31,
       pointsLost: 23,
       decidedBy: null,
+      provisional: false,
     });
   });
 

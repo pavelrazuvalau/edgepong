@@ -10,6 +10,7 @@ function failingStore(failAt: number, failure: Error): Store {
   let commits = 0;
   return {
     read: (fn) => inner.read(fn),
+    replaceAll: (records, within) => inner.replaceAll(records, within),
     commit: (changes) => {
       commits += 1;
       return commits === failAt ? Promise.reject(failure) : inner.commit(changes);
@@ -41,6 +42,18 @@ describe('invariant runner', () => {
     );
     expect(thrown).toEqual(new Error('seed 1, step 2 (record in L)'));
     expect((thrown as Error).cause).toBe(failure);
+  });
+
+  it('rethrows a failed check unchanged: its message already says where, and vitest shows its diff', async () => {
+    const thrown = await located('seed 1, step 2 (record in L)', () =>
+      Promise.resolve().then(() => expect(1, 'seed 1, step 2: a check').toBe(2)),
+    ).then(
+      () => undefined,
+      (e: unknown) => e,
+    );
+    expect(thrown).toMatchObject({ name: 'AssertionError', expected: 2, actual: 1 });
+    expect((thrown as Error).message).toMatch(/^seed 1, step 2: a check/);
+    expect((thrown as Error).cause).toBeUndefined();
   });
 
   it('passes a value through', async () => {

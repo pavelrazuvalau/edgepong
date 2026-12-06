@@ -47,7 +47,8 @@ const inPlayOrder = (x: RatedMatch, y: RatedMatch): number =>
 /**
  * The leaderboard a full recompute from level 0 gives (spec 4a §5.4), built only from public queries and the
  * domain calculator — independent of the core's rated-history port, projection and stored ratings: the
- * rated, ratable, not deleted matches in play order through Elo, then the active members with a rated match.
+ * rated, ratable matches that are neither deleted nor voided (spec 4b §4.1) in play order through Elo, then the
+ * active members with a rated match.
  */
 export async function expectedRows(
   core: AppCore,
@@ -59,7 +60,7 @@ export async function expectedRows(
   if (league === undefined) throw new Error(`expectedRows: no league ${leagueId}`);
   const rated = (await allMatches(core, ctx, leagueId))
     .flatMap((m): RatedMatch[] =>
-      m.rated && m.outcome !== null && isRatable(m.outcome)
+      m.rated && m.status !== 'voided' && m.outcome !== null && isRatable(m.outcome)
         ? [
             {
               matchId: m.id as MatchId,

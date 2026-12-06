@@ -14,3 +14,18 @@ export async function requireMatch(
   if (match.deletedAt !== null) return err(appError('MATCH_DELETED', { matchId }));
   return ok(match);
 }
+
+/**
+ * A match a 4a command may change directly: as `requireMatch`, and not linked to a tournament fixture (spec 4b
+ * §5.2, TR-11: a tournament match, voided ones included, is corrected, deleted or re-rated only through its
+ * tournament) — else `MATCH_MANAGED_BY_TOURNAMENT`, before any other check.
+ */
+export async function requireLeagueMatch(
+  tx: ReadTx,
+  matchId: string,
+): Promise<Result<MatchRecord, AppCoreError>> {
+  const found = await requireMatch(tx, matchId);
+  if (!found.ok || found.value.tournament === null) return found;
+  const { tournamentId } = found.value.tournament;
+  return err(appError('MATCH_MANAGED_BY_TOURNAMENT', { matchId, tournamentId }));
+}

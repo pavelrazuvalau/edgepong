@@ -3,6 +3,7 @@ import { commit } from './commit.js';
 import { MIGRATIONS } from './migrations.js';
 import { openDatabase } from './open-database.js';
 import { read } from './read-tx.js';
+import { replaceAll } from './replace-all.js';
 import type { ClosedReason } from './request.js';
 
 export { DB_VERSION, MIGRATIONS, type Migration } from './migrations.js';
@@ -51,6 +52,7 @@ export async function openIndexedDbStore(
   return {
     read: (fn) => read(db, fn, closedReason),
     commit: (changes) => commit(db, changes, closedReason),
+    replaceAll: (records, within) => replaceAll(db, records, within, closedReason),
     close: () => {
       closedBy ??= 'closed';
       db.close();

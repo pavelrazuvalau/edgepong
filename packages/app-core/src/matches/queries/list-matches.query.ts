@@ -7,6 +7,7 @@ import type { ReadTx } from '../../shared/store.js';
 import { defineQuery } from '../../shared/use-case.js';
 import type { MatchRecord } from '../match.record.js';
 import { matchReader, readView } from '../match-reader.js';
+import { shownRated } from '../ratability.js';
 
 type Position = Pick<MatchRecord, 'playedAt' | 'id'>;
 
@@ -14,10 +15,10 @@ type Position = Pick<MatchRecord, 'playedAt' | 'id'>;
 const newestFirst = (x: Position, y: Position): number =>
   y.playedAt - x.playedAt || (x.id < y.id ? 1 : x.id > y.id ? -1 : 0);
 
-/** The filters of `input`: player (either side), `rated`, and the period with inclusive bounds. */
+/** The filters of `input`: player (either side), `rated` as the view shows it, and the period with inclusive bounds. */
 const fits = (m: MatchRecord, { playerId, rated, from, to }: ListMatchesInput): boolean =>
   (playerId === undefined || m.a === playerId || m.b === playerId) &&
-  (rated === undefined || m.rated === rated) &&
+  (rated === undefined || shownRated(m) === rated) &&
   (from === undefined || m.playedAt >= from) &&
   (to === undefined || m.playedAt <= to);
 

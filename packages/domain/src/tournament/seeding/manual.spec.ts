@@ -19,7 +19,7 @@ describe('seedManual', () => {
   it('rejects a duplicate id with ENTRIES_INVALID', () => {
     expect(seedManual([id('x'), id('y'), id('x')])).toEqual({
       ok: false,
-      error: { code: 'ENTRIES_INVALID', details: { entryId: 'x' } },
+      error: { code: 'ENTRIES_INVALID', details: { reason: 'order-repeats', entryId: 'x' } },
     });
   });
 

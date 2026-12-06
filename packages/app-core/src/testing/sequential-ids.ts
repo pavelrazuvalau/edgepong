@@ -1,8 +1,15 @@
 import type { IdGenerator } from '../shared/id-generator.js';
 
-/** UUID v7-shaped ids whose time part is a counter: deterministic and sorted in creation order. */
+/**
+ * UUID v7-shaped ids whose time part is a counter: deterministic and sorted in creation order. The counter starts
+ * after `after` (0: the first id is …0001), so two devices in one test can mint different ids.
+ */
 export class SequentialIds implements IdGenerator {
-  #counter = 0;
+  #counter: number;
+
+  constructor(after = 0) {
+    this.#counter = after;
+  }
 
   next(): string {
     this.#counter += 1;

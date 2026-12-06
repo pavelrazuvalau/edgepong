@@ -7,11 +7,14 @@ import {
 } from './store-contract-commit.js';
 import { describeScopeContract } from './store-contract-scope.js';
 import { describeRaceContract } from './store-contract-race.js';
+import { describeReplaceAllContract } from './store-contract-replace.js';
+import { describeReplaceAllWithinContract } from './store-contract-replace-within.js';
 import {
   describeLookupContract,
   describeOrderContract,
   describeSnapshotContract,
 } from './store-contract-read.js';
+import { describeTournamentContract } from './store-contract-tournaments.js';
 import { describeUniqueContract } from './store-contract-unique.js';
 
 /**
@@ -29,5 +32,8 @@ export function describeStoreContract(name: string, makeStore: () => Promise<Sto
     describeLookupContract(makeStore);
     describeOrderContract(makeStore);
     describeSnapshotContract(makeStore);
+    describeTournamentContract(makeStore);
+    describeReplaceAllContract(makeStore);
+    describeReplaceAllWithinContract(makeStore);
   });
 }

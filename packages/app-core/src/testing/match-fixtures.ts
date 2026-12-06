@@ -34,6 +34,14 @@ export async function leagueWithTwo(name = 'Office') {
 
 type Setup = Awaited<ReturnType<typeof leagueWithTwo>>;
 
+/** What a match spec checks after a command: the stored match, its event log and its league's watermark. */
+export const storedMatch = (s: Setup, matchId: string) =>
+  s.deps.store.read(async (tx) => ({
+    match: await tx.get('match', matchId),
+    events: await tx.byIndex('matchEvent', 'byMatch', matchId),
+    history: await tx.get('leagueHistory', s.leagueId),
+  }));
+
 /** Starts a live Bo1 match actor (A) vs opponent (B), A serving first; returns its id. */
 export async function startBo1(s: Setup, leagueId = s.leagueId, rated = true): Promise<string> {
   const r = await startMatch(s.deps)(s.ctx, {
@@ -69,6 +77,7 @@ export function commitsTogether(inner: Store, n: number): Store {
   const pending: (() => void)[] = [];
   return {
     read: (fn) => inner.read(fn),
+    replaceAll: (records, within) => inner.replaceAll(records, within),
     commit: (changes) =>
       new Promise((resolve, reject) => {
         pending.push(() => {
@@ -94,6 +103,7 @@ export function holdNextCommit(inner: Store) {
   });
   const store: Store = {
     read: (fn) => inner.read(fn),
+    replaceAll: (records, within) => inner.replaceAll(records, within),
     commit: async (changes) => {
       requested();
       await released;

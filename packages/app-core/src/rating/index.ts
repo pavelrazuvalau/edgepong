@@ -10,3 +10,4 @@ export {
   type ProjectedState,
   type RatingProjection,
 } from './project.js';
+export { seedingRatings, type SeedingRating } from './seeding-port.js';

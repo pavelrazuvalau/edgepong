@@ -33,15 +33,23 @@ export function logFieldsOf(error: AppCoreError): LogFields {
 }
 
 /** The `StorageError` details a failure line carries: ids, codes and versions, never values read or written. */
-const STORAGE_DETAIL_FIELDS = ['kind', 'id', 'reason', 'version', 'supported'] as const;
+const STORAGE_DETAIL_FIELDS = [
+  'kind',
+  'id',
+  'reason',
+  'version',
+  'supported',
+  'fixtureId',
+  'stageId',
+] as const;
 
 /** The `name` of the error's `cause` when it is an `Error` (never its message), else no field. */
 const causeNameOf = (thrown: Error): LogFields =>
   thrown.cause instanceof Error ? { causeName: thrown.cause.name } : {};
 
 /**
- * The log fields of a throw: a `StorageError` gives its code plus its `kind`, `id`, `reason`, `version` and
- * `supported` details (no other detail); anything else is `INTERNAL_ERROR` plus, for an `Error`, its `name` as
+ * The log fields of a throw: a `StorageError` gives its code plus its `kind`, `id`, `reason`, `version`,
+ * `supported`, `fixtureId` and `stageId` details (no other detail); anything else is `INTERNAL_ERROR` plus, for an `Error`, its `name` as
  * `errorName`. An `Error` with an `Error` cause adds the cause's `name` as `causeName`. Never a message, which
  * may quote user input.
  */
@@ -60,7 +68,10 @@ export function failureFieldsOf(thrown: unknown): LogFields {
 }
 
 /** Writes one log line; a failing logger never changes the outcome of the use case (it must not throw). */
-export function logSafely(write: (logger: CoreLogger) => void, deps: CoreDeps): void {
+export function logSafely(
+  write: (logger: CoreLogger) => void,
+  deps: Pick<CoreDeps, 'logger'>,
+): void {
   try {
     write(deps.logger);
   } catch {

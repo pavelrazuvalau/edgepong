@@ -5,6 +5,10 @@ in our own words with the clause that governs them; read the clause in the offic
 check is in doubt. Verified edition: ITTF Statutes 2026, Handbook for Match Officials (HMO) 18th ed. 2026.
 
 Last full audit: 2026-12-01 (two audits, one blind) — every item below COMPLIANT or a recorded decision (§6).
+Audit 2026-12-06 (Phase 4b app core): our own audit of the tournament commands, withdrawals, corrections and
+export/import (`packages/app-core`, `packages/contracts`) added rows AC1–AC10 (§5.1) and D8–D10 (§6). Every new row is
+COMPLIANT or a recorded decision; AC8, found open by that audit, is implemented by the 4b addendum (TR-12) and
+is COMPLIANT against the vectors named in its row.
 
 ## 1. How to run an audit
 
@@ -76,6 +80,21 @@ Golden vectors that quote the Handbook verbatim: `packages/domain/src/scoring/__
 | K4 | Reg 3.6.3.1, 3.6.3.3–4 (by analogy: "association" = `separationKey`, e.g. the group a qualifier came from) | As far as possible: a key's 1st and 2nd in different halves; its 3rd and 4th in quarters not held by the first two; its 5th and later only kept apart in the first round | `separation.ts`, `first-round.ts`; relaxed levels reported as `drawNotes` with reason `impossible` (proven) or `budget` (bounded search exhausted) | brute-force oracle ≤ 16 places: each level kept whenever any lawful draw keeps it; `drawNotes` for both reasons |
 | K5 | Reg 3.6.4.1–3 | A completed draw is not altered once the event has started | slots fixed at stage creation; corrections never redraw (TR-11) | draw identical before/after any group result |
 
+### 5.1 App core — `packages/app-core` (tournament commands, export/import)
+
+| ID | Clause | Rule (our words) | Code | Evidence / how to check |
+|---|---|---|---|---|
+| AC1 | Reg 3.7.5.1 | A withdrawal after the draw makes each remaining fixture of the entry a walkover for the opponent (2 / 0 match points, never rated); a fixture with a live match waits for it to end | domain `pipeline/withdrawals.ts`; `tournaments/commands/withdraw-entry.command.ts`, `project.ts`, `require-pending.ts` | group of 4: play one match, withdraw, check the derived walkovers and that recording on them is `FIXTURE_NOT_READY`; `withdraw-entry.command.spec.ts` "withdraws an entry: its remaining group fixtures are derived walkovers, never rated"; vectors `withdrawals.json` |
+| AC2 | Reg 3.7.5.1 last sentence | A match defaulted after its completion becomes a loss in an unplayed match: correcting it to `walkover` is accepted and the loser drops to 0 match points | `tournaments/commands/correct-fixture-result.command.ts` | correct a played 2–1 to a walkover: the loser goes from 1 to 0 match points |
+| AC3 | Reg 3.7.5.1 | An abandoned match with an outcome (retired, disqualified, walkover) decides its fixture; a voided or deleted match, or one abandoned without an outcome, frees it | `matches/tournament-match-reader.ts` (`fixtureResult`, `occupies`) | live `match.abandoned` retired → fixture done; `voidMatch` → pending; `record-fixture-result.command.spec.ts` "records a retired / disqualified outcome in a group: played, 0 match points for the loser, not rated" |
+| AC4 | Reg 3.7.5.4 | A row decided by lot is `provisional` while its group has a fixture without a result; a slot resolves only from a complete group | `round-robin-groups/format.ts` (`standings`, `resolve`) | incomplete group with an untied pair → provisional; complete 3-cycle → lot, not provisional; `format.spec.ts` "marks lot-decided rows provisional while their group has a fixture without a result" |
+| AC5 | Reg 3.6.4.3, 3.6.5.1; TR-11 | A correction re-projects; it voids only the knockout fixtures whose real sides changed, plus those that depend on them; it never voids a group result or a derived walkover, and never moves a slot | `tournaments/correction-voids.ts`, domain `simulate-correction.ts` | groups → 4-KO all played; swap a group's top two → exactly SF1, SF2 and F listed; J4 journey "a correction that voids" |
+| AC6 | Reg 3.6.4.3 | After the draw the plan and entries are frozen; the only change is a withdrawal (a deletion); the draw can be undone only while no linked match ever existed | `tournaments/require-draft.ts`, `undo-draw.command.ts` | undo after a voided match → `TOURNAMENT_HAS_MATCHES` (`undo-draw.command.spec.ts`) |
+| AC7 | Reg 3.6.2.5 (by analogy) | Draw by rating: the league Elo at the time of the draw, stored as seeds; later rating changes never move a seed; equal ratings by lot, the field sorted by player id | `draw-tournament.command.ts`, `seed-field.ts`, `rating/seeding-port.ts`, `project.ts` | draw, then change ratings: seeds unchanged; `draw-tournament.command.spec.ts` "breaks the tie the same way on every run and whatever order the entries were added in" |
+| AC8 | Reg 3.5.2.9, 3.5.2.11 | Two match disqualifications in an event = disqualified from the event: the remaining fixtures are unplayed losses and any placing is forfeited (TR-12: the place stays empty, nobody moves up) | domain `pipeline/disqualifications.ts`, `project.ts` and `project-lenient.ts` (both modes), `advancement.ts` (`disqualified` on standings); app-core `tournaments/project.ts` (`at` = the match's `endedAt`, kept by corrections), `view.ts`; contracts `StandingView.disqualified` | 2 × `disqualified` for one entry → its next fixture is a walkover for the opponent; `__vectors__/disqualifications.json` (a) group of 4 → derived walkover, flag, ranks as computed, (b) played to the end → final standings unshifted, (c) one disqualification voided → no walkover, no flag, (d) manual withdrawal later than the second disqualification → out at the earlier time, (e)/(e2) both sides out → the later wins; `disqualifications.spec.ts` "a semi-final loser disqualified twice gives up the third-place match", correction cases; `record-fixture-result.command.spec.ts` "orders out times by the end of play, not by when a result was entered (CR-1)", "keeps the out time when the first disqualification is corrected …"; journey "TR-12: two disqualifications put an entry out of the event; a correction brings it back" (both stores) |
+| AC9 | — (rules facts) | Export → import keeps outcomes, event logs (fold-checked), plan and rules, draw method and seed, seeds and `withdrawnAt`; the import refuses entry seeds that are not exactly 1..n after the draw (or any seed in a draft) | `contracts/app-core/data.ts`, `data/validate-*.ts` | J9 journey "export → import on a fresh device equals every query"; `validate-derived.spec.ts` "refuses seed 99 in a knockout plan", "refuses a duplicate seed in a groups-first plan (it would still project)" |
+| AC10 | Reg 3.6.6, 3.5.2.11 | A withdrawn qualifier keeps its slot (its opponent gets a walkover, nobody is promoted); a withdrawn finalist keeps 2nd place | domain `withdrawals.ts`, `round-robin-groups/format.ts` `resolve` | 4-KO, finalist withdraws → final standings 1 the winner, 2 the withdrawn finalist; domain vector "quarter-finalist p03 withdraws after the groups" |
+
 ## 6. Decisions where ITTF is silent or we chose a reading
 
 | ID | Topic | Decision | Recorded in |
@@ -87,6 +106,9 @@ Golden vectors that quote the Handbook verbatim: `packages/domain/src/scoring/__
 | D5 | Penalty points | Count for the score and the normal serving order (HMO 17.3.2), but are not rallies (T2, E3) | spec 2026-12-01 §2 |
 | D6 | Expedite trigger | The 10-minute clock is the client's job; the domain validates and applies `expedite.started` | spec 2026-11-29 §2 |
 | D7 | Draw search limit | A separation (K4) or bye-spread (K2) level is kept whenever a draw keeping it together with the levels kept before it exists, but the search is bounded (4 searches of max(256, 16 · n) placements each): if the bound runs out first the rule is relaxed and reported as `budget` in `drawNotes` (a draw keeping it may exist); proven impossibility is reported as `impossible` | spec 2026-12-04 §2 |
+| D8 | Played results of a withdrawn entry (Reg 3.7.5.1 last sentence) | They stand as played (a played loss keeps 1 match point); only a match defaulted after its completion is converted, by a correction (AC2) | spec 2026-12-05 §5.4 |
+| D9 | Both sides withdrawn | The later withdrawer gets the walkover; at the same instant the better seed in the stage (no double walkover) | spec 2026-12-05 §5.4, §11.2 |
+| D10 | No first-stage separation key | A club league has no associations (Reg 3.6.3); only group-of-origin separation in a knockout after groups | spec 2026-12-05 §11.1 |
 
 ## 7. Pitfalls found in past audits (check these first)
 

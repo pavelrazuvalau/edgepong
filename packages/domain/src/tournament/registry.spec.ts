@@ -8,7 +8,15 @@ import { createFormatRegistry, tournamentFormats } from './registry.js';
 
 const stub: AnyTournamentFormat = {
   id: 'stub',
-  validateConfig: () => err(domainError('CONFIG_INVALID')),
+  validateConfig: () => err(domainError('CONFIG_INVALID', { field: 'config' })),
+  matchRules: () => ({
+    gamesToWin: 2,
+    pointsPerGame: 11,
+    winBy: 2,
+    servesPerTurn: 2,
+    deuceServesPerTurn: 1,
+    swapEndsInDecider: true,
+  }),
   initialize: () => ok({}),
   fixtures: () => [],
   pendingFixtures: () => [],

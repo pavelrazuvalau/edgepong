@@ -9,6 +9,7 @@ import {
   leagueWithTwo,
   OPPONENT_ID,
   recordJ3,
+  storedMatch,
 } from '../../testing/match-fixtures.js';
 import { ACTOR_ID, seedPlayer } from '../../testing/use-case-setup.js';
 import { recordResult } from './record-result.command.js';
@@ -25,11 +26,6 @@ const input = (s: Setup, patch: Record<string, unknown> = {}) => ({
   ...confirmed,
   ...patch,
 });
-const stored = (s: Setup, matchId: string) =>
-  s.deps.store.read(async (tx) => ({
-    match: await tx.get('match', matchId),
-    history: await tx.get('leagueHistory', s.leagueId),
-  }));
 const lastInfo = (s: Setup) => s.logger.lines.filter((l) => l.level === 'info').at(-1);
 
 describe('recordResult (MT-2, MT-3, MT-7)', () => {
@@ -49,6 +45,7 @@ describe('recordResult (MT-2, MT-3, MT-7)', () => {
       status: 'finished',
       outcome: J3_OUTCOME,
       playedAt: s.clock.now(),
+      endedAt: s.clock.now(),
       confirmation,
       rules: { gamesToWin: 3, pointsPerGame: 11 },
     });
@@ -56,7 +53,7 @@ describe('recordResult (MT-2, MT-3, MT-7)', () => {
     expect(r.value.events).toEqual([
       { type: 'MatchFinished', leagueId: s.leagueId, matchId: view.id },
     ]);
-    const { match, history } = await stored(s, view.id);
+    const { match, history } = await storedMatch(s, view.id);
     expect(match).toMatchObject({ ...view, deletedAt: null, version: 1 });
     expect(history).toMatchObject({ version: 1 });
     expect(lastInfo(s)).toEqual({
@@ -70,7 +67,10 @@ describe('recordResult (MT-2, MT-3, MT-7)', () => {
     const s = await leagueWithTwo();
     const outcome = { kind: 'played', winner: 'B', games: [[3, 11]] };
     const r = await recordResult(s.deps)(s.ctx, input(s, { playedAt: 42, rules: BO1, outcome }));
-    expect(r).toMatchObject({ ok: true, value: { value: { playedAt: 42, rules: BO1, outcome } } });
+    expect(r).toMatchObject({
+      ok: true,
+      value: { value: { playedAt: 42, endedAt: 42, rules: BO1, outcome } },
+    });
   });
 
   it('accepts 11-9 11-9 11-9 in a best of five', async () => {
@@ -102,14 +102,14 @@ describe('recordResult (MT-2, MT-3, MT-7)', () => {
   it('records a friendly match without touching the watermark', async () => {
     const s = await leagueWithTwo();
     const id = await recordJ3(s, { rated: false });
-    expect((await stored(s, id)).history).toBeUndefined();
+    expect((await storedMatch(s, id)).history).toBeUndefined();
     expect(lastInfo(s)?.fields).toMatchObject({ rated: false });
   });
 
   it('records a walkover as finished, rated but not ratable: no watermark bump', async () => {
     const s = await leagueWithTwo();
     const id = await recordJ3(s, { outcome: { kind: 'walkover', winner: 'B' } });
-    const { match, history } = await stored(s, id);
+    const { match, history } = await storedMatch(s, id);
     expect(match).toMatchObject({ status: 'finished', rated: true });
     expect(history).toBeUndefined();
   });
@@ -118,7 +118,7 @@ describe('recordResult (MT-2, MT-3, MT-7)', () => {
     const s = await leagueWithTwo();
     await recordJ3(s);
     const id = await recordJ3(s);
-    expect((await stored(s, id)).history).toMatchObject({ version: 2 });
+    expect((await storedMatch(s, id)).history).toMatchObject({ version: 2 });
   });
 
   it('requires the MT-7 confirmation', async () => {

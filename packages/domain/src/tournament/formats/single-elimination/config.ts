@@ -6,12 +6,12 @@ import { validateStageRules } from '../../stage-rules.js';
 
 export interface KnockoutConfig {
   /** Play a third-place match between the semi-final losers (TR-7). */
-  thirdPlace: boolean;
+  readonly thirdPlace: boolean;
   /**
    * Rules of every knockout match: results are validated against them; `pointsPerGame` tells a
    * complete last game of a retirement from an unfinished one (standings games).
    */
-  rules: MatchRules;
+  readonly rules: MatchRules;
 }
 
 const bad = (field: string): Result<never, TournamentError> =>

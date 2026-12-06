@@ -6,6 +6,7 @@ import type {
   DrawNotes,
   Fixture,
   FixtureResult,
+  InitializeError,
   SeededEntry,
   TournamentError,
   TournamentFormat,
@@ -18,15 +19,15 @@ import { knockoutStandings } from './standings.js';
 import { outcomeError } from '../../stage-rules.js';
 
 export interface KnockoutState {
-  stageId: StageId;
-  config: KnockoutConfig;
+  readonly stageId: StageId;
+  readonly config: KnockoutConfig;
   /** First-round draw: position p at index p − 1, `null` = bye (`drawBracket`). */
-  draw: (EntryId | null)[];
+  readonly draw: readonly (EntryId | null)[];
   /** Draw levels relaxed and why (`drawBracket`); empty `relaxed` when every level held. */
-  drawNotes: DrawNotes;
+  readonly drawNotes: DrawNotes;
   /** Results by fixture id; fixtures are re-derived from the draw and these. */
-  outcomes: Readonly<Record<string, MatchOutcome>>;
-  fixtures: Fixture[];
+  readonly outcomes: Readonly<Record<string, MatchOutcome>>;
+  readonly fixtures: readonly Fixture[];
 }
 
 const matchId = (stageId: StageId, r: number, m: number): FixtureId =>
@@ -90,14 +91,16 @@ function buildFixtures(state: Omit<KnockoutState, 'fixtures'>): Fixture[] {
   return [...rounds.flat(), ...thirdPlaceFixture(state, rounds)];
 }
 
-function validateEntries(entries: readonly SeededEntry[]): TournamentError | null {
-  if (entries.length < 2) return domainError('ENTRIES_INVALID', { entries: entries.length });
+function validateEntries(entries: readonly SeededEntry[]): InitializeError | null {
+  if (entries.length < 2)
+    return domainError('ENTRIES_INVALID', { reason: 'too-few', entries: entries.length } as const);
   if (new Set(entries.map((e) => e.entryId)).size !== entries.length) {
-    return domainError('ENTRIES_INVALID', { reason: 'duplicate' });
+    return domainError('ENTRIES_INVALID', { reason: 'duplicate-entry' } as const);
   }
   const seen = new Set<number>();
   for (const { seed } of entries) {
-    if (seen.has(seed)) return domainError('ENTRIES_INVALID', { reason: 'duplicateSeed', seed });
+    if (seen.has(seed))
+      return domainError('ENTRIES_INVALID', { reason: 'duplicate-seed', seed } as const);
     seen.add(seed);
   }
   return null;
@@ -108,7 +111,7 @@ function initialize(
   entries: readonly SeededEntry[],
   config: KnockoutConfig,
   random: RandomSource,
-): Result<KnockoutState, TournamentError> {
+): Result<KnockoutState, InitializeError> {
   const invalid = validateEntries(entries);
   if (invalid !== null) return err(invalid);
   const { draw, notes } = drawBracket(entries, random);
@@ -136,6 +139,7 @@ function applyResult(
 export const singleElimination: TournamentFormat<KnockoutConfig, KnockoutState> = {
   id: 'single-elimination',
   validateConfig: validateKnockoutConfig,
+  matchRules: (config) => config.rules,
   initialize,
   fixtures: (state) => state.fixtures,
   pendingFixtures: (state) => state.fixtures.filter((f) => f.status === 'ready'),

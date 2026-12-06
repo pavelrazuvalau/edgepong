@@ -74,19 +74,29 @@ Rules:
 ### Log events from the application core
 
 The core logs through the injected `CoreLogger` port (never `console`); a failing logger never changes a result.
-Business lines are written after the commit, so a line never claims a change that did not commit. No user text
+Business lines are written after the commit, so a line never claims a change that did not commit; a command's
+line is `info`, or `warn` when the committed change carries something to look at (`BusinessLog.level`). No user text
 (names, correction reasons, error messages) and no score data goes into fields: only ids, `useCase`, `durationMs`,
 `errorCode` and other non-free-text values — codes, kinds and flags such as `status`, `rated`, `appended`,
 `outcomeKind`, `matches`, `full`, `conflicts`, `issues` (paths and Zod codes) and, on `usecase.failed`, `kind`,
-`reason` (a closed set, `StorageFailureReason`), `version`, `supported`, `errorName`, `causeName`.
+`reason` (a closed set, `StorageFailureReason`), `version`, `supported`, `fixtureId`, `stageId`, `errorName`,
+`causeName`.
 
 | `event` | Level | When |
 |---|---|---|
 | `usecase.completed` | `debug` | a command or query succeeded (`useCase`, `durationMs`) |
 | `usecase.rejected` | `warn` | an expected failure was returned (`errorCode` plus the scalar fields of the error details: ids, codes, indexes; lists as `a:b,a:b`) |
-| `usecase.failed` | `error` | a throw: a `StorageError` with its `STORAGE_*` code plus its `kind`, `id`, `reason`, `version`, `supported` details; anything else `INTERNAL_ERROR` plus `errorName` (the error's `name`, never its message); either adds `causeName` (the `name` of an `Error` cause, never its message); the error is rethrown unchanged |
-| `match.started` / `match.finished` / `match.corrected` / `match.deleted` | `info` | the match changed state and the change committed |
+| `usecase.failed` | `error` | a throw: a `StorageError` with its `STORAGE_*` code plus its `kind`, `id`, `reason`, `version`, `supported`, `fixtureId`, `stageId` details (a tournament that does not project: the domain code as `reason`, the fixture or stage it names, and the domain refusal as cause, so `causeName` is the code); anything else `INTERNAL_ERROR` plus `errorName` (the error's `name`, never its message); either adds `causeName` (the `name` of an `Error` cause, never its message); the error is rethrown unchanged |
+| `match.started` / `match.finished` / `match.corrected` / `match.deleted` | `info` | the match changed state and the change committed (a tournament fixture's start or result adds `tournamentId`, `fixtureId`) |
 | `league.created` | `info` | a league was created |
+| `tournament.created` / `tournament.drawn` / `tournament.draw_undone` / `tournament.cancelled` | `info` | the tournament changed state and the change committed (`tournamentId`, `leagueId`; `drawn` adds the entry count) |
+| `tournament.withdrawal` | `info` | an entry was withdrawn (`tournamentId`, `playerId`) |
+| `tournament.corrected` | `info` | a fixture result was corrected (`tournamentId`, `fixtureId`, `matchId`, `voidedCount`: later fixtures whose matches were voided) |
+| `tournament.correction.ignored_started` | `warn` | a committed correction found started fixtures the draw does not know (`tournamentId`, `count`); they were not voided — stale or mismatched data to look at |
+| `match.voided` | `info` | a tournament match was voided: a live one by `voidMatch` or `cancel`, or any started one by a confirmed correction (`matchId`, `tournamentId`) |
+| `data.exported` / `data.imported` | `info` | a data export or import completed; counts per kind only (one field per exported kind: `player`, `localProfile`, `league`, `membership`, `match`, `matchEvent`, `tournament`, `tournamentEntry`), never names or file contents; written by the use case itself, not from a change set |
+| `data.import.refresh_failed` | `warn` | after an import wrote, a league's full rating refresh failed (`leagueId`, `errorCode`: the refresh's error value, its `StorageError` code, or `INTERNAL_ERROR`); the import stands and the projection stays stale (queries recompute, `fresh: false`) until the next refresh |
+| `data.import.history_unreadable` | `warn` | an import found a device history row (`leagueHistory`, `tournamentHistory`) for an id of the file that fails its schema; its watermark restarts at the clock instead of the stored version + 1, and the import goes on (`kind`, `id`) |
 | `rating.refreshed` | `info` | a league's rating projection was rewritten |
 | `rating.refresh.conflict` | `warn` | a refresh after a command lost a race (`CONCURRENT_MODIFICATION`, `leagueId`); not retried, the projection may stay stale (queries recompute, `fresh: false`) until the next refresh |
 | `rating.refresh.failed` | `error` | a refresh after a command returned any other error value (`leagueId`, `errorCode`): a bug; the committed result is still returned and the projection stays stale |
@@ -105,19 +115,34 @@ infrastructure failures are thrown as `StorageError` with the original error as 
 | `NOT_A_MEMBER` | the player is not an active member of the league | returned |
 | `ALREADY_A_MEMBER` | the player is already an active member of the league | returned |
 | `SAME_PLAYER` | both sides of a match are the same player | returned |
-| `MATCH_NOT_LIVE` | a live-scoring command targets a match that is not live | returned |
-| `MATCH_NOT_FINISHED` | a command needs a finished or abandoned match (`matches.correctResult` on a live one) | returned |
+| `MATCH_NOT_LIVE` | a live-scoring command targets a match that is not live (ended or voided) | returned |
+| `MATCH_NOT_FINISHED` | a command needs a finished or abandoned match (a correction of a live or voided one; `tournaments.correctResult` on a fixture whose latest match has no result) | returned |
 | `MATCH_DELETED` | the match was deleted: "gone", not "never existed" (`MATCH_NOT_FOUND`); also from `matches.get` and `matches.appendEvents` | returned |
 | `RESULT_INVALID` | a recorded outcome violates the rules of the match | returned |
 | `RULES_INVALID` | match rules fail validation | returned |
 | `RATING_PARAMS_INVALID` | rating parameters fail validation | returned |
-| `EVENT_REJECTED` | the domain fold rejected a score event; the domain code is in `details.reason` | returned |
-| `CONFIRMATION_REQUIRED` | a result needs the MT-7 confirmation; in 4a the acting player confirms it in the input (`confirmation: { confirmed: true }`) | returned |
+| `EVENT_REJECTED` | the domain fold rejected a submitted score event; the domain code is in `details.reason`, its index in the batch in `atIndex`. A stored log that does not fold — also when a correction appends `result.corrected` to it — is `STORAGE_CORRUPTED` (`kind: matchEvent`, the domain code as `reason`) | returned |
+| `CONFIRMATION_REQUIRED` | a result needs the MT-7 confirmation; in 4a the acting player confirms it in the input (`confirmation: { confirmed: true }`); `data.import` without `confirmed: true` (left out or `false`) | returned |
 | `PROFILE_EXISTS` | the local profile is already set | returned |
 | `CONCURRENT_MODIFICATION` | a record changed since it was read (two tabs or requests); never retried by the core | returned |
+| `TOURNAMENT_NOT_FOUND` | a referenced tournament does not exist | returned |
+| `TOURNAMENT_NOT_DRAFT` | the command needs a draft tournament (entries, plan, draw, delete) | returned |
+| `TOURNAMENT_NOT_DRAWN` | the command needs a drawn tournament (start, record, void or correct a fixture's match, withdraw, undo draw, cancel) and it is a draft or cancelled (`details.status`): a cancelled tournament is read-only, a correction included | returned |
+| `TOURNAMENT_HAS_MATCHES` | the draw cannot be undone: a fixture already has a match | returned |
+| `ALREADY_ENTERED` | the player is already entered in the tournament | returned |
+| `NOT_ENTERED` | the player is not entered in the tournament | returned |
+| `ALREADY_WITHDRAWN` | the entry is already withdrawn | returned |
+| `PLAN_INVALID` | a tournament plan fails the domain's validation: `reason` (`empty` alone, for a plan without stages; else `duplicate-stage`, `stage-id` with `conflictsWith`, `unknown-format`, `config` with the first invalid `field` when known, `advance-missing`, `advance-not-supported`, `advance-on-last`, `advance-invalid`, `advance-count`) and the `stageId` | returned |
+| `ENTRIES_INVALID` | the entries cannot be drawn; `details.reason`: `too-few` for the plan (`entries`, round-robin `groupCount`), `duplicate-entry`, `duplicate-seed` (`seed`), or a manual order that lists an entry twice (`order-repeats`), names one not entered (`order-not-entered`) or leaves one out (`order-missing`), each with that `entryId`; `stageId` when a stage raised it | returned |
+| `FIXTURE_NOT_READY` | the fixture cannot take this action; `details.reason` with its `fixtureId` and projected `status`: `unknown-fixture` (no such fixture, `status: 'unknown'`); `not-pending` (start or record on a fixture that is waiting, a bye or done); `side-out` (pending, but a side is out of the event — withdrawn or event-disqualified (TR-12) while a live match holds it — `status: 'ready'` and that side's `playerId`, checked before `FIXTURE_HAS_MATCH`); `no-match` (`tournaments.voidMatch` or `tournaments.correctResult` on a fixture without a kept match) | returned |
+| `FIXTURE_HAS_MATCH` | the fixture already has a live or finished match | returned |
+| `MATCH_MANAGED_BY_TOURNAMENT` | `correctResult`, `delete` or `setRated` on a match linked to a tournament fixture | returned |
+| `CORRECTION_AFFECTS_BRACKET` | a correction would void the matches of later fixtures (started or with results); `details.voided` lists `{ fixtureId, matchId }` by fixture id, and `confirmVoided` must name exactly those fixtures (else the error again with the current list) | returned |
+| `IMPORT_INVALID` | the import file fails validation (nothing is written): `step` (`envelope`, `schema`, `unique`, `reference`, `derived`), the record's `kind` and `id` (left out when not well-formed) and `path` into the file (`records.<kind>.<index>[.<field>]`), never a value; step `derived` adds `reason`: `log-gap`, `fold-mismatch`, `log-not-started` or the domain's scoring code (a log that does not fold), `seed-invalid`, the domain's tournament code or `invalid-record` (a tournament that does not project), `fixture-unknown`, `fixture-occupied`, `wrong-sides` | returned |
+| `IMPORT_VERSION_UNSUPPORTED` | the import file's `formatVersion` is newer than this code understands (`formatVersion`, `supported`) | returned |
 | `STORAGE_UNAVAILABLE` | the storage backend cannot be opened or used | thrown (`StorageError`) |
 | `STORAGE_VERSION_UNSUPPORTED` | stored data is from a newer or unknown schema version | thrown (`StorageError`) |
-| `STORAGE_CORRUPTED` | stored data fails its schema or invariants, or a level-0 record names a missing one (`reason: dangling-reference`), or the database lacks a store or index the code expects (`reason: schema-mismatch`) | thrown (`StorageError`) |
+| `STORAGE_CORRUPTED` | stored data fails its schema or invariants, or a level-0 record names a missing one (`reason: dangling-reference`), or the database lacks a store or index the code expects (`reason: schema-mismatch`), or a record given to `Store.replaceAll` fails its schema (`invalid-record`) or takes an id or unique key another holds (`duplicate-key`); nothing is written | thrown (`StorageError`) |
 
 ## 3. Client errors (OP-7)
 
