@@ -97,7 +97,7 @@ describe('undoDraw (spec 4b §5.1)', () => {
     expect(again).toMatchObject({ ok: true, value: { value: { status: 'drawn' } } });
   });
 
-  // Review Focus (plan 4b): a voided match still counts as "has a match" (spec §5.1).
+  // Review Focus (plan 4b): a voided match still counts as "has a match" (spec 4b §5.1).
   it('rejects the undo after a match was started then voided: TOURNAMENT_HAS_MATCHES', async () => {
     const s = await leagueWith(2);
     const tournamentId = await drawn(s);

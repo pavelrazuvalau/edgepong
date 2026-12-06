@@ -249,7 +249,7 @@ describe('startFixtureMatch (tournaments.startMatch, TR-8)', () => {
     });
   });
 
-  it('lets a player removed from the league after the draw play (spec §5.2)', async () => {
+  it('lets a player removed from the league after the draw play (spec 4b §5.2)', async () => {
     const { s, tournamentId } = await drawn(KNOCKOUT_PLAN);
     const removed = await removeMember(s.deps)(s.ctx, {
       leagueId: s.leagueId,

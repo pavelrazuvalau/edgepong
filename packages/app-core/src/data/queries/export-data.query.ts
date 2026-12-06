@@ -8,7 +8,7 @@ import { countFields, countsOf } from '../summary.js';
 /**
  * `data.export` (LM-5, spec 4b §6.1): every level-0 record exactly as stored, read in one snapshot, as an
  * `ExportFile`; the histories and the rating projection are left out (an import rebuilds them). `app` is left
- * out: the core does not know the store's schema version (ruling R1). Serializing and saving the file is the
+ * out: the core does not know the store's schema version. Serializing and saving the file is the
  * client's job. Logs `data.exported` with counts only.
  */
 export const exportData = defineQuery<EmptyInput, ExportFile>(

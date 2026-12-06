@@ -81,7 +81,7 @@ export const formatLine = (l: LogLine): string =>
 
 /**
  * A tournament view without its version, for comparing a device with its import: the import rebuilds the match
- * watermark forward (spec 4b §6.1, ruling R28), so `"<tournament>.<history>"` differs by design.
+ * watermark forward past the device's (spec 4b §6.1), so `"<tournament>.<history>"` differs by design.
  */
 export const unversioned = <T extends { readonly version: string }>(
   view: T,

@@ -26,9 +26,11 @@ export interface LinkedSeed {
 }
 
 /**
- * Writes a tournament-linked match straight to the store (test code only): the tournament use cases that create
- * them come later, so the suite seeds them with the `matches` builders and one commit (with the history bumps a
- * command would add: `tournamentHistory`, and `leagueHistory` when it counts for the rating).
+ * Writes a tournament-linked match straight to the store (test code only), for specs that need a precise stored
+ * state without going through the tournament commands — a linked match with no tournament around it, or one no
+ * command writes (a result on a fixture the draw lacks or that still waits): built with the `matches` builders
+ * and one commit, with the history bumps a command would add (`tournamentHistory`, and `leagueHistory` when it
+ * counts for the rating).
  */
 export async function seedLinkedMatch(
   deps: Pick<CoreDeps, 'store' | 'ids'>,

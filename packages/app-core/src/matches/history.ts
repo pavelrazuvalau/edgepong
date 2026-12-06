@@ -21,7 +21,7 @@ export async function bumpHistory(
   leagueId: LeagueId,
   now: number,
 ): Promise<ChangeSet> {
-  // Once per change set: a second put with the same read version would conflict with the first (ruling R13).
+  // Once per change set: a second put with the same read version would conflict with the first.
   if (changes.puts('leagueHistory', leagueId)) return changes;
   const current = await tx.get('leagueHistory', leagueId);
   if (current === undefined) {

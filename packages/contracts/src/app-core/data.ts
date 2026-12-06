@@ -6,7 +6,7 @@ const record = plainObject<Readonly<Record<string, unknown>>>();
 const records = z.array(record).readonly();
 
 /**
- * The exported kinds (level 0, spec 6.1). The contracts do not know the record shapes: app-core validates
+ * The exported kinds (level 0, spec 4b §6.1). The contracts do not know the record shapes: app-core validates
  * each record with its own record schema on import.
  */
 export const EXPORT_KINDS = [

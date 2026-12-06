@@ -132,7 +132,7 @@ infrastructure failures are thrown as `StorageError` with the original error as 
 | `ALREADY_ENTERED` | the player is already entered in the tournament | returned |
 | `NOT_ENTERED` | the player is not entered in the tournament | returned |
 | `ALREADY_WITHDRAWN` | the entry is already withdrawn | returned |
-| `PLAN_INVALID` | a tournament plan fails the domain's validation (`stageId`, `field`) | returned |
+| `PLAN_INVALID` | a tournament plan fails the domain's validation: `reason` (`empty` alone, for a plan without stages; else `duplicate-stage`, `stage-id` with `conflictsWith`, `unknown-format`, `config` with the first invalid `field` when known, `advance-missing`, `advance-not-supported`, `advance-on-last`, `advance-invalid`, `advance-count`) and the `stageId` | returned |
 | `ENTRIES_INVALID` | the entries cannot be drawn; `details.reason`: `too-few` for the plan (`entries`, round-robin `groupCount`), `duplicate-entry`, `duplicate-seed` (`seed`), or a manual order that lists an entry twice (`order-repeats`), names one not entered (`order-not-entered`) or leaves one out (`order-missing`), each with that `entryId`; `stageId` when a stage raised it | returned |
 | `FIXTURE_NOT_READY` | the fixture is unknown, waiting, a bye or done (`details.status`, `unknown` for no such fixture); or it is pending but a side is out of the event — withdrawn or event-disqualified (TR-12) while a live match holds it — `status: 'ready'`, `reason: 'side-out'` and that side's `playerId` (checked before `FIXTURE_HAS_MATCH`); from `tournaments.voidMatch` and `tournaments.correctResult`, the fixture has no match (its projected status) | returned |
 | `FIXTURE_HAS_MATCH` | the fixture already has a live or finished match | returned |

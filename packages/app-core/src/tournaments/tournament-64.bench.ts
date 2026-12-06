@@ -125,7 +125,7 @@ describe('tournaments.get, 64 players, groups of 5, top 3, third place, all play
       const r = await get(s.ctx, { tournamentId });
       if (!r.ok || !r.value.complete) throw new Error('expected a complete tournament');
     }).run();
-    // Ruling R15: the read projects twice (the draw alone, to order the results; then with them).
+    // The read projects twice: the draw alone, to order the results; then with them.
     await bench('projectFor (both projections, no store)', () => {
       if (projectFor(read)?.complete !== true) throw new Error('expected complete');
     }).run();

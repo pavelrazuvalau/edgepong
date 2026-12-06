@@ -313,7 +313,7 @@ describe('correctLinkedMatch (TR-11): the correction of matches.correctResult', 
   });
 });
 
-describe('several match changes in one change set (ruling R13)', () => {
+describe('several match changes in one change set: each watermark moves once', () => {
   const watermarks = (s: Setup) =>
     s.deps.store.read(async (tx) => ({
       league: (await tx.get('leagueHistory', s.leagueId))?.version,

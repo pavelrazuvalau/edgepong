@@ -87,8 +87,8 @@ export async function draftWith(
 }
 
 /**
- * Draws a draft straight in the store (test code only; `tournaments.draw` comes later): the entries get the seeds
- * of `order` (best first), `draw` is a manual draw with the lot seed `seed`.
+ * Draws a draft straight in the store (test code only, bypassing `tournaments.draw` and its seeding): the
+ * entries get the seeds of `order` (best first), `draw` is a manual draw with the lot seed `seed`.
  */
 export async function drawDirectly(
   deps: Pick<CoreDeps, 'store' | 'clock'>,

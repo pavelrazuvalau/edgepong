@@ -240,7 +240,7 @@ const StageView = z
   })
   .readonly();
 
-/** Everything a tournament screen needs (spec 5.5). Display names are not in it: the client joins players. */
+/** Everything a tournament screen needs (spec 4b §5.5). Display names are not in it: the client joins players. */
 export const TournamentView = z
   .strictObject({
     id: z.string(),
