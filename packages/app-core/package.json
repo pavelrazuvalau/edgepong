@@ -29,7 +29,7 @@
     "zod": "4.6.7"
   },
   "peerDependencies": {
-    "vitest": "^5.1.2"
+    "vitest": "5.1.2"
   },
   "peerDependenciesMeta": {
     "vitest": {
