@@ -18,7 +18,15 @@ export interface ReadTx {
     index: IndexName<K>,
     key: IndexKey,
   ): Promise<readonly RecordMap[K][]>;
+  /**
+   * The number of records of `kind`, counted without reading them: a stored record that fails its schema counts
+   * too (the import reports the device's counts over a corrupt database, spec 4b §6.2).
+   */
+  count(kind: RecordKind): Promise<number>;
 }
+
+/** Records by kind, as `Store.replaceAll` writes them. */
+export type RecordsByKind = Readonly<Partial<Record<RecordKind, readonly AnyRecord[]>>>;
 
 export type ConcurrentModification = AppCoreErrorOf<'CONCURRENT_MODIFICATION'>;
 
@@ -35,11 +43,18 @@ export interface Store {
   /**
    * Deletes every record of every kind and writes `records` (a kind left out ends empty), in one transaction
    * (spec 4b §6.4): the import's write. Versions and fields are stored as given — no `expectedVersion`, it is not
-   * a change to current data. Every record is first checked against its schema (`invalid-record`), then written
-   * in `RECORD_KINDS` order, each kind in the given order, with its keys and unique indexes kept
+   * a change to current data. `within`, when given, runs exactly once inside that transaction before anything is
+   * deleted, over the data as it is then (it awaits only `ReadTx` calls, as a `read` does); the records it
+   * returns are written after the given ones of their kind (the import's history watermarks, read and moved
+   * forward atomically with the write). Every record is checked against its schema (`invalid-record`), then
+   * written in `RECORD_KINDS` order, each kind in the given order, with its keys and unique indexes kept
    * (`duplicate-key`, naming the first record that cannot be written): either throws `STORAGE_CORRUPTED` naming
-   * the kind and id, and nothing changes. A read that started before sees the old data; a `commit` lands wholly
-   * before (and is wiped) or after. Infrastructure failures throw `StorageError` with the cause.
+   * the kind and id, and nothing changes; so does a failure of `within`, which is thrown as it is. A read that
+   * started before sees the old data; a `commit` lands wholly before (`within` sees it, and it is wiped) or after.
+   * Infrastructure failures throw `StorageError` with the cause.
    */
-  replaceAll(records: Readonly<Partial<Record<RecordKind, readonly AnyRecord[]>>>): Promise<void>;
+  replaceAll(
+    records: RecordsByKind,
+    within?: (tx: ReadTx) => Promise<RecordsByKind>,
+  ): Promise<void>;
 }

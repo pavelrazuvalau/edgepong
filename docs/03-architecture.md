@@ -98,13 +98,18 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   `matches.recordResult` check both memberships, so a concurrent `leagues.removeMember` wins; `matches.appendEvents`
   checks the match record of a batch that does not end it, so a concurrent `matches.delete` wins). Two commands
   that only check a record never conflict with each other. The core never retries it. Readers are written once in the core over `ReadTx`; a store implements only
-  `ReadTx`, `commit` and `replaceAll`. Storage failures throw `StorageError` (`STORAGE_*`), expected failures are `Result`s.
-  `Store.replaceAll(records)` (spec 4b §6.4, the import's only write) deletes every record of every kind and
+  `ReadTx` (`get`, `all`, `byIndex`, and `count`, which counts a kind's records without parsing them, so a corrupt
+  record counts too), `commit` and `replaceAll`. Storage failures throw `StorageError` (`STORAGE_*`), expected failures are `Result`s.
+  `Store.replaceAll(records, within?)` (spec 4b §6.4, the import's only write) deletes every record of every kind and
   writes the given ones (a kind left out ends empty) in one transaction, versions as given (no
-  `expectedVersion`); every record is checked against its schema first (`invalid-record`), then written in
-  `RECORD_KINDS` order with keys and unique indexes kept (`duplicate-key`): either is `STORAGE_CORRUPTED` naming
-  the kind and id, and nothing changes. A read that started before keeps the old data; a concurrent `commit`
-  lands wholly before (and is wiped) or after.
+  `expectedVersion`). `within` runs exactly once inside that transaction before anything is deleted (awaiting
+  only `ReadTx` calls) and returns more records, written after the given ones of their kind: the import reads
+  the device and moves its history watermarks forward there. Every record is checked against its schema
+  (`invalid-record`), then written in `RECORD_KINDS` order with keys and unique indexes kept (`duplicate-key`):
+  either is `STORAGE_CORRUPTED` naming the kind and id, and nothing changes; a failure of `within` is thrown as it
+  is, and nothing changes either. A read that started before keeps the old data; a concurrent `commit` lands
+  wholly before (`within` sees it, and it is wiped) or after (the in-memory store holds writes while `within`
+  runs, as IndexedDB queues them behind its transaction).
 - **Levels of truth** (spec §5.4): level 0 — players, leagues, memberships, the append-only match event log, the
   outcome as entered — is the only input to a decision; the stored fold of a live match (level 1) and the rating
   projection (level 2: entries, standings, `ratingState` watermark against `leagueHistory.version`) are caches,
@@ -191,9 +196,12 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   linked match on a fixture of it, one active match per fixture; then the full projection, each active linked
   match played by its fixture's sides in order). The first problem
   is `IMPORT_INVALID { step, kind, id?, path }` (a path into the file, never a value). `data.import` needs
-  `confirmed: true`, then calls `Store.replaceAll` with the file's records plus a `leagueHistory` for each league
-  and a `tournamentHistory` for each tournament of the file rebuilt forward (the device's version for the id, or
-  0, + 1, so a view version seen before is never reused for other data), then `rating.refresh({ full: true })`
+  `confirmed: true`, then calls `Store.replaceAll` with the file's records; its `within` counts the device's
+  records (`ReadTx.count`: a corrupt device never blocks the import that replaces it) and rebuilds forward a
+  `leagueHistory` for each league and a `tournamentHistory` for each tournament of the file (the device's version
+  for the id, or 0, + 1, so a view version seen before is never reused for other data; read in the write's
+  transaction, so no commit can land in between; a row that fails its schema restarts at the clock — a history
+  version counts changes, far below epoch ms — and is logged `warn data.import.history_unreadable`), then `rating.refresh({ full: true })`
   per league outside that transaction: a refresh that fails (an error value or a throw) leaves the projection
   stale, which queries handle (`fresh: false`), and is logged `warn data.import.refresh_failed`; the import still
   returns its summary (file and prior device counts, the file's "me"). It is built with `defineImport` (the same
@@ -245,8 +253,9 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   committed by itself throws `STORAGE_UNAVAILABLE { reason: 'transaction-finished' }`; any other abort failure is
   `abort-failed`. Every record is parsed with `RECORD_SCHEMAS` when read, when written and before its stored
   version is compared (`STORAGE_CORRUPTED { kind, id }`, never skipped or taken for a conflict; a malformed id is
-  reported as `'<invalid>'`). `replaceAll` parses every record first, then clears every object store and adds
-  the records in one `readwrite` transaction over all of them; a `ConstraintError` is `STORAGE_CORRUPTED { reason:
+  reported as `'<invalid>'`; `count` is `IDBObjectStore.count()`, no record read). `replaceAll` parses every given
+  record first, then in one `readwrite` transaction over every object store runs `within` (its reads are requests
+  of that transaction, its records parsed alike), clears every object store and adds the records; a `ConstraintError` is `STORAGE_CORRUPTED { reason:
   'duplicate-key' }` with it as cause, and any failure aborts the transaction (old data kept) and is mapped as
   for `commit`. Versioned migrations (`MIGRATIONS`, `DB_VERSION` = their count,
   LM-3) run in `onupgradeneeded` from the stored version; a shipped migration is written out, never derived from

@@ -74,7 +74,7 @@ function queryOf(def: IndexDef, key: IndexKey): IDBValidKey | IDBKeyRange {
   return IDBKeyRange.bound(prefix, [...prefix, []]);
 }
 
-/** The `ReadTx` over one IndexedDB transaction: every method is one request, every record is parsed. */
+/** The `ReadTx` over one IndexedDB transaction: every method is one request, every record it returns is parsed. */
 export function readTx(tx: IDBTransaction): ReadTx {
   return {
     async get<K extends RecordKind>(kind: K, id: string) {
@@ -93,6 +93,8 @@ export function readTx(tx: IDBTransaction): ReadTx {
       );
       return raws.map((raw) => parseRecord(kind, raw));
     },
+    // Counted by the store, never read: a record that fails its schema counts too.
+    count: (kind) => lookup(() => tx.objectStore(kind).count()),
   };
 }
 

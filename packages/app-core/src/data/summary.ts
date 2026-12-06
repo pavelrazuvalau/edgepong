@@ -17,10 +17,13 @@ export const countsOf = (records: ExportFile['records'] | ValidatedSnapshot): Ki
   tournamentEntry: records.tournamentEntry.length,
 });
 
-/** The counts of the exported kinds on the device, read in `tx`. */
+/**
+ * The counts of the exported kinds on the device, read in `tx` without parsing a record: a corrupt one counts
+ * too, and never blocks the import that replaces it (H1).
+ */
 export async function deviceCounts(tx: ReadTx): Promise<KindCounts> {
   const counts: Partial<Record<keyof KindCounts, number>> = {};
-  for (const kind of EXPORTED_KINDS) counts[kind] = (await tx.all(kind)).length;
+  for (const kind of EXPORTED_KINDS) counts[kind] = await tx.count(kind);
   return counts as KindCounts;
 }
 

@@ -34,9 +34,10 @@ function leaguesVanishAfterCommit(inner: Store): Store {
             committed && kind === 'league' ? undefined : tx.get(kind, id),
           all: (kind) => tx.all(kind),
           byIndex: (kind, index, key) => tx.byIndex(kind, index, key),
+          count: (kind) => tx.count(kind),
         }),
       ),
-    replaceAll: (records) => inner.replaceAll(records),
+    replaceAll: (records, within) => inner.replaceAll(records, within),
     commit: async (changes) => {
       const r = await inner.commit(changes);
       committed = true;

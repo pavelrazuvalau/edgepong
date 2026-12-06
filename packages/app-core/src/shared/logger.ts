@@ -23,9 +23,13 @@ export type RefreshLogEvent = 'rating.refresh.conflict' | 'rating.refresh.failed
 
 /**
  * What the `data` use cases log themselves (spec 4b §6.2): an export and an import are not change sets, so their
- * lines do not go through `Decision.log`. Counts per kind only, never names or file contents (07 §4).
+ * lines do not go through `Decision.log`. Counts per kind, ids and codes only, never names or file contents (07 §4).
  */
-export type DataLogEvent = 'data.exported' | 'data.imported' | 'data.import.refresh_failed';
+export type DataLogEvent =
+  | 'data.exported'
+  | 'data.imported'
+  | 'data.import.refresh_failed'
+  | 'data.import.history_unreadable';
 
 export type LogEvent = UseCaseLogEvent | BusinessLogEvent | RefreshLogEvent | DataLogEvent;
 

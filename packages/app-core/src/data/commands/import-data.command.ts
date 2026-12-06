@@ -8,16 +8,20 @@ import { logSafely } from '../../shared/dispatch.js';
 import { StorageError } from '../../shared/storage-error.js';
 import { checkFile } from '../check-file.js';
 import { defineImport } from '../define-import.js';
-import { rebuiltHistories } from '../histories.js';
-import { countFields, countsOf, deviceCounts, summaryOf } from '../summary.js';
+import { rebuiltHistories, type RebuiltHistories } from '../histories.js';
+import { countFields, countsOf, deviceCounts, summaryOf, type KindCounts } from '../summary.js';
 
 /**
  * `data.import` (LM-5, spec 4b §6.2–§6.4): with `confirmed: true` (else `CONFIRMATION_REQUIRED`, nothing read),
  * validates the file again (the device may have changed since `inspectImport`), then replaces every record of the
- * device with the file's records plus the histories rebuilt forward, in one `Store.replaceAll`: the device takes
- * the file's identity ("me" is its profile), and nothing of the device's data — a live match being scored
- * included — survives. Then `rating.refresh({ full: true })` per league of the file, outside that transaction.
- * Returns the summary (device counts as they were before). Logs `data.imported` with counts only.
+ * device with the file's records plus the histories rebuilt forward, in one `Store.replaceAll`: the device's
+ * counts and history versions are read inside that transaction (`within`), so a commit lands wholly before the
+ * read or after the write, never in between. The device's records are counted, not parsed, and an unreadable
+ * history row restarts at the clock (`warn data.import.history_unreadable { kind, id }`): a corrupt device never
+ * blocks the import that replaces it. The device takes the file's identity ("me" is its profile), and nothing of
+ * the device's data — a live match being scored included — survives. Then `rating.refresh({ full: true })` per
+ * league of the file, outside that transaction. Returns the summary (device counts as they were before). Logs
+ * `data.imported` with counts only.
  */
 export const importData = defineImport<ImportInput, ImportSummary>(
   'data.import',
@@ -28,12 +32,22 @@ export const importData = defineImport<ImportInput, ImportSummary>(
     if (!checked.ok) return checked;
     const { file, snapshot } = checked.value;
     const now = deps.clock.now();
-    const device = await deps.store.read(async (tx) => ({
-      counts: await deviceCounts(tx),
-      histories: await rebuiltHistories(tx, snapshot, now),
-    }));
-    // A commit between the read above and this write lands before it and is wiped (spec 4b §6.4).
-    await deps.store.replaceAll({ ...snapshot, ...device.histories });
+    let device: { counts: KindCounts; histories: RebuiltHistories } | undefined;
+    await deps.store.replaceAll(snapshot, async (tx) => {
+      device = {
+        counts: await deviceCounts(tx),
+        histories: await rebuiltHistories(tx, snapshot, now),
+      };
+      return device.histories.records;
+    });
+    // `replaceAll` resolves only after running `within` once (the Store contract).
+    if (device === undefined) throw new Error('data.import: replaceAll did not run within');
+    for (const row of device.histories.unreadable) {
+      logSafely(
+        (l) => l.warn('data.import.history_unreadable', { kind: row.kind, id: row.id }),
+        deps,
+      );
+    }
     for (const league of snapshot.league) await refreshImported(deps, ctx, league.id);
     logSafely((l) => l.info('data.imported', countFields(countsOf(snapshot))), deps);
     return ok(summaryOf(file, snapshot, device.counts));

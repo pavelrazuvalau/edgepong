@@ -10,7 +10,7 @@ function failingStore(failAt: number, failure: Error): Store {
   let commits = 0;
   return {
     read: (fn) => inner.read(fn),
-    replaceAll: (records) => inner.replaceAll(records),
+    replaceAll: (records, within) => inner.replaceAll(records, within),
     commit: (changes) => {
       commits += 1;
       return commits === failAt ? Promise.reject(failure) : inner.commit(changes);

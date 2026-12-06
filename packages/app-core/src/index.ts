@@ -55,7 +55,7 @@ export {
   type ReplaceScopeChange,
   type ScopedKind,
 } from './shared/change-set.js';
-export type { ConcurrentModification, ReadTx, Store } from './shared/store.js';
+export type { ConcurrentModification, ReadTx, RecordsByKind, Store } from './shared/store.js';
 export { LOCAL_PROFILE_ID, type LocalProfileRecord } from './players/local-profile.record.js';
 export type { PlayerRecord } from './players/player.record.js';
 export type { MembershipRecord } from './leagues/membership.record.js';

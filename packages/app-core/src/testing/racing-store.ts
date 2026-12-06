@@ -20,7 +20,7 @@ export function interposingStore(inner: Store): InterposingStore {
   let pending: Interloper | undefined;
   const store: Store = {
     read: (fn) => inner.read(fn),
-    replaceAll: (records) => inner.replaceAll(records),
+    replaceAll: (records, within) => inner.replaceAll(records, within),
     commit: async (changes) => {
       const interloper = pending;
       if (interloper !== undefined && writesRatingState(changes)) {

@@ -52,7 +52,7 @@ export async function openIndexedDbStore(
   return {
     read: (fn) => read(db, fn, closedReason),
     commit: (changes) => commit(db, changes, closedReason),
-    replaceAll: (records) => replaceAll(db, records, closedReason),
+    replaceAll: (records, within) => replaceAll(db, records, within, closedReason),
     close: () => {
       closedBy ??= 'closed';
       db.close();

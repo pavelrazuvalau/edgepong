@@ -202,8 +202,8 @@ function refreshFails(inner: Store, fail: () => ReturnType<Store['commit']>): St
   return {
     read: (fn) => inner.read(fn),
     commit: (changes) => (replaced ? fail() : inner.commit(changes)),
-    replaceAll: async (records) => {
-      await inner.replaceAll(records);
+    replaceAll: async (records, within) => {
+      await inner.replaceAll(records, within);
       replaced = true;
     },
   };

@@ -82,6 +82,20 @@ export function describeOrderContract(makeStore: () => Promise<Store>): void {
       expect(await store.read((tx) => tx.all('league'))).toEqual([]);
     });
 
+    it('counts the records of a kind', async () => {
+      const store = await makeStore();
+      const f = contractFixtures();
+      const set = ChangeSet.empty
+        .put('player', f.player('Ann'), null)
+        .put('player', f.player('Bob'), null);
+      expectCommitted(await store.commit(set));
+      const counts = await store.read(async (tx) => [
+        await tx.count('player'),
+        await tx.count('league'),
+      ]);
+      expect(counts).toEqual([2, 0]);
+    });
+
     it('returns a match event log in seq order', async () => {
       const store = await makeStore();
       const f = contractFixtures();
