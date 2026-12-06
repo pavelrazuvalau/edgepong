@@ -59,7 +59,7 @@ export function combineWithdrawals(
 /**
  * Who is out of the event during one projection pass (TR-12), as `WithdrawalRules` built by
  * `rulesOf`: the manual withdrawals combined (`combineWithdrawals`) with the event
- * disqualifications `known` before the pass (from the pass before, `untilSettled`) and those
+ * disqualifications `known` before the pass (the union of all earlier passes, `untilSettled`) and those
  * `found` among the results applied so far — `known` wins for an entry in both. Only a
  * `disqualified` result changes `found`. Used by both projection modes (project.ts).
  */
