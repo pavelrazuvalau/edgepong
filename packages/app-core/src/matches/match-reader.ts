@@ -5,6 +5,7 @@ import { StorageError } from '../shared/storage-error.js';
 import type { ReadTx } from '../shared/store.js';
 import type { MatchEventRecord } from './match-event.record.js';
 import type { MatchRecord } from './match.record.js';
+import { shownRated } from './ratability.js';
 
 /** Reads of the matches context over a `ReadTx`. */
 export interface MatchReader {
@@ -40,7 +41,7 @@ export function toMatchView(m: RecordDraft<'match'>, state?: InProgressState): M
     a: m.a,
     b: m.b,
     rules: m.rules,
-    rated: m.rated,
+    rated: shownRated(m),
     mode: m.mode,
     status: m.status,
     outcome: m.outcome,

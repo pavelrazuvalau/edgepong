@@ -100,8 +100,9 @@ export type LiveMatchState = z.infer<typeof LiveMatchState>;
 /**
  * A match as shown. `state` is present only while the match is live; `confirmation` names who confirmed the
  * result and when (MT-7); `endedAt` is when it reached its outcome (null without one), kept by corrections. `tournament` links a tournament match to the fixture it plays (null for a league
- * match; MT-5: tournament matches are part of league history). A `voided` match (TR-11) keeps what it had and is
- * never rated.
+ * match; MT-5: tournament matches are part of league history). `rated` is whether the match is meant to count for
+ * the rating: false for a friendly and for a `voided` match (TR-11), which keeps what it had but left the rating
+ * for good; `matches.list` filters on this same value.
  */
 export const MatchView = z
   .strictObject({
@@ -181,7 +182,7 @@ export type GetMatchInput = z.infer<typeof GetMatchInput>;
 /**
  * A page of match history (MT-5), deleted matches excluded, newest first (`playedAt` desc, then id desc): of a
  * league, or of one player across every league when only `playerId` is given — at least one of `leagueId` and
- * `playerId` is required. Filters: `playerId` (either side), `rated`, and the period `from`…`to` — both bounds
+ * `playerId` is required. Filters: `playerId` (either side), `rated` (as `MatchView.rated`: a voided match is not), and the period `from`…`to` — both bounds
  * inclusive, on `playedAt` (epoch ms). `before` is the cursor: the id of the last match of the previous page.
  */
 export const ListMatchesInput = z

@@ -1,6 +1,6 @@
 import type { TournamentView } from '@edgepong/contracts';
 import { describe, expect, it } from 'vitest';
-import { appendEvents } from '../../matches/index.js';
+import { appendEvents, listMatches } from '../../matches/index.js';
 import { appError } from '../../shared/app-core-error.js';
 import { batch, holdNextCommit, OPPONENT_ID, points } from '../../testing/match-fixtures.js';
 import {
@@ -85,6 +85,21 @@ describe('voidFixtureMatch (tournaments.voidMatch)', () => {
       ok: false,
       error: appError('MATCH_NOT_LIVE', { matchId, status: 'voided' }),
     });
+  });
+
+  it('shows and lists a voided match as not rated (CR-7)', async () => {
+    const { s, tournamentId } = await drawnFour();
+    const matchId = await start(s, tournamentId, 'ko-r1-m1');
+    const r = await voidIt(s, tournamentId, 'ko-r1-m1');
+    expect(r.ok && r.value.value.rated).toBe(false);
+    const again = await start(s, tournamentId, 'ko-r1-m1');
+    const listed = async (rated: boolean) => {
+      const page = await listMatches(s.deps)(s.ctx, { leagueId: s.leagueId, rated });
+      if (!page.ok) throw new Error(page.error.code);
+      return page.value.matches.map((m) => [m.id, m.rated]);
+    };
+    expect(await listed(true)).toEqual([[again, true]]);
+    expect(await listed(false)).toEqual([[matchId, false]]);
   });
 
   it('refuses a finished match: MATCH_NOT_LIVE', async () => {

@@ -15,3 +15,11 @@ export const countsForRating = (
   m.status !== 'voided' &&
   m.outcome !== null &&
   isRatable(m.outcome);
+
+/**
+ * Whether a match is shown and listed as rated (`MatchView.rated`, the `rated` filter of `matches.list`): its
+ * `rated` flag, but never for a voided match (spec 4b §4.1: it left the rating for good). A live or unratable
+ * rated match still shows `true`: it is meant to count once it ends as one.
+ */
+export const shownRated = (m: Pick<RecordDraft<'match'>, 'rated' | 'status'>): boolean =>
+  m.rated && m.status !== 'voided';
