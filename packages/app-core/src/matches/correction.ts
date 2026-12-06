@@ -48,7 +48,8 @@ export function checkCorrectable(
 
 /**
  * When a corrected match ended: its `endedAt`, kept by a correction; a match abandoned without an outcome has none
- * and ended at its last write, the abandonment (nothing else writes such a match).
+ * and ends at its last write. For a tournament match that is the abandonment (nothing else writes it); a league
+ * match re-rated since (`matches.setRated`) ends at the re-rating.
  */
 export const correctedEnd = (match: {
   readonly endedAt: number | null;

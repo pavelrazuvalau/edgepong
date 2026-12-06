@@ -560,7 +560,9 @@ stays, its time only gets earlier), until a pass adds none, so a fixture where b
 their real out times whatever the play order; the set only grows, so the passes end (at most entries × results + 1;
 more is an invariant error). Then every known entry the last pass did not find is dropped (an earlier pass decided a
 both-out fixture before it knew one side's out time, so a later stage got other sides) and the pass runs again, until
-it finds every entry it knew (at most entries more passes): the flags and walkovers are those of that pass. Without a
+it finds every entry it knew (at most entries more passes): the flags and walkovers are those of that pass. The
+ordering by real out times above (spec 4b §11.2) is guaranteed for the entries the grow phase settles; an entry first
+found in the shrink phase counts as out only from its own result in that pass. Without a
 `disqualified` result one pass is enough. Standing rows (`TournamentStanding`, stage and final) carry `disqualified: true` for such an entry:
 its place is forfeited, ranks are computed as without it and nobody moves up. Correcting or voiding one of the two
 disqualifications re-projects without them. A correction never re-times its result: the app core's `at` is the
