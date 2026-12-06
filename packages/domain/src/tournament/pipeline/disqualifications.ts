@@ -59,7 +59,7 @@ export function combineWithdrawals(
 /**
  * Who is out of the event during one projection pass (TR-12), as `WithdrawalRules` built by
  * `rulesOf`: the manual withdrawals combined (`combineWithdrawals`) with the event
- * disqualifications `known` before the pass (the union of all earlier passes, `untilSettled`) and those
+ * disqualifications `known` before the pass (as `untilSettled` settles them) and those
  * `found` among the results applied so far — `known` wins for an entry in both. Only a
  * `disqualified` result changes `found`. Used by both projection modes (project.ts).
  */
@@ -120,31 +120,65 @@ const union = (known: readonly Withdrawal[], found: readonly Withdrawal[]): With
 };
 
 /**
- * Runs projection passes until the event disqualifications are settled (TR-12). Pass 1 knows
- * none, so a disqualification counts only from the result that makes it; each next pass knows,
- * from the start, every disqualification found so far — the union of what it knew and what the
- * pass before found, the earlier `at` per entry — as a manual withdrawal is known, so a fixture
- * where both sides are out is decided by their real out times (the later one wins, spec
- * 2026-12-05 §11.2) whatever the play order. It stops when a pass adds nothing to what it knew,
- * and returns that pass with `found` = the settled set (the entries treated as out, so flags and
- * derivations agree). Without any `disqualified` result one pass is enough.
+ * Runs projection passes until the event disqualifications are settled (TR-12), in two phases.
  *
- * Why it terminates: `known` only grows — an entry once in it stays, its `at` only decreases, and
- * every `at` is one of the given results' times. With E entries and R results there are at most
- * E · R changes, so at most E · R + 1 passes. `limit` is that bound as an assertion: passing it
- * throws (an invariant broken, not an input to tolerate). An error ends the passes.
+ * Grow: pass 1 knows none, so a disqualification counts only from the result that makes it; each
+ * next pass knows, from the start, every disqualification found so far — the union of what it knew
+ * and what the pass before found, the earlier `at` per entry — as a manual withdrawal is known, so a
+ * fixture where both sides are out is decided by their real out times (the later one wins, spec
+ * 2026-12-05 §11.2) whatever the play order. It ends when a pass adds nothing to what it knew.
+ *
+ * Shrink: an earlier pass may have found an entry the last one does not (it decided a both-out
+ * fixture before knowing one side's out time, so a later stage got other sides and a disqualification
+ * loss another loser). Every known entry the pass did not find is dropped and the pass runs again,
+ * until it finds every entry it knew. That pass is returned with `found` = what it treated as out:
+ * the known entries at their known `at`, plus any it found fresh — every one of them has two
+ * disqualification losses in this pass, so flags and derivations agree with it. Without any
+ * `disqualified` result one pass is enough.
+ *
+ * Why it terminates: in the grow phase `known` only grows — an entry once in it stays, its `at` only
+ * decreases, and every `at` is one of the given results' times. With E entries and R results there
+ * are at most E · R changes, so at most E · R + 1 passes; `limit` is that bound as an assertion:
+ * passing it throws (an invariant broken, not an input to tolerate). In the shrink phase `known`
+ * loses an entry on every pass but the last, so at most E more passes. An error ends the passes.
  */
 export function untilSettled<T extends { readonly found: readonly Withdrawal[] }, E>(
   pass: (known: readonly Withdrawal[]) => Result<T, E>,
   limit: number,
 ): Result<T, E> {
+  const grown = grow(pass, limit);
+  if (!grown.ok) return grown;
+  let { known, done } = grown.value;
+  for (;;) {
+    const found = new Set(done.found.map((f) => f.entryId));
+    const kept = known.filter((k) => found.has(k.entryId));
+    if (kept.length === known.length)
+      return ok({ ...done, found: treatedAsOut(known, done.found) });
+    known = kept;
+    const next = pass(known);
+    if (!next.ok) return next;
+    done = next.value;
+  }
+}
+
+/** The grow phase of `untilSettled`: the first pass that adds nothing to what it knew, and that `known`. */
+function grow<T extends { readonly found: readonly Withdrawal[] }, E>(
+  pass: (known: readonly Withdrawal[]) => Result<T, E>,
+  limit: number,
+): Result<{ known: readonly Withdrawal[]; done: T }, E> {
   let known: readonly Withdrawal[] = [];
   for (let n = 1; n <= limit; n += 1) {
     const done = pass(known);
     if (!done.ok) return done;
     const next = union(known, done.value.found);
-    if (sameOut(next, known)) return ok({ ...done.value, found: next });
+    if (sameOut(next, known)) return ok({ known, done: done.value });
     known = next;
   }
   throw new Error(`untilSettled: not settled after ${limit} passes (known must only grow)`);
 }
+
+/** As `OutOfEvent` treats them: the `known` entries at their `at`, then the fresh ones `found`. */
+const treatedAsOut = (known: readonly Withdrawal[], found: readonly Withdrawal[]): Withdrawal[] => {
+  const isKnown = new Set(known.map((k) => k.entryId));
+  return [...known, ...found.filter((f) => !isKnown.has(f.entryId))];
+};

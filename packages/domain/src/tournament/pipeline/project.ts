@@ -200,7 +200,7 @@ interface Pass extends Derivation {
   readonly found: readonly Withdrawal[];
 }
 
-/** The `untilSettled` bound (E · R + 1, see there); no known input needs more than two passes. */
+/** The `untilSettled` bound of its grow phase (E · R + 1, see there). */
 const passLimit = (input: ProjectionInput): number =>
   input.entries.length * input.results.length + 1;
 

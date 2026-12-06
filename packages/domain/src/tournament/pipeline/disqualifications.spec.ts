@@ -250,16 +250,46 @@ describe('untilSettled', () => {
     expect(untilSettled(() => ok({ found: [] }), 5)).toEqual(ok({ found: [] }));
   });
 
-  it('never loses an entry: one found once stays out, and the result reports it (monotone known)', () => {
-    // A pass that finds p3 only while p3 is not known yet: without the union the loop would flip
-    // between [] and [p3] until the cap and return whichever came last.
+  it('drops a known entry the settled pass does not find, and reports one it finds fresh', () => {
+    // A pass that finds p3 only while p3 is not known: the grow phase keeps p3, the shrink phase
+    // drops it and runs again; that pass finds p3 fresh (out from its result), so it is reported.
     const calls: (readonly Withdrawal[])[] = [];
     const settled = untilSettled((known) => {
       calls.push(known);
       return ok({ found: known.length === 0 ? [out('p3', 5)] : [] });
     }, 5);
     expect(settled).toEqual(ok({ found: [out('p3', 5)] }));
-    expect(calls).toEqual([[], [out('p3', 5)]]);
+    expect(calls).toEqual([[], [out('p3', 5)], []]);
+  });
+
+  it('settles on the pass that finds every entry it knew (CR-3)', () => {
+    // Knowing nobody, b and x are found; knowing x, only x is: b was found by the first pass alone.
+    const calls: (readonly Withdrawal[])[] = [];
+    const settled = untilSettled((known) => {
+      calls.push(known);
+      return ok({ found: known.length === 0 ? [out('x', 20), out('b', 60)] : [out('x', 20)] });
+    }, 9);
+    expect(settled).toEqual(ok({ found: [out('x', 20)] }));
+    expect(calls).toEqual([[], [out('x', 20), out('b', 60)], [out('x', 20)]]);
+  });
+
+  it('keeps the known out time of an entry the settled pass also finds', () => {
+    const settled = untilSettled(
+      (known) => ok({ found: known.length === 0 ? [out('x', 20)] : [out('x', 30)] }),
+      9,
+    );
+    expect(settled).toEqual(ok({ found: [out('x', 20)] }));
+  });
+
+  it('ends on an error in the shrink phase', () => {
+    let n = 0;
+    const failed = untilSettled((known) => {
+      n += 1;
+      if (n === 3) return err('boom');
+      return ok({ found: known.length === 0 ? [out('x', 20), out('b', 60)] : [out('x', 20)] });
+    }, 9);
+    expect(failed).toEqual(err('boom'));
+    expect(n).toBe(3);
   });
 
   it('keeps the earlier out time of an entry across passes', () => {
@@ -377,6 +407,59 @@ describe('event disqualification in the projection', () => {
     expect(third === undefined ? null : winnerLoser(third)).toBe('e3>e1');
     expect(p.stages[0]?.standings.find((s) => s.entryId === 'e1')?.disqualified).toBe(true);
     expect(p.stages[1]?.pending.map((f) => pairKey(f.a, f.b))).toEqual([pairKey('e2', 'e4')]);
+  });
+});
+
+describe('event disqualifications settled over passes (CR-3)', () => {
+  // Group of 4 (a b x y), top 2 → a final. x loses twice by disqualification (out at 20); y withdraws
+  // by hand at 100; x–y has no result. Knowing only y out (pass 1), x–y is x's walkover, so b is 2nd
+  // and takes the final's disqualification loss: with its group one, pass 1 finds b out. Knowing x out
+  // from the start (x at 20 < y at 100, the later one wins), x–y is y's walkover, y is 2nd and the
+  // final's loser is y: b has one disqualification loss only, so it is not out.
+  const plan: TournamentPlan = {
+    stages: [
+      {
+        stageId: 'grp' as StageId,
+        formatId: 'round-robin-groups',
+        config: { groupCount: 1, qualifiersPerGroup: 2, rules: bo1 },
+        advance: { kind: 'top-per-group', count: 2 },
+      },
+      {
+        stageId: 'ko' as StageId,
+        formatId: 'single-elimination',
+        config: { thirdPlace: false, rules: bo1 },
+      },
+    ],
+  };
+  const entries = ['a', 'b', 'x', 'y'].map((id, i) => ({ entryId: id as EntryId, seed: i + 1 }));
+  const input = { plan, entries, seed: 's', withdrawn: [out('y', 100)] };
+  const groups = projected({ ...input, results: [] });
+  const groupResults = [
+    beat(groups, 'a', 'x', dqWin, 10),
+    beat(groups, 'b', 'x', dqWin, 20),
+    beat(groups, 'a', 'b', dqWin, 30),
+    beat(groups, 'y', 'b', playedWin, 40),
+  ];
+
+  it('flags and derives only what the settled pass finds: an entry found in an earlier pass only is not out', () => {
+    const drawn = projected({ ...input, results: groupResults });
+    const final = drawn.stages[1]?.fixtures[0];
+    expect(final).toMatchObject({ a: 'a', b: 'y' });
+    const p = projected({
+      ...input,
+      results: [...groupResults, { fixtureId: 'ko-r1-m1' as FixtureId, outcome: dqWin, at: 60 }],
+    });
+    const flags = Object.fromEntries(
+      (p.stages[0]?.standings ?? []).map((s) => [s.entryId, s.disqualified]),
+    );
+    expect(flags).toEqual({ a: false, b: false, x: true, y: false });
+    expect(p.stages[0]?.standings.map((s) => s.entryId)).toEqual(['a', 'y', 'b', 'x']);
+    expect(p.finalStandings.map((s) => [s.entryId, s.disqualified])).toEqual([
+      ['a', false],
+      ['y', false],
+      ['b', false],
+      ['x', true],
+    ]);
   });
 });
 
