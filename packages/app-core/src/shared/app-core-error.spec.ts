@@ -52,6 +52,9 @@ describe('tournament and import error details', () => {
     expectTypeOf<AppCoreErrorDetails['FIXTURE_NOT_READY']['status']>().toEqualTypeOf<
       'waiting' | 'ready' | 'bye' | 'done' | 'unknown'
     >();
+    expectTypeOf<AppCoreErrorDetails['FIXTURE_NOT_READY']['reason']>().toEqualTypeOf<
+      'unknown-fixture' | 'not-pending' | 'no-match' | 'side-out'
+    >();
     expectTypeOf<AppCoreErrorDetails['CORRECTION_AFFECTS_BRACKET']['voided']>().toEqualTypeOf<
       readonly { readonly fixtureId: string; readonly matchId: string }[]
     >();

@@ -122,14 +122,15 @@ describe('correctFixtureResult (tournaments.correctResult, TR-11)', () => {
   });
 
   it.each([
-    ['an unplayed fixture', 'ko-r1-m1', 'ready'],
-    ['a waiting fixture', 'ko-r2-m1', 'waiting'],
-    ['an unknown fixture', 'ko-r9-m9', 'unknown'],
-  ] as const)('refuses %s without a match: FIXTURE_NOT_READY', async (_, fixtureId, status) => {
+    ['an unplayed fixture', { fixtureId: 'ko-r1-m1', reason: 'no-match', status: 'ready' }],
+    ['a waiting fixture', { fixtureId: 'ko-r2-m1', reason: 'no-match', status: 'waiting' }],
+    ['an unknown fixture', { fixtureId: 'ko-r9-m9', reason: 'unknown-fixture', status: 'unknown' }],
+  ] as const)('refuses %s without a match: FIXTURE_NOT_READY', async (_, details) => {
     const { s, tournamentId } = await drawnTournament(KNOCKOUT_PLAN, FOUR);
-    expect(await correct(s, { tournamentId, fixtureId, outcome: won('A') })).toEqual({
+    const input = { tournamentId, fixtureId: details.fixtureId, outcome: won('A') };
+    expect(await correct(s, input)).toEqual({
       ok: false,
-      error: appError('FIXTURE_NOT_READY', { fixtureId, status }),
+      error: appError('FIXTURE_NOT_READY', details),
     });
   });
 

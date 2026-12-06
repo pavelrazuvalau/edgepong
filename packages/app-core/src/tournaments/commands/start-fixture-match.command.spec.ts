@@ -144,13 +144,13 @@ describe('startFixtureMatch (tournaments.startMatch, TR-8)', () => {
   });
 
   it.each([
-    ['an unknown fixture', 'ko-r9-m9', 'unknown'],
-    ['a waiting fixture', 'ko-r2-m1', 'waiting'],
-  ] as const)('refuses %s: FIXTURE_NOT_READY', async (_name, fixtureId, status) => {
+    ['an unknown fixture', { fixtureId: 'ko-r9-m9', reason: 'unknown-fixture', status: 'unknown' }],
+    ['a waiting fixture', { fixtureId: 'ko-r2-m1', reason: 'not-pending', status: 'waiting' }],
+  ] as const)('refuses %s: FIXTURE_NOT_READY', async (_name, details) => {
     const { s, tournamentId } = await drawn(KNOCKOUT_PLAN);
-    expect(await start(s, tournamentId, fixtureId)).toEqual({
+    expect(await start(s, tournamentId, details.fixtureId)).toEqual({
       ok: false,
-      error: appError('FIXTURE_NOT_READY', { fixtureId, status }),
+      error: appError('FIXTURE_NOT_READY', details),
     });
     expect(await storedMatches(s, tournamentId)).toEqual([]);
   });
@@ -161,7 +161,11 @@ describe('startFixtureMatch (tournaments.startMatch, TR-8)', () => {
     if (bye === undefined) throw new Error('no bye');
     expect(await start(s, tournamentId, bye.id)).toEqual({
       ok: false,
-      error: appError('FIXTURE_NOT_READY', { fixtureId: bye.id, status: 'bye' }),
+      error: appError('FIXTURE_NOT_READY', {
+        fixtureId: bye.id,
+        reason: 'not-pending',
+        status: 'bye',
+      }),
     });
   });
 
@@ -179,7 +183,11 @@ describe('startFixtureMatch (tournaments.startMatch, TR-8)', () => {
     });
     expect(await start(s, tournamentId, 'ko-r1-m1')).toEqual({
       ok: false,
-      error: appError('FIXTURE_NOT_READY', { fixtureId: 'ko-r1-m1', status: 'done' }),
+      error: appError('FIXTURE_NOT_READY', {
+        fixtureId: 'ko-r1-m1',
+        reason: 'not-pending',
+        status: 'done',
+      }),
     });
   });
 
@@ -188,7 +196,11 @@ describe('startFixtureMatch (tournaments.startMatch, TR-8)', () => {
     await patchEntry(s.deps, tournamentId, memberId(4), { withdrawnAt: s.clock.now() });
     expect(await start(s, tournamentId, 'ko-r1-m1')).toEqual({
       ok: false,
-      error: appError('FIXTURE_NOT_READY', { fixtureId: 'ko-r1-m1', status: 'done' }),
+      error: appError('FIXTURE_NOT_READY', {
+        fixtureId: 'ko-r1-m1',
+        reason: 'not-pending',
+        status: 'done',
+      }),
     });
   });
 

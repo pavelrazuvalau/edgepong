@@ -31,6 +31,9 @@ export type ImportDerivedReason =
   | 'fixture-occupied'
   | 'wrong-sides';
 
+/** A fixture's projected status, as `FIXTURE_NOT_READY` reports it. */
+export type FixtureStatus = 'waiting' | 'ready' | 'bye' | 'done';
+
 export interface RecordConflict {
   readonly kind: RecordKind;
   readonly id: string;
@@ -77,19 +80,22 @@ export type AppCoreErrorDetails = {
   readonly PLAN_INVALID: TournamentErrorDetails['PLAN_INVALID'];
   readonly ENTRIES_INVALID: TournamentErrorDetails['ENTRIES_INVALID'];
   /**
-   * The fixture's projected status (`unknown`: the draw has no such fixture); `reason: 'side-out'` with the
-   * side's `playerId` when it is pending but that side is out of the event (withdrawn or event-disqualified,
-   * TR-10 / TR-12) while a live match holds it.
+   * Discriminated by `reason`, with the fixture's projected `status`: `unknown-fixture` (the draw has no such
+   * fixture, `status: 'unknown'`); `not-pending` (start or record on a fixture that is waiting, a bye or done);
+   * `side-out` (pending, but a side is out of the event — withdrawn or event-disqualified, TR-10 / TR-12 — while a
+   * live match holds it: that side's `playerId`); `no-match` (void or correct on a fixture without a kept match).
    */
   readonly FIXTURE_NOT_READY:
+    | { readonly fixtureId: string; readonly reason: 'unknown-fixture'; readonly status: 'unknown' }
     | {
         readonly fixtureId: string;
-        readonly status: 'waiting' | 'ready' | 'bye' | 'done' | 'unknown';
+        readonly reason: 'not-pending' | 'no-match';
+        readonly status: FixtureStatus;
       }
     | {
         readonly fixtureId: string;
-        readonly status: 'ready';
         readonly reason: 'side-out';
+        readonly status: 'ready';
         readonly playerId: string;
       };
   readonly FIXTURE_HAS_MATCH: { readonly fixtureId: string; readonly matchId: string };

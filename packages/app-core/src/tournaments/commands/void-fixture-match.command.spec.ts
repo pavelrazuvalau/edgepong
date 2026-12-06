@@ -132,13 +132,13 @@ describe('voidFixtureMatch (tournaments.voidMatch)', () => {
   });
 
   it.each([
-    ['a fixture without a match', 'ko-r1-m2', 'ready'],
-    ['an unknown fixture', 'ko-r9-m9', 'unknown'],
-  ] as const)('refuses %s: FIXTURE_NOT_READY', async (_name, fixtureId, status) => {
+    ['a fixture without a match', { fixtureId: 'ko-r1-m2', reason: 'no-match', status: 'ready' }],
+    ['an unknown fixture', { fixtureId: 'ko-r9-m9', reason: 'unknown-fixture', status: 'unknown' }],
+  ] as const)('refuses %s: FIXTURE_NOT_READY', async (_name, details) => {
     const { s, tournamentId } = await drawnFour();
-    expect(await voidIt(s, tournamentId, fixtureId)).toEqual({
+    expect(await voidIt(s, tournamentId, details.fixtureId)).toEqual({
       ok: false,
-      error: appError('FIXTURE_NOT_READY', { fixtureId, status }),
+      error: appError('FIXTURE_NOT_READY', details),
     });
   });
 

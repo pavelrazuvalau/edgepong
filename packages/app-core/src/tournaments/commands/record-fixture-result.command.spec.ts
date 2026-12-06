@@ -160,7 +160,11 @@ describe('recordFixtureResult (tournaments.recordResult, TR-8, TR-10, MT-7)', ()
     const { s, tournamentId } = await drawnFour();
     expect(await record(s, tournamentId, 'ko-r2-m1')).toEqual({
       ok: false,
-      error: appError('FIXTURE_NOT_READY', { fixtureId: 'ko-r2-m1', status: 'waiting' }),
+      error: appError('FIXTURE_NOT_READY', {
+        fixtureId: 'ko-r2-m1',
+        reason: 'not-pending',
+        status: 'waiting',
+      }),
     });
     expect(await storedMatches(s, tournamentId)).toEqual([]);
   });

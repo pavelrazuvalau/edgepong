@@ -4,6 +4,7 @@ import { toMatchView, voidMatch, type MatchRecord } from '../../matches/index.js
 import { appError, type AppCoreError } from '../../shared/app-core-error.js';
 import { ChangeSet } from '../../shared/change-set.js';
 import { defineCommand } from '../../shared/use-case.js';
+import { fixtureNotReady } from '../fixture-not-ready.js';
 import { projectFor } from '../project.js';
 import { requireDrawn } from '../require-drawn.js';
 import { touchTournament } from '../touch-tournament.js';
@@ -58,5 +59,5 @@ function liveMatchOf(read: TournamentRead, fixtureId: string): Result<MatchRecor
   const fixture = projectFor(read)
     ?.stages.flatMap((s) => s.fixtures)
     .find((f) => f.id === fixtureId);
-  return err(appError('FIXTURE_NOT_READY', { fixtureId, status: fixture?.status ?? 'unknown' }));
+  return err(fixtureNotReady(fixtureId, fixture?.status, 'no-match'));
 }

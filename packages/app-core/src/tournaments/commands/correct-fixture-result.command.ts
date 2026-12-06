@@ -18,6 +18,7 @@ import type { BusinessLog } from '../../shared/logger.js';
 import type { ReadTx } from '../../shared/store.js';
 import { defineCommand, type Decision } from '../../shared/use-case.js';
 import { correctionVoids, requireConfirmedVoids } from '../correction-voids.js';
+import { fixtureNotReady } from '../fixture-not-ready.js';
 import { projectFor } from '../project.js';
 import { requireDrawn } from '../require-drawn.js';
 import { touchTournament } from '../touch-tournament.js';
@@ -120,5 +121,5 @@ function resultMatchOf(read: TournamentRead, fixtureId: string): Result<MatchRec
   const fixture = projectFor(read)
     ?.stages.flatMap((s) => s.fixtures)
     .find((f) => f.id === fixtureId);
-  return err(appError('FIXTURE_NOT_READY', { fixtureId, status: fixture?.status ?? 'unknown' }));
+  return err(fixtureNotReady(fixtureId, fixture?.status, 'no-match'));
 }

@@ -2,6 +2,7 @@ import { err, ok, type Result } from '@edgepong/domain';
 import type { EntryId, Fixture, TournamentProjection } from '@edgepong/domain/tournament';
 import { occupies } from '../matches/index.js';
 import { appError, type AppCoreError } from '../shared/app-core-error.js';
+import { fixtureNotReady } from './fixture-not-ready.js';
 import type { TournamentRead } from './tournament-reader.js';
 
 /** A pending fixture: both sides are entries (`entryId` = player id). */
@@ -30,13 +31,12 @@ export function requirePending(
   fixtureId: string,
 ): Result<PendingFixture, AppCoreError> {
   const fixture = projection.stages.flatMap((s) => s.fixtures).find((f) => f.id === fixtureId);
-  if (fixture === undefined)
-    return err(appError('FIXTURE_NOT_READY', { fixtureId, status: 'unknown' }));
+  if (fixture === undefined) return err(fixtureNotReady(fixtureId, undefined, 'not-pending'));
   const pending = projection.stages.some((s) => s.pending.some((f) => f.id === fixtureId));
   const { a, b } = fixture;
   // A pending fixture has both sides (the format's contract); the null checks only narrow the type.
   if (!pending || a === null || b === null) {
-    return err(appError('FIXTURE_NOT_READY', { fixtureId, status: fixture.status }));
+    return err(fixtureNotReady(fixtureId, fixture.status, 'not-pending'));
   }
   const out = outOfEvent(read, projection);
   const outSide = [a, b].find((side) => out.has(side));
@@ -44,8 +44,8 @@ export function requirePending(
     return err(
       appError('FIXTURE_NOT_READY', {
         fixtureId,
-        status: 'ready',
         reason: 'side-out',
+        status: 'ready',
         playerId: outSide,
       }),
     );

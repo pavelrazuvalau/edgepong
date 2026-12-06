@@ -127,7 +127,10 @@ export async function journeyDisqualification(makeStore: MakeStore): Promise<voi
   };
   expect(await p.h.core.tournaments.recordResult(p.ctx, input)).toEqual({
     ok: false,
-    error: { code: 'FIXTURE_NOT_READY', details: { fixtureId: third.id, status: 'done' } },
+    error: {
+      code: 'FIXTURE_NOT_READY',
+      details: { fixtureId: third.id, reason: 'not-pending', status: 'done' },
+    },
   });
 
   const correction = {

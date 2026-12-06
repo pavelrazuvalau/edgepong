@@ -184,7 +184,11 @@ describe('withdrawEntry (tournaments.withdraw, TR-10, spec 4b §5.4)', () => {
       }),
     ).toEqual({
       ok: false,
-      error: appError('FIXTURE_NOT_READY', { fixtureId: 'pool-g1-r1-m1', status: 'done' }),
+      error: appError('FIXTURE_NOT_READY', {
+        fixtureId: 'pool-g1-r1-m1',
+        reason: 'not-pending',
+        status: 'done',
+      }),
     });
     // Match points 2 / 0 (Reg 3.7.5.1); P4 lost all three by walkover.
     const rows = v.stages[0]?.standings ?? [];
