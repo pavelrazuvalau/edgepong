@@ -51,6 +51,9 @@ export interface Store {
    * (`duplicate-key`, naming the first record that cannot be written): either throws `STORAGE_CORRUPTED` naming
    * the kind and id, and nothing changes; so does a failure of `within`, which is thrown as it is. A read that
    * started before sees the old data; a `commit` lands wholly before (`within` sees it, and it is wiped) or after.
+   * A read started while the replace runs sees all the old data or all the new, never a mix; which one is the
+   * store's (IndexedDB queues it behind the replace: new; the in-memory store does not hold reads: old), so a
+   * caller must not depend on it.
    * Infrastructure failures throw `StorageError` with the cause.
    */
   replaceAll(

@@ -111,7 +111,9 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   either is `STORAGE_CORRUPTED` naming the kind and id, and nothing changes; a failure of `within` is thrown as it
   is, and nothing changes either. A read that started before keeps the old data; a concurrent `commit` lands
   wholly before (`within` sees it, and it is wiped) or after (the in-memory store holds writes while `within`
-  runs, as IndexedDB queues them behind its transaction).
+  runs, as IndexedDB queues them behind its transaction). A read started during the replace sees all the old data
+  or all the new — IndexedDB queues it (new), the in-memory store does not hold reads (old) — and callers must not
+  depend on which.
 - **Levels of truth** (spec §5.4): level 0 — players, leagues, memberships, the append-only match event log, the
   outcome as entered — is the only input to a decision; the stored fold of a live match (level 1) and the rating
   projection (level 2: entries, standings, `ratingState` watermark against `leagueHistory.version`) are caches,
