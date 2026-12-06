@@ -14,7 +14,7 @@ import {
 import { setup } from '../../testing/use-case-setup.js';
 import { importData } from './import-data.command.js';
 
-describe('data.import of a cancelled tournament (gate-tests 4c, TR-10, TR-11)', () => {
+describe('data.import of a cancelled tournament (TR-10, TR-11, LM-5)', () => {
   it('keeps its withdrawn entry, its voided match and its view through export → import', async () => {
     const { s, tournamentId } = await drawnTournament(KNOCKOUT_PLAN, FIELD);
     await recordOk(s, tournamentId, 'ko-r1-m1', won('A'));
