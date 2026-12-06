@@ -1,3 +1,4 @@
+import type { TournamentView } from '@edgepong/contracts';
 import { describe, expect, it } from 'vitest';
 import { appendEvents } from '../../matches/index.js';
 import { appError } from '../../shared/app-core-error.js';
@@ -21,6 +22,7 @@ import {
 } from '../../testing/tournament-play.js';
 import { ACTOR_ID } from '../../testing/use-case-setup.js';
 import { correctFixtureResult } from './correct-fixture-result.command.js';
+import { withdrawEntry } from './withdraw-entry.command.js';
 
 const THREE = [ACTOR_ID, OPPONENT_ID, memberId(3)];
 const FOUR = [...THREE, memberId(4)];
@@ -44,6 +46,19 @@ const snapshot = (s: PlaySetup, tournamentId: string) =>
     tournament: await tx.get('tournament', tournamentId),
     history: await tx.get('tournamentHistory', tournamentId),
   }));
+
+/** The fixture of `x` and `y` in `v` (either side), with the side `winner` plays. */
+function between(v: TournamentView, winner: string, loser: string) {
+  const f = v.stages
+    .flatMap((st) => st.fixtures)
+    .find((x) => {
+      const ids = [x.a, x.b].map((side) => (side.kind === 'player' ? side.playerId : null));
+      return ids.includes(winner) && ids.includes(loser);
+    });
+  if (f === undefined) throw new Error(`no fixture ${winner}-${loser}`);
+  const side: 'A' | 'B' = f.a.kind === 'player' && f.a.playerId === winner ? 'A' : 'B';
+  return { id: f.id, side };
+}
 
 describe('correctFixtureResult: corrections that void the bracket (TR-11, spec 4b §5.3)', () => {
   it('swaps a qualifier: lists the started final, writes nothing; confirmed → the final is voided and pending with the new player', async () => {
@@ -93,6 +108,64 @@ describe('correctFixtureResult: corrections that void the bracket (TR-11, spec 4
       error: appError('MATCH_NOT_LIVE', { matchId: finalId, status: 'voided' }),
     });
     expect(await startOk(s, tournamentId, 'final-r1-m1')).not.toBe(finalId);
+  });
+
+  it('with a withdrawn entry: lists only matches, never derived walkovers; they survive the confirmed correction (TR-10)', async () => {
+    const { s, tournamentId } = await drawnTournament(POOL_THEN_FINAL_PLAN, FOUR);
+    const [p1, p2, p3, p4] = FOUR.map(String) as [string, string, string, string];
+    const at = async (winner: string, loser: string) =>
+      between(await viewOf(s, tournamentId), winner, loser);
+    const p2p4 = await at(p2, p4);
+    await recordOk(s, tournamentId, p2p4.id, won(p2p4.side));
+    const withdrawn = await withdrawEntry(s.deps)(s.ctx, { tournamentId, playerId: p4 });
+    expect(withdrawn.ok).toBe(true);
+    const derived = [(await at(p3, p4)).id, (await at(p1, p4)).id];
+    const p1p3 = await at(p1, p3);
+    await recordOk(s, tournamentId, p1p3.id, won(p1p3.side));
+    const p1p2 = await at(p1, p2);
+    await recordOk(s, tournamentId, p1p2.id, won(p1p2.side));
+    const p2p3 = await at(p2, p3);
+    await recordOk(s, tournamentId, p2p3.id, won(p2p3.side));
+    // P1 6, P2 5, P3 4 (a walkover over P4), P4 1: the final is P1 v P2, started.
+    const finalId = await startOk(s, tournamentId, 'final-r1-m1');
+
+    // A score-only correction changes nobody's place: nothing to void, though the group is complete only
+    // through P4's derived walkovers (without the withdrawal the final would have no sides and be voided).
+    const score = { tournamentId, fixtureId: p1p3.id, outcome: won(p1p3.side, 9) };
+    expect((await correct(s, score)).ok).toBe(true);
+    expect(await storedMatch(s, finalId)).toMatchObject({ status: 'live' });
+
+    // P3 beat P2 after all: P3 (5) passes P2 (4) and the started final is voided — the only listed fixture.
+    const swap = { tournamentId, fixtureId: p2p3.id, outcome: won(p2p3.side === 'A' ? 'B' : 'A') };
+    expect(await correct(s, swap)).toEqual({
+      ok: false,
+      error: appError('CORRECTION_AFFECTS_BRACKET', {
+        voided: [{ fixtureId: 'final-r1-m1', matchId: finalId }],
+      }),
+    });
+    const leagueBefore = await leagueHistoryOf(s);
+    expect((await correct(s, { ...swap, confirmVoided: ['final-r1-m1'] })).ok).toBe(true);
+
+    const v = await viewOf(s, tournamentId);
+    for (const id of derived) {
+      expect(fixtureOf(v, id)).toMatchObject({
+        status: 'done',
+        derived: true,
+        outcome: { kind: 'walkover' },
+        matchId: null,
+      });
+    }
+    const final = fixtureOf(v, 'final-r1-m1');
+    expect([playerOf(final.a), playerOf(final.b)]).toEqual([p1, p3]);
+    // A derived walkover is no match: only the five played matches are stored, and the one rating bump
+    // is the corrected result's (the voided final was live, so it never counted).
+    const stored = await s.deps.store.read((tx) =>
+      tx.byIndex('match', 'byTournament', tournamentId),
+    );
+    expect(stored).toHaveLength(5);
+    expect(stored.map((m) => m.tournament?.fixtureId)).not.toContain(derived[0]);
+    expect(stored.map((m) => m.tournament?.fixtureId)).not.toContain(derived[1]);
+    expect(await leagueHistoryOf(s)).toBe(leagueBefore + 1);
   });
 
   it('rejects a confirmation given against a stale list with the new list, writing nothing', async () => {

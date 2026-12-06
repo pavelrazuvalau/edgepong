@@ -23,6 +23,7 @@ import {
 } from '../../testing/tournament-play.js';
 import { ACTOR_ID } from '../../testing/use-case-setup.js';
 import { startFixtureMatch } from './start-fixture-match.command.js';
+import { voidFixtureMatch } from './void-fixture-match.command.js';
 import { withdrawEntry } from './withdraw-entry.command.js';
 
 const FOUR = [ACTOR_ID, OPPONENT_ID, memberId(3), memberId(4)];
@@ -149,6 +150,55 @@ describe('withdrawEntry (tournaments.withdraw, TR-10, spec 4b §5.4)', () => {
     });
     expect(v.complete).toBe(true);
     expect(await storedMatches(s, tournamentId)).toHaveLength(2);
+  });
+
+  it('voids the live match of a withdrawn player: the fixture becomes a derived walkover, unrated, and cannot start', async () => {
+    const { s, tournamentId } = await drawnTournament(POOL_THEN_FINAL_PLAN, FOUR);
+    // pool-g1-r1-m1 is P2 (A) v P4 (B): live when P4 withdraws, so it waits for its match.
+    const matchId = await startOk(s, tournamentId, 'pool-g1-r1-m1');
+    expect((await withdraw(s, tournamentId, memberId(4))).ok).toBe(true);
+    expect(fixtureOf(await viewOf(s, tournamentId), 'pool-g1-r1-m1')).toMatchObject({
+      status: 'ready',
+      derived: false,
+      matchStatus: 'live',
+    });
+    const leagueBefore = await leagueHistoryOf(s);
+
+    const voided = await voidFixtureMatch(s.deps)(s.ctx, {
+      tournamentId,
+      fixtureId: 'pool-g1-r1-m1',
+    });
+    expect(voided.ok).toBe(true);
+    const v = await viewOf(s, tournamentId);
+    expect(fixtureOf(v, 'pool-g1-r1-m1')).toMatchObject({
+      status: 'done',
+      outcome: { kind: 'walkover', winner: 'A' },
+      derived: true,
+    });
+    expect(
+      await startFixtureMatch(s.deps)(s.ctx, {
+        tournamentId,
+        fixtureId: 'pool-g1-r1-m1',
+        firstServer: 'A',
+        leftSide: 'A',
+      }),
+    ).toEqual({
+      ok: false,
+      error: appError('FIXTURE_NOT_READY', { fixtureId: 'pool-g1-r1-m1', status: 'done' }),
+    });
+    // Match points 2 / 0 (Reg 3.7.5.1); P4 lost all three by walkover.
+    const rows = v.stages[0]?.standings ?? [];
+    expect(rows.find((r) => r.playerId === OPPONENT_ID)).toMatchObject({ matchPoints: 2 });
+    expect(rows.find((r) => r.playerId === memberId(4))).toMatchObject({
+      played: 3,
+      lost: 3,
+      matchPoints: 0,
+    });
+    // The voided match had no result: nothing reaches the rating.
+    expect(await leagueHistoryOf(s)).toBe(leagueBefore);
+    expect(await storedMatches(s, tournamentId)).toEqual([
+      expect.objectContaining({ id: matchId, status: 'voided', outcome: null }),
+    ]);
   });
 
   it('loses to a match started after it read: CONCURRENT_MODIFICATION, nothing written', async () => {

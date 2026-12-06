@@ -248,3 +248,57 @@ describe('recordFixtureResult (tournaments.recordResult, TR-8, TR-10, MT-7)', ()
     expect(await versionOf(s, 'tournamentHistory', tournamentId)).toBe(1);
   });
 });
+
+describe('recordFixtureResult: event disqualification (TR-12)', () => {
+  /** A drawn group of `FOUR` (seeds in that order) into a final. */
+  async function drawnPool() {
+    const s = await leagueWith(4);
+    const tournamentId = await draftWith(s, FOUR, POOL_THEN_FINAL_PLAN);
+    await drawDirectly(s.deps, tournamentId, FOUR);
+    return { s, tournamentId };
+  }
+
+  const fixtureOf = (v: TournamentView, x: string, y: string) => {
+    const f = v.stages[0]?.fixtures.find((g) => {
+      const ids = [g.a, g.b].map((side) => (side.kind === 'player' ? side.playerId : null));
+      return ids.includes(x) && ids.includes(y);
+    });
+    if (f === undefined) throw new Error(`no fixture ${x}-${y}`);
+    return f;
+  };
+
+  /** `winner` beats `loser` by disqualification (an open Bo1 game, 5–3). */
+  async function disqualify(s: Setup, tournamentId: string, winner: string, loser: string) {
+    const f = fixtureOf(await view(s, tournamentId), winner, loser);
+    const side = f.a.kind === 'player' && f.a.playerId === winner ? 'A' : 'B';
+    const games: [number, number][] = [side === 'A' ? [5, 3] : [3, 5]];
+    const r = await record(s, tournamentId, f.id, {
+      outcome: { kind: 'disqualified', winner: side, games },
+    });
+    if (!r.ok) throw new Error(r.error.code);
+  }
+
+  it('puts two entries out at the same clock tick: their mutual fixture goes to the better seed, both flagged', async () => {
+    const { s, tournamentId } = await drawnPool();
+    const [p1, p2, p3, p4] = FOUR.map(String) as [string, string, string, string];
+    // No clock advance: all four results, and so both out times, share one instant.
+    await disqualify(s, tournamentId, p1, p3);
+    await disqualify(s, tournamentId, p2, p3);
+    await disqualify(s, tournamentId, p1, p4);
+    await disqualify(s, tournamentId, p2, p4);
+
+    const v = await view(s, tournamentId);
+    const mutual = fixtureOf(v, p3, p4);
+    const p3Side = mutual.a.kind === 'player' && mutual.a.playerId === p3 ? 'A' : 'B';
+    expect(mutual).toMatchObject({
+      status: 'done',
+      derived: true,
+      outcome: { kind: 'walkover', winner: p3Side },
+      matchId: null,
+    });
+    const flags = (v.stages[0]?.standings ?? []).map((r) => [r.playerId, r.disqualified]);
+    expect(Object.fromEntries(flags)).toEqual({ [p1]: false, [p2]: false, [p3]: true, [p4]: true });
+    // The same reads give the same projection.
+    expect(await view(s, tournamentId)).toEqual(v);
+  });
+});
