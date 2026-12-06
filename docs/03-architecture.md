@@ -198,7 +198,7 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   match played by its fixture's sides in order). The first problem
   is `IMPORT_INVALID { step, kind, id?, path, reason? }` (a path into the file, never a value; step `derived` names
   why with a closed `ImportDerivedReason`: its own check's, or the fold's or the projection's code). `data.import` needs
-  `confirmed: true`, then calls `Store.replaceAll` with the file's records; its `within` counts the device's
+  `confirmed: true` (else, `false` included, `CONFIRMATION_REQUIRED`), then calls `Store.replaceAll` with the file's records; its `within` counts the device's
   records (`ReadTx.count`: a corrupt device never blocks the import that replaces it) and rebuilds forward a
   `leagueHistory` for each league and a `tournamentHistory` for each tournament of the file (the device's version
   for the id, or 0, + 1, so a view version seen before is never reused for other data; read in the write's

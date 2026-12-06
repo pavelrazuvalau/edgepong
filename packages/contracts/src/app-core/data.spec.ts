@@ -69,10 +69,11 @@ describe('ExportEnvelope', () => {
 });
 
 describe('ImportInput', () => {
-  it('takes any file and an optional confirmed: true', () => {
+  it('takes any file and an optional confirmed flag (the import, not the schema, asks for true)', () => {
     expect(ImportInput.safeParse({ file: 'anything' }).success).toBe(true);
     expect(ImportInput.safeParse({ file: {}, confirmed: true }).success).toBe(true);
-    expect(ImportInput.safeParse({ file: {}, confirmed: false }).success).toBe(false);
+    expect(ImportInput.safeParse({ file: {}, confirmed: false }).success).toBe(true);
+    expect(ImportInput.safeParse({ file: {}, confirmed: 'yes' }).success).toBe(false);
     expect(ImportInput.safeParse({ file: {}, extra: 1 }).success).toBe(false);
   });
 });

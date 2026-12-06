@@ -58,10 +58,13 @@ export const ExportEnvelope = z.looseObject({
 });
 export type ExportEnvelope = z.infer<typeof ExportEnvelope>;
 
-/** `data.inspectImport` reads `file`; `data.import` also needs `confirmed: true` (it replaces the device's data). */
+/**
+ * `data.inspectImport` reads `file`; `data.import` also needs `confirmed: true` (it replaces the device's data):
+ * anything else — left out or `false` — is its `CONFIRMATION_REQUIRED`, not a schema error.
+ */
 export const ImportInput = z.strictObject({
   file: z.unknown(),
-  confirmed: z.literal(true).optional(),
+  confirmed: z.boolean().optional(),
 });
 export type ImportInput = z.infer<typeof ImportInput>;
 

@@ -52,6 +52,17 @@ describe('data.import (LM-5, spec 4b §6.2–§6.4)', () => {
     expect(await contentOf(device.deps.store)).toEqual(before);
   });
 
+  it('needs confirmed: true: confirmed: false is CONFIRMATION_REQUIRED and writes nothing', async () => {
+    const file = await exportOf(await populated());
+    const device = await leagueWithTwo();
+    const before = await contentOf(device.deps.store);
+    expect(await run(device, { file, confirmed: false })).toEqual({
+      ok: false,
+      error: appError('CONFIRMATION_REQUIRED'),
+    });
+    expect(await contentOf(device.deps.store)).toEqual(before);
+  });
+
   it('refuses an input with unknown fields', async () => {
     const s = setup();
     const r = await run(s, { file: {}, confirmed: true, merge: true });
