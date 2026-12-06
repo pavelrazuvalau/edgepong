@@ -173,6 +173,7 @@ clamped to ±2000. The change `K·(S − E)` is computed on those integers and r
 | TR-9 | Public tournament page via display token, updated live: matches in progress with their current score and table (tap → that match's scoreboard), upcoming matches, group standings, bracket. No video or streaming overlay (v2) | M |
 | TR-10 | Walkover and retirement per ITTF: winner gets 2 match points; loser 0 for a walkover, retirement or disqualification (ITTF Reg 3.7.5.1: 1 point only for a loss in a played match); remaining games are awarded to the winner; neither is Elo-rated | M |
 | TR-11 | Tournament state is recomputed from results. Tournament matches are corrected through the tournament (not directly). A correction that changes who qualifies/advances while dependent matches have started is blocked until the organizer confirms; the server lists the fixtures that will be voided. A voided match keeps its history with status `voided` (not rated, not counted); if it is live, its scorer is stopped | M |
+| TR-12 | Automatic event disqualification per ITTF Reg 3.5.2.9 / 3.5.2.11: an entry that loses two matches of a tournament by disqualification is out of the event from the end of the second one — its remaining fixtures are walkovers, its played results stand, its place is forfeited and nobody moves up | M |
 
 A tournament format is a plugin (`TournamentFormat`): new formats are added without changing the core.
 
