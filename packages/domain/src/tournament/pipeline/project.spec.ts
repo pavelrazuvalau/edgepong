@@ -103,7 +103,12 @@ describe('projectTournament: validation and routing', () => {
       ok: false,
       error: {
         code: 'ENTRIES_INVALID',
-        details: { entries: n, groupCount: n === 0 ? 0 : 1, stageId: 'grp' },
+        details: {
+          reason: 'too-few',
+          entries: n,
+          groupCount: n === 0 ? 0 : 1,
+          stageId: 'grp',
+        },
       },
     });
   });

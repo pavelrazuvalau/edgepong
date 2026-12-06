@@ -105,14 +105,20 @@ export type TournamentErrorDetails = {
     readonly problem: ResultProblem;
   };
   /**
-   * A duplicate entry id or seed, too few entries for the stage (`groupCount` for round-robin),
-   * or a manual seeding order listing `entryId` twice.
+   * Why the entries cannot be drawn, by `reason`: a duplicate entry id (`duplicate-entry`) or
+   * seed (`duplicate-seed`), too few entries for the stage (`too-few`; `groupCount` for
+   * round-robin), or a manual seeding order that lists `entryId` twice (`order-repeats`), names
+   * one not entered (`order-not-entered`) or leaves an entered one out (`order-missing`) — the
+   * last two are judged by the caller that knows the field (app-core).
    */
   readonly ENTRIES_INVALID: (
-    | { readonly reason: 'duplicate' }
-    | { readonly reason: 'duplicateSeed'; readonly seed: number }
-    | { readonly entries: number; readonly groupCount?: number }
-    | { readonly entryId: EntryId }
+    | { readonly reason: 'duplicate-entry' }
+    | { readonly reason: 'duplicate-seed'; readonly seed: number }
+    | { readonly reason: 'too-few'; readonly entries: number; readonly groupCount?: number }
+    | {
+        readonly reason: 'order-repeats' | 'order-not-entered' | 'order-missing';
+        readonly entryId: EntryId;
+      }
   ) &
     InStage;
   /** `reason: 'empty'` (no stages) alone; every other reason names the stage. */

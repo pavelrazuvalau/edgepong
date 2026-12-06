@@ -149,20 +149,35 @@ describe('drawTournament manual and random (TR-3)', () => {
   });
 
   it.each([
-    ['missing one entry', [ACTOR_ID, OPPONENT_ID, memberId(3)], memberId(4)],
-    ['naming a player not entered', [...FIVE.slice(0, 4), memberId(5)], memberId(5)],
-    ['listing an entry twice', [ACTOR_ID, OPPONENT_ID, memberId(3), ACTOR_ID], ACTOR_ID],
-  ])('rejects a manual order %s: ENTRIES_INVALID, nothing written', async (_, order, entryId) => {
-    const s = await leagueWith(5);
-    const tournamentId = await draftWith(s, FIVE.slice(0, 4));
-    const before = await stored(s, tournamentId);
-    expect(await drawTournament(s.deps)(s.ctx, { tournamentId, method: 'manual', order })).toEqual({
-      ok: false,
-      error: appError('ENTRIES_INVALID', { entryId: entryId as string as EntryId }),
-    });
-    expect(await stored(s, tournamentId)).toEqual(before);
-    expect(Object.values(await seedsOf(s, tournamentId))).toEqual([null, null, null, null]);
-  });
+    ['missing one entry', [ACTOR_ID, OPPONENT_ID, memberId(3)], 'order-missing', memberId(4)],
+    [
+      'naming a player not entered',
+      [...FIVE.slice(0, 4), memberId(5)],
+      'order-not-entered',
+      memberId(5),
+    ],
+    [
+      'listing an entry twice',
+      [ACTOR_ID, OPPONENT_ID, memberId(3), ACTOR_ID],
+      'order-repeats',
+      ACTOR_ID,
+    ],
+  ] as const)(
+    'rejects a manual order %s: ENTRIES_INVALID, nothing written',
+    async (_, order, reason, entryId) => {
+      const s = await leagueWith(5);
+      const tournamentId = await draftWith(s, FIVE.slice(0, 4));
+      const before = await stored(s, tournamentId);
+      expect(
+        await drawTournament(s.deps)(s.ctx, { tournamentId, method: 'manual', order }),
+      ).toEqual({
+        ok: false,
+        error: appError('ENTRIES_INVALID', { reason, entryId: entryId as string as EntryId }),
+      });
+      expect(await stored(s, tournamentId)).toEqual(before);
+      expect(Object.values(await seedsOf(s, tournamentId))).toEqual([null, null, null, null]);
+    },
+  );
 });
 
 describe('drawTournament failures', () => {
@@ -186,7 +201,12 @@ describe('drawTournament failures', () => {
     const before = await stored(s, tournamentId);
     expect(await drawTournament(s.deps)(s.ctx, { tournamentId, method: 'random' })).toEqual({
       ok: false,
-      error: appError('ENTRIES_INVALID', { entries: 3, groupCount: 3, stageId: 'grp' as StageId }),
+      error: appError('ENTRIES_INVALID', {
+        reason: 'too-few',
+        entries: 3,
+        groupCount: 3,
+        stageId: 'grp' as StageId,
+      }),
     });
     expect(await stored(s, tournamentId)).toEqual(before);
     expect(s.logger.lines.some((l) => l.event === 'tournament.drawn')).toBe(false);
@@ -211,7 +231,11 @@ describe('drawTournament failures', () => {
     const tournamentId = await draftWith(s, [ACTOR_ID], KNOCKOUT_PLAN);
     expect(await drawTournament(s.deps)(s.ctx, { tournamentId, method: 'random' })).toEqual({
       ok: false,
-      error: appError('ENTRIES_INVALID', { entries: 1, stageId: 'ko' as StageId }),
+      error: appError('ENTRIES_INVALID', {
+        reason: 'too-few',
+        entries: 1,
+        stageId: 'ko' as StageId,
+      }),
     });
   });
 

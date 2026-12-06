@@ -58,11 +58,17 @@ function initialize(
 ): Result<RoundRobinState, InitializeError> {
   const ids = new Set(entries.map((e) => e.entryId));
   if (ids.size !== entries.length)
-    return err(domainError('ENTRIES_INVALID', { reason: 'duplicate' } as const));
+    return err(domainError('ENTRIES_INVALID', { reason: 'duplicate-entry' } as const));
   const groupCount = config.groupCount ?? Math.ceil(entries.length / (config.groupSize ?? 1));
   // Every group needs 2 entries; no entries (or no group) would give an empty, "complete" stage.
   if (groupCount < 1 || entries.length < 2 * groupCount) {
-    return err(domainError('ENTRIES_INVALID', { entries: entries.length, groupCount }));
+    return err(
+      domainError('ENTRIES_INVALID', {
+        reason: 'too-few',
+        entries: entries.length,
+        groupCount,
+      } as const),
+    );
   }
   const smallest = Math.floor(entries.length / groupCount);
   if (config.qualifiersPerGroup >= smallest) {

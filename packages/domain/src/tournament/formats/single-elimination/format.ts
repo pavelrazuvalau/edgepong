@@ -92,14 +92,15 @@ function buildFixtures(state: Omit<KnockoutState, 'fixtures'>): Fixture[] {
 }
 
 function validateEntries(entries: readonly SeededEntry[]): InitializeError | null {
-  if (entries.length < 2) return domainError('ENTRIES_INVALID', { entries: entries.length });
+  if (entries.length < 2)
+    return domainError('ENTRIES_INVALID', { reason: 'too-few', entries: entries.length } as const);
   if (new Set(entries.map((e) => e.entryId)).size !== entries.length) {
-    return domainError('ENTRIES_INVALID', { reason: 'duplicate' } as const);
+    return domainError('ENTRIES_INVALID', { reason: 'duplicate-entry' } as const);
   }
   const seen = new Set<number>();
   for (const { seed } of entries) {
     if (seen.has(seed))
-      return domainError('ENTRIES_INVALID', { reason: 'duplicateSeed', seed } as const);
+      return domainError('ENTRIES_INVALID', { reason: 'duplicate-seed', seed } as const);
     seen.add(seed);
   }
   return null;

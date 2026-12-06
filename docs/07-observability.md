@@ -131,7 +131,7 @@ infrastructure failures are thrown as `StorageError` with the original error as 
 | `NOT_ENTERED` | the player is not entered in the tournament | returned |
 | `ALREADY_WITHDRAWN` | the entry is already withdrawn | returned |
 | `PLAN_INVALID` | a tournament plan fails the domain's validation (`stageId`, `field`) | returned |
-| `ENTRIES_INVALID` | the entries cannot be drawn: too few for the plan, or a manual order that is not every entry once | returned |
+| `ENTRIES_INVALID` | the entries cannot be drawn; `details.reason`: `too-few` for the plan (`entries`, round-robin `groupCount`), `duplicate-entry`, `duplicate-seed` (`seed`), or a manual order that lists an entry twice (`order-repeats`), names one not entered (`order-not-entered`) or leaves one out (`order-missing`), each with that `entryId`; `stageId` when a stage raised it | returned |
 | `FIXTURE_NOT_READY` | the fixture is unknown, waiting, a bye, done, or a side is withdrawn; from `tournaments.voidMatch` and `tournaments.correctResult`, the fixture has no match (its projected status) | returned |
 | `FIXTURE_HAS_MATCH` | the fixture already has a live or finished match | returned |
 | `MATCH_MANAGED_BY_TOURNAMENT` | `correctResult`, `delete` or `setRated` on a match linked to a tournament fixture | returned |

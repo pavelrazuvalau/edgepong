@@ -106,9 +106,17 @@ describe('tournament public types', () => {
     expectTypeOf<ErrorOf<'CONFIG_INVALID'>['details']['stageId']>().toEqualTypeOf<
       StageId | undefined
     >();
+    expectTypeOf<ErrorOf<'ENTRIES_INVALID'>['details']['reason']>().toEqualTypeOf<
+      | 'duplicate-entry'
+      | 'duplicate-seed'
+      | 'too-few'
+      | 'order-repeats'
+      | 'order-not-entered'
+      | 'order-missing'
+    >();
     expectTypeOf<
-      Extract<ErrorOf<'ENTRIES_INVALID'>['details'], { readonly entryId: EntryId }>
-    >().not.toBeNever();
+      Extract<ErrorOf<'ENTRIES_INVALID'>['details'], { readonly entryId: EntryId }>['reason']
+    >().toEqualTypeOf<'order-repeats' | 'order-not-entered' | 'order-missing'>();
     expectTypeOf<ErrorOf<'PLAN_INVALID'>['details']['reason']>().toEqualTypeOf<PlanInvalidReason>();
     expectTypeOf<TournamentErrorDetails['UNKNOWN_STRATEGY']>().toEqualTypeOf<{
       readonly id: string;

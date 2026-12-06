@@ -75,7 +75,10 @@ describe('singleElimination: config and entries', () => {
         { thirdPlace: false, rules: ittf(2) },
         seededRandom('s'),
       ),
-    ).toEqual({ ok: false, error: { code: 'ENTRIES_INVALID', details: { entries: n } } });
+    ).toEqual({
+      ok: false,
+      error: { code: 'ENTRIES_INVALID', details: { reason: 'too-few', entries: n } },
+    });
   });
 
   it('rejects duplicate entry ids', () => {
@@ -87,7 +90,10 @@ describe('singleElimination: config and entries', () => {
         { thirdPlace: false, rules: ittf(2) },
         seededRandom('s'),
       ),
-    ).toEqual({ ok: false, error: { code: 'ENTRIES_INVALID', details: { reason: 'duplicate' } } });
+    ).toEqual({
+      ok: false,
+      error: { code: 'ENTRIES_INVALID', details: { reason: 'duplicate-entry' } },
+    });
   });
 
   it('rejects duplicate seeds', () => {
@@ -101,7 +107,7 @@ describe('singleElimination: config and entries', () => {
       ),
     ).toEqual({
       ok: false,
-      error: { code: 'ENTRIES_INVALID', details: { reason: 'duplicateSeed', seed: 2 } },
+      error: { code: 'ENTRIES_INVALID', details: { reason: 'duplicate-seed', seed: 2 } },
     });
   });
 

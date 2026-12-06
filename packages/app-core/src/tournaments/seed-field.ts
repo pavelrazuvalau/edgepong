@@ -28,7 +28,10 @@ type Seeder = (
 
 const asEntry = (playerId: string): EntryId => playerId as EntryId;
 
-/** A manual order must name every entry exactly once: the first id twice, not entered, or missing is refused. */
+/**
+ * A manual order must name every entry exactly once: the first id listed twice (`order-repeats`, from the domain),
+ * else the first one not entered (`order-not-entered`), else the first entered one missing (`order-missing`).
+ */
 function manual(field: Field, order: readonly string[]): Seeded {
   const seeded = seedManual(order.map(asEntry));
   if (!seeded.ok) {
@@ -39,12 +42,16 @@ function manual(field: Field, order: readonly string[]): Seeded {
   }
   const entered = new Set(field.playerIds);
   const stranger = order.find((id) => !entered.has(id));
+  if (stranger !== undefined) {
+    return err(
+      appError('ENTRIES_INVALID', { reason: 'order-not-entered', entryId: asEntry(stranger) }),
+    );
+  }
   const listed = new Set(order);
   const missing = field.playerIds.find((id) => !listed.has(id));
-  const wrong = stranger ?? missing;
-  return wrong === undefined
+  return missing === undefined
     ? ok(seeded.value)
-    : err(appError('ENTRIES_INVALID', { entryId: asEntry(wrong) }));
+    : err(appError('ENTRIES_INVALID', { reason: 'order-missing', entryId: asEntry(missing) }));
 }
 
 /** One seeding per draw method (TR-3); the domain decides, the core only gathers its inputs. */
@@ -66,7 +73,7 @@ const SEEDERS: Readonly<Record<Method, Seeder>> = {
 /**
  * Seeds `field` by the method of `input` (spec 4b §5.2): by the current league rating (a player without rated
  * matches has the start rating; equal ratings by lot), in the organizer's order (every entry once, else
- * `ENTRIES_INVALID { entryId }`), or by lot. `random` is the draw's seeding lot; the field comes sorted by player
+ * `ENTRIES_INVALID { reason, entryId }`), or by lot. `random` is the draw's seeding lot; the field comes sorted by player
  * id, so the same field gives the same seeds whatever order its entries were added in.
  */
 export const seedField = (

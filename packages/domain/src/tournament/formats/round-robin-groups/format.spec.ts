@@ -159,7 +159,10 @@ describe('roundRobinGroups.initialize', () => {
     );
     expect(res).toEqual({
       ok: false,
-      error: { code: 'ENTRIES_INVALID', details: { entries: 4, groupCount: 0 } },
+      error: {
+        code: 'ENTRIES_INVALID',
+        details: { reason: 'too-few', entries: 4, groupCount: 0 },
+      },
     });
   });
 
@@ -168,7 +171,10 @@ describe('roundRobinGroups.initialize', () => {
     const res = run(5, { qualifiersPerGroup: 1, rules: ittf(2), groupSize: 2 });
     expect(res).toEqual({
       ok: false,
-      error: { code: 'ENTRIES_INVALID', details: { entries: 5, groupCount: 3 } },
+      error: {
+        code: 'ENTRIES_INVALID',
+        details: { reason: 'too-few', entries: 5, groupCount: 3 },
+      },
     });
   });
 
@@ -196,7 +202,10 @@ describe('roundRobinGroups.initialize', () => {
     if (!cfg.ok) throw new Error('config');
     const dup = [entries(2)[0] as SeededEntry, { ...(entries(2)[0] as SeededEntry), seed: 2 }];
     const res = roundRobinGroups.initialize(stage, dup, cfg.value, seededRandom('s'));
-    expect(res).toMatchObject({ ok: false, error: { code: 'ENTRIES_INVALID' } });
+    expect(res).toEqual({
+      ok: false,
+      error: { code: 'ENTRIES_INVALID', details: { reason: 'duplicate-entry' } },
+    });
   });
 
   it('snake-seeds groups g1.. in seed order', () => {
