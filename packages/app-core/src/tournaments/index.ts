@@ -20,7 +20,12 @@ export {
   versionOf,
   type TournamentRead,
 } from './tournament-reader.js';
-export { projectFor, projectionInput } from './project.js';
+export {
+  projectFor,
+  projectionInput,
+  projectionRefusal,
+  type ProjectionRefusal,
+} from './project.js';
 export { toSummaryView, toTournamentView } from './view.js';
 export { checkPlan, toDomainPlan } from './plan-check.js';
 export type { TournamentRecord } from './tournament.record.js';

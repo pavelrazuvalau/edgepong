@@ -1,8 +1,13 @@
 import type { TournamentProjection } from '@edgepong/domain/tournament';
 import { checkStoredFold, occupies, type MatchLink, type MatchRecord } from '../matches/index.js';
-import type { AppCoreError, ImportDerivedReason } from '../shared/app-core-error.js';
-import { StorageError } from '../shared/storage-error.js';
-import { projectFor, type TournamentRead, type TournamentRecord } from '../tournaments/index.js';
+import type { AppCoreError } from '../shared/app-core-error.js';
+import {
+  projectFor,
+  projectionRefusal,
+  type ProjectionRefusal,
+  type TournamentRead,
+  type TournamentRecord,
+} from '../tournaments/index.js';
 import type { ValidatedSnapshot } from './exported-kinds.js';
 import { derivedInvalid } from './import-invalid.js';
 
@@ -85,14 +90,10 @@ function checkSeeds(s: ValidatedSnapshot): AppCoreError | null {
 
 /** Why the read path refused a stored tournament as corrupt data. */
 interface Refused {
-  readonly refused: ImportDerivedReason;
+  readonly refused: ProjectionRefusal;
 }
 
-/**
- * The projection of a stored tournament, or why the read path refuses it as corrupt data: `projectFor` throws
- * `STORAGE_CORRUPTED` with the domain's `TournamentErrorCode` (`projectionCorrupted`) or `invalid-record` for a
- * record it cannot use, so its reason is one of `ImportDerivedReason`.
- */
+/** The projection of a stored tournament, or why the read path refuses it as corrupt data (`projectionRefusal`). */
 function projectionOf(read: TournamentRead): TournamentProjection | Refused {
   try {
     const projected = projectFor(read);
@@ -100,10 +101,9 @@ function projectionOf(read: TournamentRead): TournamentProjection | Refused {
     if (projected === null) throw new Error('projectionOf: a draft tournament has no projection');
     return projected;
   } catch (thrown) {
-    if (thrown instanceof StorageError && thrown.code === 'STORAGE_CORRUPTED') {
-      return { refused: (thrown.details.reason ?? 'invalid-record') as ImportDerivedReason };
-    }
-    throw thrown;
+    const refused = projectionRefusal(thrown);
+    if (refused === undefined) throw thrown;
+    return { refused };
   }
 }
 

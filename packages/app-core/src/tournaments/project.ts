@@ -6,16 +6,18 @@ import {
   type ProjectionInput,
   type SeededEntry,
   type TournamentError,
+  type TournamentErrorCode,
   type TournamentProjection,
 } from '@edgepong/domain/tournament';
 import { fixtureResult } from '../matches/index.js';
 import type { RecordKind } from '../shared/records.js';
-import { StorageError, type StorageFailureReason } from '../shared/storage-error.js';
+import { StorageError } from '../shared/storage-error.js';
 import { inSeedOrder } from './entry-order.js';
 import { toDomainPlan } from './plan-check.js';
 import type { TournamentRead } from './tournament-reader.js';
 
-const corrupted = (kind: RecordKind, id: string, reason: StorageFailureReason): StorageError =>
+/** A stored record the projection cannot use: its only own reason besides the domain's refusal. */
+const corrupted = (kind: RecordKind, id: string, reason: 'invalid-record'): StorageError =>
   new StorageError('STORAGE_CORRUPTED', { kind, id, reason });
 
 /** The domain's refusal of stored tournament data, kept as a `StorageError` cause: named after its code. */
@@ -55,6 +57,19 @@ export const projectionCorrupted = (tournamentId: string, error: TournamentError
     },
     { cause: new TournamentRefusal(error) },
   );
+
+/** Why `projectFor` refused stored data: the domain's code, or a record it cannot use. */
+export type ProjectionRefusal = TournamentErrorCode | 'invalid-record';
+
+/**
+ * The refusal `projectFor` threw as `thrown`, read from what it builds itself — the `TournamentRefusal` cause of
+ * `projectionCorrupted`, or `corrupted`'s `invalid-record` — or undefined for any other throw (rethrow it).
+ */
+export function projectionRefusal(thrown: unknown): ProjectionRefusal | undefined {
+  if (!(thrown instanceof StorageError) || thrown.code !== 'STORAGE_CORRUPTED') return undefined;
+  if (thrown.cause instanceof TournamentRefusal) return thrown.cause.name;
+  return thrown.details.reason === 'invalid-record' ? 'invalid-record' : undefined;
+}
 
 /** The domain projection of stored data; an error cannot come from the commands, so it is corruption. */
 function project(read: TournamentRead, input: ProjectionInput): TournamentProjection {
