@@ -74,7 +74,8 @@ Rules:
 ### Log events from the application core
 
 The core logs through the injected `CoreLogger` port (never `console`); a failing logger never changes a result.
-Business lines are written after the commit, so a line never claims a change that did not commit. No user text
+Business lines are written after the commit, so a line never claims a change that did not commit; a command's
+line is `info`, or `warn` when the committed change carries something to look at (`BusinessLog.level`). No user text
 (names, correction reasons, error messages) and no score data goes into fields: only ids, `useCase`, `durationMs`,
 `errorCode` and other non-free-text values — codes, kinds and flags such as `status`, `rated`, `appended`,
 `outcomeKind`, `matches`, `full`, `conflicts`, `issues` (paths and Zod codes) and, on `usecase.failed`, `kind`,
@@ -124,7 +125,7 @@ infrastructure failures are thrown as `StorageError` with the original error as 
 | `CONCURRENT_MODIFICATION` | a record changed since it was read (two tabs or requests); never retried by the core | returned |
 | `TOURNAMENT_NOT_FOUND` | a referenced tournament does not exist | returned |
 | `TOURNAMENT_NOT_DRAFT` | the command needs a draft tournament (entries, plan, draw, delete) | returned |
-| `TOURNAMENT_NOT_DRAWN` | the command needs a drawn tournament (matches, withdraw, undo draw, cancel) | returned |
+| `TOURNAMENT_NOT_DRAWN` | the command needs a drawn tournament (start, record, void or correct a fixture's match, withdraw, undo draw, cancel) and it is a draft or cancelled (`details.status`): a cancelled tournament is read-only, a correction included | returned |
 | `TOURNAMENT_HAS_MATCHES` | the draw cannot be undone: a fixture already has a match | returned |
 | `ALREADY_ENTERED` | the player is already entered in the tournament | returned |
 | `NOT_ENTERED` | the player is not entered in the tournament | returned |
