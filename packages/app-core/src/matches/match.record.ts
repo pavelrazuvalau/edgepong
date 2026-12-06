@@ -20,7 +20,7 @@ const outcomeFitsStatus = (m: { status: string; outcome: unknown }): boolean =>
  * an outcome or none. `tournament` links the match to the fixture it plays (null for a league match; the
  * `byTournament` index skips it). `endedAt` is when the match reached its outcome — the finishing batch's time
  * for a live match, `playedAt` for one entered after the fact — null exactly while it has none; corrections and
- * voids keep it (it orders event disqualifications, TR-12).
+ * voids keep it (it orders event disqualifications, TR-12). Only a tournament match (`tournament` set) is `voided`.
  */
 export const MatchRecord = z
   .strictObject({
@@ -54,6 +54,11 @@ export const MatchRecord = z
   .refine((m) => (m.outcome === null) === (m.endedAt === null), {
     path: ['endedAt'],
     message: 'endedAt is set exactly when there is an outcome',
+  })
+  // Only the tournament flow voids a match (TR-11); a league match is deleted instead.
+  .refine((m) => m.status !== 'voided' || m.tournament !== null, {
+    path: ['status'],
+    message: 'only a tournament match is voided',
   })
   .readonly();
 export type MatchRecord = z.infer<typeof MatchRecord>;

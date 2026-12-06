@@ -44,6 +44,14 @@ describe('validateSnapshot (spec 4b §6.3 steps 2–4)', () => {
       );
     });
 
+    it('refuses a voided match without a tournament (S11)', () => {
+      const i = indexOf('match', (m) => !isLinked(m) && m['status'] === 'finished');
+      const id = row('match', i)['id'] as string;
+      expect(validateSnapshot(patched('match', i, { status: 'voided' }))).toEqual(
+        invalid({ step: 'schema', kind: 'match', id, path: `records.match.${i}.status` }),
+      );
+    });
+
     it('leaves out an id that is not well-formed (it could be any text)', () => {
       expect(validateSnapshot(patched('league', 0, { id: 'Ann Smith' }))).toEqual(
         invalid({ step: 'schema', kind: 'league', path: 'records.league.0.id' }),

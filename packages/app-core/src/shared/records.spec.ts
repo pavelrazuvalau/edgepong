@@ -27,6 +27,7 @@ describe('record schemas', () => {
   const f = contractFixtures();
   const [league, ann, bob] = [f.leagueId(), f.playerId(), f.playerId()];
   const match = { ...f.match(league, [ann, bob], 100), version: 1 };
+  const link = { tournamentId: f.tournamentId(), fixtureId: 'ko-r1-m1' };
   const issuesOf = (value: unknown) => {
     const parsed = RECORD_SCHEMAS.match.safeParse(value);
     return parsed.success ? [] : parsed.error.issues.map((i) => i.path.join('.'));
@@ -52,7 +53,14 @@ describe('record schemas', () => {
     ['voided', { kind: 'walkover', winner: 'B' }, []],
   ])('status %s with outcome %j → issues %j', (status, outcome, issues) => {
     const endedAt = outcome === null ? null : 100;
-    expect(issuesOf({ ...match, status, outcome, endedAt })).toEqual(issues);
+    const linked = status === 'voided' ? { tournament: link } : {};
+    expect(issuesOf({ ...match, status, outcome, endedAt, ...linked })).toEqual(issues);
+  });
+
+  it('voids only a tournament match (S11: a league match is deleted, never voided)', () => {
+    const voided = { ...match, status: 'voided', outcome: null, endedAt: null };
+    expect(issuesOf(voided)).toEqual(['status']);
+    expect(issuesOf({ ...voided, tournament: link })).toEqual([]);
   });
 
   it('has an end time exactly when it has an outcome (TR-12: the time a result orders out times)', () => {

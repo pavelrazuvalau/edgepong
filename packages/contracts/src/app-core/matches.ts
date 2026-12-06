@@ -101,7 +101,7 @@ export type LiveMatchState = z.infer<typeof LiveMatchState>;
  * A match as shown. `state` is present only while the match is live; `confirmation` names who confirmed the
  * result and when (MT-7); `endedAt` is when it reached its outcome (null without one), kept by corrections. `tournament` links a tournament match to the fixture it plays (null for a league
  * match; MT-5: tournament matches are part of league history). `rated` is whether the match is meant to count for
- * the rating: false for a friendly and for a `voided` match (TR-11), which keeps what it had but left the rating
+ * the rating: false for a friendly and for a `voided` match (TR-11; only a tournament match is voided), which keeps what it had but left the rating
  * for good; `matches.list` filters on this same value.
  */
 export const MatchView = z

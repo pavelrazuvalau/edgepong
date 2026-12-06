@@ -85,7 +85,8 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   since a record whose path meets a missing or null step has no entry — both stores resolve it so). `tournaments/`
   owns `tournament` and `tournamentEntry` (one per `[tournamentId, playerId]`); `matches` owns
   `tournamentHistory` (like `leagueHistory`) and links a match to a fixture by `match.tournament` (null for a
-  league match); a match `status` may be `voided` (spec 4b §4.1), and is then shown and listed as not rated
+  league match); a match `status` may be `voided` (spec 4b §4.1; a tournament match only, a record-level
+  refine), and is then shown and listed as not rated
   (`MatchView.rated` false, the `rated` filter of `matches.list` alike).
 - **Read → decide → commit.** A use case reads a consistent snapshot through `Store.read(tx => …)` (awaiting nothing
   but `ReadTx` inside it: an IndexedDB transaction ends at any other await), decides with pure code, and commits one
