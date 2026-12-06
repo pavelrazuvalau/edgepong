@@ -8,6 +8,7 @@ import {
   drawDirectly,
   leagueWith,
   memberId,
+  POOL_THEN_FINAL_PLAN,
 } from '../../testing/tournament-fixtures.js';
 import { ACTOR_ID } from '../../testing/use-case-setup.js';
 import { getTournament } from '../queries/get-tournament.query.js';
@@ -125,6 +126,33 @@ describe('recordFixtureResult (tournaments.recordResult, TR-8, TR-10, MT-7)', ()
     expect(await versionOf(s, 'leagueHistory', s.leagueId)).toBe(0);
   });
 
+  // Reg 3.7.5.1: the loser of an unfinished match scores 0 match points, but the match counts as played.
+  it.each(['retired', 'disqualified'] as const)(
+    'records a %s outcome in a group: played, 0 match points for the loser, not rated',
+    async (kind) => {
+      const s = await leagueWith(4);
+      const tournamentId = await draftWith(s, FOUR, POOL_THEN_FINAL_PLAN);
+      await drawDirectly(s.deps, tournamentId, FOUR);
+      // Bo1: A leaves (or is disqualified) at 3–5 in the only game.
+      const outcome: MatchOutcome = { kind, winner: 'B', games: [[3, 5]] };
+      const r = await record(s, tournamentId, 'pool-g1-r1-m1', { outcome });
+      expect(r).toMatchObject({ ok: true, value: { value: { status: 'finished', outcome } } });
+      if (!r.ok) throw new Error(r.error.code);
+      const { a, b } = r.value.value;
+      const v = await view(s, tournamentId);
+      expect(fixture(v, 'pool-g1-r1-m1')).toMatchObject({
+        status: 'done',
+        outcome,
+        derived: false,
+      });
+      const row = (playerId: string) => v.stages[0]?.standings.find((x) => x.playerId === playerId);
+      expect(row(b)).toMatchObject({ played: 1, won: 1, lost: 0, matchPoints: 2 });
+      expect(row(a)).toMatchObject({ played: 1, won: 0, lost: 1, matchPoints: 0 });
+      // Only a match played to the end is rated (isRatable, ADR-0008).
+      expect(await versionOf(s, 'leagueHistory', s.leagueId)).toBe(0);
+    },
+  );
+
   it('refuses a waiting knockout fixture: FIXTURE_NOT_READY', async () => {
     const { s, tournamentId } = await drawnFour();
     expect(await record(s, tournamentId, 'ko-r2-m1')).toEqual({
@@ -172,7 +200,11 @@ describe('recordFixtureResult (tournaments.recordResult, TR-8, TR-10, MT-7)', ()
 
   it('lets a player removed from the league after the draw play', async () => {
     const { s, tournamentId } = await drawnFour();
-    await removeMember(s.deps)(s.ctx, { leagueId: s.leagueId, playerId: OPPONENT_ID });
+    const removed = await removeMember(s.deps)(s.ctx, {
+      leagueId: s.leagueId,
+      playerId: OPPONENT_ID,
+    });
+    expect(removed.ok).toBe(true);
     const r = await record(s, tournamentId, 'ko-r1-m2');
     expect(r).toMatchObject({ ok: true, value: { value: { status: 'finished' } } });
     if (!r.ok) throw new Error(r.error.code);

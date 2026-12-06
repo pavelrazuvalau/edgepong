@@ -180,7 +180,7 @@ async function correctAQualifier(p: Played): Promise<Knockout> {
   const ready = stageOf(v, 'ko').fixtures.filter((f) => f.round === 1 && f.status === 'ready');
   const first = defined(ready[0], 'a ready first-round fixture');
   const second = defined(ready[1], 'a second ready first-round fixture');
-  // Of the four players in the two ready fixtures, three are runners-up: each fixture has one.
+  // Of the four players in the two ready fixtures, three are runners-up: each fixture has at least one.
   const runnerUp = defined(
     [sideOf(first, 'A'), sideOf(first, 'B')].find((id) => runnersUp.has(id)),
     'a runner-up',
@@ -281,29 +281,48 @@ async function withdrawAndFinish(p: Played, ko: Knockout): Promise<void> {
     'walkovers, recorded or derived, are not rated',
   ).toEqual(rows);
 
-  await record(p, readySemi.id, bo1(favourite(v, fixtureOf(v, readySemi.id))));
-  expectMoved(rows, await expectRatingFromLevelZero(p), [
-    sideOf(fixtureOf(v, readySemi.id), 'A'),
-    sideOf(fixtureOf(v, readySemi.id), 'B'),
-  ]);
+  await playTheRest(p, rows, { readySemiId: readySemi.id, byeHolder });
+}
+
+/**
+ * The ready semi-final (rated: both ratings move) and the final after the fact; then the final standings: champion,
+ * runner-up, and the two semi-final losers (rank 3 shared) — the played one, then the withdrawn bye holder.
+ */
+async function playTheRest(
+  p: Played,
+  rows: Awaited<ReturnType<typeof expectRatingFromLevelZero>>,
+  { readySemiId, byeHolder }: { readonly readySemiId: string; readonly byeHolder: string },
+): Promise<void> {
+  let v = await viewOf(p);
+  const semi = fixtureOf(v, readySemiId);
+  const semiWinner = favourite(v, semi);
+  await record(p, readySemiId, bo1(semiWinner));
+  expectMoved(rows, await expectRatingFromLevelZero(p), [sideOf(semi, 'A'), sideOf(semi, 'B')]);
   v = await viewOf(p);
   const final = defined(
     stageOf(v, 'ko').fixtures.find((f) => f.round === 3),
     'the final',
   );
   expect(final.status).toBe('ready');
-  const champion = sideOf(final, favourite(v, final));
-  await record(p, final.id, bo1(favourite(v, final)));
-  await expectFinished(p, champion);
+  const winner = favourite(v, final);
+  await record(p, final.id, bo1(winner));
+  const loserOf = (side: 'A' | 'B') => (side === 'A' ? 'B' : 'A');
+  await expectFinished(p, [
+    sideOf(final, winner),
+    sideOf(final, loserOf(winner)),
+    sideOf(semi, loserOf(semiWinner)),
+    byeHolder,
+  ]);
 }
 
-/** Complete: final standings led by the champion; the list says so too; levels 1 and 2 verify. */
-async function expectFinished(p: Played, champion: string): Promise<TournamentView> {
+/** Complete: final standings of all 12 entries led by `top4`; the list says so too; levels 1 and 2 verify. */
+async function expectFinished(p: Played, top4: readonly string[]): Promise<TournamentView> {
   const { core } = p.h;
   const v = await viewOf(p);
   expect(v.complete).toBe(true);
-  expect(v.finalStandings[0]?.playerId).toBe(champion);
-  expect(v.finalStandings.length).toBeGreaterThanOrEqual(8);
+  expect(v.finalStandings).toHaveLength(12);
+  const top = v.finalStandings.slice(0, 4);
+  expect(top.map((r) => [r.playerId, r.rank])).toEqual(top4.map((id, n) => [id, [1, 2, 3, 3][n]]));
   const list = must(await core.tournaments.list(p.ctx, { leagueId: p.leagueId }), 'list');
   expect(list).toMatchObject([{ id: p.tournamentId, complete: true, status: 'drawn' }]);
   const input = { leagueId: p.leagueId };

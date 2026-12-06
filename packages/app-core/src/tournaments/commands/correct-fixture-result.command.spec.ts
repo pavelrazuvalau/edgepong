@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { appendEvents, matchReader } from '../../matches/index.js';
 import { appError } from '../../shared/app-core-error.js';
+import { ChangeSet } from '../../shared/change-set.js';
 import { StorageError } from '../../shared/storage-error.js';
 import { seedLinkedMatch } from '../../testing/linked-matches.js';
 import { batch, BO1, holdNextCommit, OPPONENT_ID, points } from '../../testing/match-fixtures.js';
@@ -219,6 +220,28 @@ describe('correctFixtureResult (tournaments.correctResult, TR-11)', () => {
       code: 'STORAGE_CORRUPTED',
       details: { kind: 'tournament', id: tournamentId },
     });
+  });
+
+  it('throws STORAGE_CORRUPTED, not EVENT_REJECTED, when the stored log does not take the correction', async () => {
+    const { s, tournamentId } = await drawnTournament(KNOCKOUT_PLAN, FOUR);
+    const matchId = await recordOk(s, tournamentId, 'ko-r1-m1', won('A'));
+    // Corrupt data: a finished live-mode linked match with no log at all (startMatch writes match.started).
+    const match = await storedMatch(s, matchId);
+    if (match === undefined) throw new Error('recordOk stored no match');
+    const { version, ...fields } = match;
+    await s.deps.store.commit(ChangeSet.empty.put('match', { ...fields, mode: 'live' }, version));
+    const h = await tournamentHistoryOf(s, tournamentId);
+    const correcting = correct(s, { tournamentId, fixtureId: 'ko-r1-m1', outcome: won('A', 9) });
+    await expect(correcting).rejects.toBeInstanceOf(StorageError);
+    await expect(correcting).rejects.toMatchObject({
+      code: 'STORAGE_CORRUPTED',
+      details: { kind: 'matchEvent', id: matchId, reason: 'MATCH_NOT_STARTED' },
+    });
+    expect(await storedMatch(s, matchId)).toMatchObject({
+      version: version + 1,
+      outcome: won('A'),
+    });
+    expect(await tournamentHistoryOf(s, tournamentId)).toBe(h);
   });
 
   it('loses to a result recorded after it read: CONCURRENT_MODIFICATION, nothing written', async () => {

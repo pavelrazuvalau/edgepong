@@ -147,10 +147,19 @@ export const TOURNAMENT_RUN: Record<
     const started = await w.h.core.tournaments.startMatch(w.ctx, input);
     return started.ok ? playSome(w, started.value.id) : started.error.code;
   },
+  // A live fixture match voided; with none live, one is started on an open fixture first, so every seed that
+  // reaches a drawn tournament voids (the suite asserts that it does).
   tournamentVoid: async (w, leagueId) => {
-    const chosen = await someFixture(w, leagueId, (f) => f.matchStatus === 'live');
+    const chosen =
+      (await someFixture(w, leagueId, (f) => f.matchStatus === 'live')) ??
+      (await someFixture(w, leagueId, isOpen));
     if (chosen === undefined) return 'skip';
     const input = { tournamentId: chosen.v.id, fixtureId: chosen.f.id };
+    if (chosen.f.matchStatus !== 'live') {
+      const start = { ...input, firstServer: 'A', leftSide: 'A' };
+      const started = await w.h.core.tournaments.startMatch(w.ctx, start);
+      if (!started.ok) return started.error.code;
+    }
     return outcomeOf(await w.h.core.tournaments.voidMatch(w.ctx, input));
   },
   // A correction that would void later results is confirmed with exactly the list the core reports (§5.3).

@@ -126,9 +126,12 @@ describe('cancelTournament (spec 4b §5.1)', () => {
   it('cancels a drawn tournament without matches', async () => {
     const s = await leagueWith(4);
     const tournamentId = await drawnFour(s);
+    const before = (await stored(s, 'tournament', tournamentId))?.version;
+    if (before === undefined) throw new Error('no stored tournament');
+    // The view version is `<tournament version>.<tournamentHistory>`: the cancel puts the tournament once.
     expect(await cancelTournament(s.deps)(s.ctx, { tournamentId })).toMatchObject({
       ok: true,
-      value: { value: { status: 'cancelled', version: '7.0' } },
+      value: { value: { status: 'cancelled', version: `${before + 1}.0` } },
     });
   });
 

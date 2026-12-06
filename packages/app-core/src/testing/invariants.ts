@@ -122,6 +122,12 @@ export async function runInvariantSeed(makeStore: MakeStore, seed: number): Prom
   for (const kind of ['tournamentDraw', 'tournamentLive', 'tournamentCorrect'] as const) {
     expect(played, `seed ${seed}: tournaments were drawn, played and corrected`).toContain(kind);
   }
+  // And a linked match was voided: by a void, a confirmed correction that voids, or a cancel with a live match.
+  const voided = await w.h.racing.store.read(
+    async (tx) =>
+      (await tx.all('match')).filter((m) => m.tournament !== null && m.status === 'voided').length,
+  );
+  expect(voided, `seed ${seed}: linked matches voided`).toBeGreaterThan(0);
   await located(`seed ${seed}: export → import`, () =>
     checkRoundTrip(w, makeStore, `seed ${seed}`),
   );
@@ -187,12 +193,13 @@ async function checkLeagues(w: World, step: Step, where: string): Promise<number
  * (`random-commands.ts`, tournament ones included; domain `seededRandom`) through `createAppCore` on a new store
  * from `makeStore`, with every league and its tournaments checked after every step, and an export → import
  * round trip at the end. Every drawn command is valid by construction, so any rejection fails too. Uses only the
- * `Store` port: runs against every implementation.
+ * `Store` port: runs against every implementation. The default seeds are ones whose run draws, plays live,
+ * corrects and voids a linked match (the per-seed guards check it; seed 3 never voided, so 5 replaced it).
  */
 export function describeInvariants(
   name: string,
   makeStore: MakeStore,
-  seeds: readonly number[] = [1, 2, 3, 42, 1337],
+  seeds: readonly number[] = [1, 2, 5, 42, 1337],
 ): void {
   describe(`invariants (spec 4a §5.4): ${name}`, () => {
     for (const seed of seeds) {
