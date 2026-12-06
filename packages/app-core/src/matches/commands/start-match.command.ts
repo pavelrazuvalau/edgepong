@@ -45,6 +45,7 @@ export const startMatch = defineCommand<StartMatchInput, MatchView>(
       status: 'live',
       outcome: null,
       playedAt: now,
+      endedAt: null,
       confirmation: null,
       deletedAt: null,
       tournament: null,

@@ -87,12 +87,15 @@ describe('appendEvents: finishing (LV-9, MT-7)', () => {
     expect(r.value.value.view).not.toHaveProperty('state');
     expect(r.value.events).toEqual([{ type: 'MatchFinished', leagueId: s.leagueId, matchId }]);
     const { match, events, history } = await storedMatch(s, matchId);
+    // Ended now, a minute after its start (`playedAt`).
     expect(match).toMatchObject({
       status: 'finished',
       outcome,
       confirmation,
       version: 2,
       updatedAt: s.clock.now(),
+      playedAt: s.clock.now() - 60_000,
+      endedAt: s.clock.now(),
     });
     expect(events.map((e) => e.seq)).toEqual(Array.from({ length: 15 }, (_, i) => i + 1));
     expect(history).toMatchObject({ version: 1 });
@@ -132,7 +135,9 @@ describe('appendEvents: finishing (LV-9, MT-7)', () => {
     expect(r).toMatchObject({
       ok: true,
       value: {
-        value: { view: { status: 'abandoned', outcome: null, confirmation: null } },
+        value: {
+          view: { status: 'abandoned', outcome: null, confirmation: null, endedAt: null },
+        },
         events: [{ type: 'MatchFinished' }],
       },
     });
@@ -162,6 +167,7 @@ describe('appendEvents: finishing (LV-9, MT-7)', () => {
             status: 'abandoned',
             outcome: { kind: 'retired', winner: 'A', games: [[2, 0]] },
             confirmation: { by: ACTOR_ID },
+            endedAt: s.clock.now(),
           },
         },
       },

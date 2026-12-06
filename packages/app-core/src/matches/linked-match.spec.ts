@@ -97,6 +97,7 @@ describe('linkedMatchDraft (spec 4b §5.2)', () => {
       status: 'live',
       outcome: null,
       playedAt: 40,
+      endedAt: null,
       confirmation: null,
       deletedAt: null,
       tournament: link,
@@ -118,6 +119,9 @@ describe('linkedMatchDraft (spec 4b §5.2)', () => {
       mode: 'after-the-fact',
       status: 'finished',
       outcome: played,
+      playedAt: 40,
+      // Ended at the time of play, not at the command (`now` 50).
+      endedAt: 40,
       confirmation,
       tournament: link,
     });

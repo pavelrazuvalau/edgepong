@@ -59,6 +59,7 @@ async function decide(
   });
   if (!confirmation.ok) return confirmation;
 
+  const playedAt = input.playedAt ?? now;
   const match: RecordDraft<'match'> = {
     id: newMatchId(deps),
     leagueId: league.id,
@@ -70,7 +71,8 @@ async function decide(
     mode: 'after-the-fact',
     status: 'finished',
     outcome: outcome.value,
-    playedAt: input.playedAt ?? now,
+    playedAt,
+    endedAt: playedAt,
     confirmation: confirmation.value,
     deletedAt: null,
     tournament: null,

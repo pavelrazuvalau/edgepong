@@ -37,9 +37,11 @@ const dump = (store: Store) =>
     return Object.fromEntries(kinds) as Record<RecordKind, readonly AnyRecord[]>;
   });
 
-/** A match as v1 code stored it: without the `tournament` link. */
+/** A match as v1 code stored it: without the `tournament` link and the `endedAt` time. */
 const asV1 = (kind: RecordKind, r: AnyRecord): unknown =>
-  kind === 'match' ? Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'tournament')) : r;
+  kind === 'match'
+    ? Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'tournament' && k !== 'endedAt'))
+    : r;
 
 /** Writes `records` with the raw API into a database built by the v1 migration only. */
 async function v1Database(name: string, records: Record<RecordKind, readonly AnyRecord[]>) {
@@ -133,6 +135,33 @@ describe('migration v1 → v2 over 4a data', () => {
     const board = value(await core.rating.leaderboard(ctx, { leagueId }));
     expect(board.rows.map((r) => r.ratedMatches)).toEqual([2, 2]);
     expect(value(await core.matches.verify(ctx, { leagueId })).ok).toBe(true);
+  });
+});
+
+describe('migration v1 → v2: the end time of a match', () => {
+  it('backfills endedAt = updatedAt for a match with an outcome, null for one without', async () => {
+    const source = createInMemoryStore();
+    await seed(source, new SequentialIds());
+    const before = await dump(source);
+    // Give the finished match a last write later than its play time, so the backfill's source shows.
+    const records = {
+      ...before,
+      match: before.match.map((m) =>
+        'outcome' in m && m.outcome !== null ? { ...m, updatedAt: 5000 } : m,
+      ),
+    };
+    const name = nextName();
+    await v1Database(name, records);
+
+    const store = await openIndexedDbStore({ name });
+    open.push(store);
+    const matches = (await dump(store)).match.map((m) =>
+      'endedAt' in m ? [m.status, m.endedAt] : [m.id, 'no endedAt'],
+    );
+    expect(matches.sort()).toEqual([
+      ['finished', 5000],
+      ['live', null],
+    ]);
   });
 });
 

@@ -47,11 +47,18 @@ describe('correctResult: an after-the-fact match (MT-4)', () => {
   it('replaces the outcome, re-confirms, bumps the watermark, reports and logs without the reason', async () => {
     const s = await leagueWithTwo();
     const matchId = await recordJ3(s);
+    const endedAt = s.clock.now();
     s.clock.advance(30);
     const r = await correct(s, matchId, threeNil);
     if (!r.ok) throw new Error(r.error.code);
     const confirmation = { by: ACTOR_ID, at: s.clock.now() };
-    expect(r.value.value).toMatchObject({ outcome: threeNil, status: 'finished', confirmation });
+    // The end time stays: a correction changes the result, not when the match was played.
+    expect(r.value.value).toMatchObject({
+      outcome: threeNil,
+      status: 'finished',
+      confirmation,
+      endedAt,
+    });
     expect(r.value.events).toEqual([{ type: 'MatchCorrected', leagueId: s.leagueId, matchId }]);
     const { match, events, history } = await storedMatch(s, matchId);
     expect(match).toMatchObject({
@@ -157,6 +164,8 @@ describe('correctResult: a live-mode match (MT-4, ADR-0006)', () => {
     const s = await leagueWithTwo();
     const matchId = await finishedLive(s);
     expect((await storedMatch(s, matchId)).history).toMatchObject({ version: 1 });
+    const endedAt = s.clock.now();
+    s.clock.advance(500);
     const r = await correct(s, matchId, walkover);
     expect(r).toMatchObject({
       ok: true,
@@ -166,7 +175,13 @@ describe('correctResult: a live-mode match (MT-4, ADR-0006)', () => {
       },
     });
     const { match, events, history } = await storedMatch(s, matchId);
-    expect(match).toMatchObject({ status: 'finished', outcome: walkover, rated: true, version: 3 });
+    expect(match).toMatchObject({
+      status: 'finished',
+      outcome: walkover,
+      rated: true,
+      version: 3,
+      endedAt,
+    });
     expect(events.map((e) => e.seq)).toEqual(Array.from({ length: 16 }, (_, i) => i + 1));
     expect(events.slice(1, 15).every((e) => e.event.type === 'point.won')).toBe(true);
     const corrected: ScoreEvent = { type: 'result.corrected', outcome: walkover, reason: REASON };
@@ -186,10 +201,20 @@ describe('correctResult: a live-mode match (MT-4, ADR-0006)', () => {
       error: appError('CONFIRMATION_REQUIRED'),
     });
     const played = { kind: 'played', winner: 'B', games: [[5, 11]] };
+    const abandonedAt = s.clock.now();
+    s.clock.advance(500);
     const r = await correct(s, matchId, played);
+    // It had no outcome, so no end time: the correction gives both — the end is when it was abandoned.
     expect(r).toMatchObject({
       ok: true,
-      value: { value: { status: 'finished', outcome: played, confirmation: { by: ACTOR_ID } } },
+      value: {
+        value: {
+          status: 'finished',
+          outcome: played,
+          confirmation: { by: ACTOR_ID },
+          endedAt: abandonedAt,
+        },
+      },
     });
     expect((await storedMatch(s, matchId)).history).toMatchObject({ version: 1 });
   });

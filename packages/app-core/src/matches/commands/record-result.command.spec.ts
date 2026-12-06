@@ -45,6 +45,7 @@ describe('recordResult (MT-2, MT-3, MT-7)', () => {
       status: 'finished',
       outcome: J3_OUTCOME,
       playedAt: s.clock.now(),
+      endedAt: s.clock.now(),
       confirmation,
       rules: { gamesToWin: 3, pointsPerGame: 11 },
     });
@@ -66,7 +67,10 @@ describe('recordResult (MT-2, MT-3, MT-7)', () => {
     const s = await leagueWithTwo();
     const outcome = { kind: 'played', winner: 'B', games: [[3, 11]] };
     const r = await recordResult(s.deps)(s.ctx, input(s, { playedAt: 42, rules: BO1, outcome }));
-    expect(r).toMatchObject({ ok: true, value: { value: { playedAt: 42, rules: BO1, outcome } } });
+    expect(r).toMatchObject({
+      ok: true,
+      value: { value: { playedAt: 42, endedAt: 42, rules: BO1, outcome } },
+    });
   });
 
   it('accepts 11-9 11-9 11-9 in a best of five', async () => {

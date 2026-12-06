@@ -38,7 +38,9 @@ describe('validateSnapshot (spec 4b §6.3 step 5)', () => {
     it('refuses a live match whose stored status is not the fold of its log', () => {
       const i = indexOf('match', isLiveRunning);
       const outcome = { kind: 'walkover', winner: 'A' };
-      expect(validateSnapshot(patched('match', i, { status: 'abandoned', outcome }))).toEqual(
+      expect(
+        validateSnapshot(patched('match', i, { status: 'abandoned', outcome, endedAt: 1 })),
+      ).toEqual(
         invalid({
           step: 'derived',
           kind: 'match',

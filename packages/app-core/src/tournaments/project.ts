@@ -101,8 +101,8 @@ function inPlayOrder(
 
 /**
  * The domain input of a drawn tournament (spec 4b §4.2, §5.4): its plan, its entries by seed, the lot seed of
- * its draw, the results of its linked matches (`fixtureResult`) in play order — each `at` its match's `updatedAt`,
- * the last write (its result or the correction that set it), which orders event disqualifications (TR-12) — its
+ * its draw, the results of its linked matches (`fixtureResult`) in play order — each `at` its match's `endedAt`,
+ * when it reached its outcome (kept by corrections), which orders event disqualifications (TR-12) — its
  * withdrawn entries, and the fixtures a live match occupies. Stored data the domain refuses throws `STORAGE_CORRUPTED`.
  */
 export function projectionInput(read: TournamentRead): ProjectionInput {
@@ -115,9 +115,10 @@ export function projectionInput(read: TournamentRead): ProjectionInput {
   };
   const results = read.matches.flatMap((m) => {
     const outcome = fixtureResult(m);
-    return outcome === null || m.tournament === null
-      ? []
-      : [{ fixtureId: m.tournament.fixtureId, outcome, at: m.updatedAt }];
+    if (outcome === null || m.tournament === null) return [];
+    // The record schema ties `endedAt` to the outcome; null here is corrupt data.
+    if (m.endedAt === null) throw corrupted('match', m.id, 'invalid-record');
+    return [{ fixtureId: m.tournament.fixtureId, outcome, at: m.endedAt }];
   });
   return {
     ...draw,

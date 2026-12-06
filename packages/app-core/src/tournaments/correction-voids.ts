@@ -1,7 +1,7 @@
 import type { MatchOutcome } from '@edgepong/contracts';
 import { err, ok, type Result } from '@edgepong/domain';
 import { simulateCorrection, type FixtureId } from '@edgepong/domain/tournament';
-import { occupies, type MatchRecord } from '../matches/index.js';
+import { correctedEnd, occupies, type MatchRecord } from '../matches/index.js';
 import { appError, type AppCoreError } from '../shared/app-core-error.js';
 import { StorageError, type StorageFailureReason } from '../shared/storage-error.js';
 import { projectionCorrupted, projectionInput } from './project.js';
@@ -25,14 +25,14 @@ export interface CorrectionVoids {
  * The domain's `simulateCorrection` over the read path's input (spec 4b §5.3 step 2): `started` = the fixtures a
  * linked match holds (`occupies`: live, or ended with a result), the corrected one excluded; each fixture it voids
  * is named by the match that holds it. The caller has checked that `fixtureId` has a result. A domain error, or a
- * voided fixture no match holds, cannot come from stored data the commands wrote: `STORAGE_CORRUPTED`. `now` is
- * the correction's time: the corrected match's `updatedAt`, so the result's `at` as the read path will see it.
+ * voided fixture no match holds, cannot come from stored data the commands wrote: `STORAGE_CORRUPTED`. The
+ * corrected result is timed as the read path will see it: `correctedEnd(corrected)`, the end a correction keeps.
  */
 export function correctionVoids(
   read: TournamentRead,
   fixtureId: string,
   outcome: MatchOutcome,
-  now: number,
+  corrected: Pick<MatchRecord, 'endedAt' | 'updatedAt'>,
 ): CorrectionVoids {
   const holders = new Map<FixtureId, MatchRecord>();
   for (const m of read.matches) {
@@ -41,7 +41,7 @@ export function correctionVoids(
   const started = [...holders.keys()].filter((id) => id !== fixtureId);
   const simulated = simulateCorrection({
     ...projectionInput(read),
-    correction: { fixtureId: fixtureId as FixtureId, outcome, at: now },
+    correction: { fixtureId: fixtureId as FixtureId, outcome, at: correctedEnd(corrected) },
     started,
   });
   if (!simulated.ok) throw projectionCorrupted(read.tournament.id, simulated.error);

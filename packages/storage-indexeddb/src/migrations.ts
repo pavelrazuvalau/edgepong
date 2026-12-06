@@ -86,8 +86,9 @@ function createV2Indexes(store: IDBObjectStore, indexes: readonly IndexSpec[]): 
 
 /**
  * v2: the tournament stores and `match.byTournament` (a match with `tournament: null` has no entry in it). Every
- * stored match gains `tournament: null` — the strict v2 schema refuses a match without it — with its `version`
- * and `updatedAt` kept: the data it holds is the same. The cursor runs in the `versionchange` transaction, so a
+ * stored match gains `tournament: null` and `endedAt` — the strict v2 schema refuses a match without them — with
+ * its `version` and `updatedAt` kept. `endedAt` is `updatedAt` for a match with an outcome (v1 kept no end time;
+ * its last write is the end of play or a correction since), else null. The cursor runs in the `versionchange` transaction, so a
  * failed write aborts the whole upgrade (reported as `migration-failed` for version 2 with its cause).
  */
 const v2: Migration = (db, tx, { guard }) => {
@@ -102,7 +103,9 @@ const v2: Migration = (db, tx, { guard }) => {
   walk.onsuccess = guard(() => {
     const cursor = walk.result;
     if (cursor === null) return;
-    cursor.update({ ...(cursor.value as object), tournament: null });
+    const match = cursor.value as { readonly outcome?: unknown; readonly updatedAt?: unknown };
+    const endedAt = match.outcome === null || match.outcome === undefined ? null : match.updatedAt;
+    cursor.update({ ...match, tournament: null, endedAt });
     cursor.continue();
   });
 };

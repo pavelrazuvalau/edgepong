@@ -47,6 +47,15 @@ export function checkCorrectable(
 }
 
 /**
+ * When a corrected match ended: its `endedAt`, kept by a correction; a match abandoned without an outcome has none
+ * and ended at its last write, the abandonment (nothing else writes such a match).
+ */
+export const correctedEnd = (match: {
+  readonly endedAt: number | null;
+  readonly updatedAt: number;
+}): number => match.endedAt ?? match.updatedAt;
+
+/**
  * Adds the correction of `match` to `changes` (spec 4a §7, 4b §5.3): after the fact the outcome is replaced; a
  * live-mode match appends `result.corrected` to its log (ADR-0006: never rewritten) and stores the re-fold. The
  * match is put with its read version; the league watermark is bumped when the match counts for the rating before
@@ -69,6 +78,8 @@ export async function applyCorrection(
     ...fields,
     status: result.status,
     outcome: result.outcome,
+    // Kept: a correction changes the result, not when play ended.
+    endedAt: result.outcome === null ? null : correctedEnd(match),
     confirmation,
     updatedAt: now,
   };

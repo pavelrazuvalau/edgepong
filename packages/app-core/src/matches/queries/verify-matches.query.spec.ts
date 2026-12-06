@@ -102,6 +102,7 @@ describe('matches.verify (spec 4a §5.4)', () => {
     });
     await overwrite(s.deps.store, 'match', noOutcome, {
       outcome: { kind: 'disqualified', winner: 'A', games: [[2, 0]] },
+      endedAt: 1,
     });
 
     expect(await verify(s)).toEqual(
@@ -168,7 +169,11 @@ describe('matches.verify (spec 4a §5.4)', () => {
   it('reports a finished live match stored as still live', async () => {
     const s = await leagueWithTwo();
     const matchId = await finishedLive(s);
-    await overwrite(s.deps.store, 'match', matchId, { status: 'live', outcome: null });
+    await overwrite(s.deps.store, 'match', matchId, {
+      status: 'live',
+      outcome: null,
+      endedAt: null,
+    });
     expect(await verify(s)).toEqual(result(s, [{ level: 1, kind: 'match', id: matchId }]));
   });
 

@@ -36,6 +36,7 @@ describe('startMatch (MT-1)', () => {
       status: 'live',
       outcome: null,
       playedAt: s.clock.now(),
+      endedAt: null,
       confirmation: null,
       state: { status: 'in-progress', server: 'B', receiver: 'A', leftEnd: 'A', current: [0, 0] },
     });

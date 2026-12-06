@@ -19,7 +19,8 @@ export interface Finish {
 }
 
 /**
- * Adds the end of a live match to `changes` (spec 4a §5.3, §7): the folded status and outcome with the MT-7
+ * Adds the end of a live match to `changes` (spec 4a §5.3, §7): the folded status and outcome, `endedAt` = now
+ * when there is an outcome, with the MT-7
  * confirmation on the match, a watermark bump when the result counts for the rating, and a tournament watermark
  * bump when the match is linked (spec 4b §5.2).
  */
@@ -41,6 +42,7 @@ export async function finishMatch(
     ...fields,
     status: state.status,
     outcome: state.outcome,
+    endedAt: state.outcome === null ? null : now,
     confirmation: confirmation.value,
     updatedAt: now,
   };

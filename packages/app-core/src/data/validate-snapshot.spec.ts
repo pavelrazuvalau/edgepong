@@ -32,6 +32,18 @@ describe('validateSnapshot (spec 4b §6.3 steps 2–4)', () => {
       );
     });
 
+    it('refuses a match with an outcome and no end time, and one without the field (TR-12)', () => {
+      const i = indexOf('match', (m) => m['outcome'] !== null);
+      const id = row('match', i)['id'] as string;
+      const path = `records.match.${i}.endedAt`;
+      expect(validateSnapshot(patched('match', i, { endedAt: null }))).toEqual(
+        invalid({ step: 'schema', kind: 'match', id, path }),
+      );
+      expect(validateSnapshot(patched('match', i, { endedAt: undefined }))).toEqual(
+        invalid({ step: 'schema', kind: 'match', id, path }),
+      );
+    });
+
     it('leaves out an id that is not well-formed (it could be any text)', () => {
       expect(validateSnapshot(patched('league', 0, { id: 'Ann Smith' }))).toEqual(
         invalid({ step: 'schema', kind: 'league', path: 'records.league.0.id' }),

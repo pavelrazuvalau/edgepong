@@ -65,6 +65,8 @@ export function linkedMatchDraft(
     status: mode === 'live' ? 'live' : 'finished',
     outcome,
     playedAt,
+    // After the fact the time of play is the only known end; a live match has none yet.
+    endedAt: outcome === null ? null : playedAt,
     confirmation,
     deletedAt: null,
     tournament: link,

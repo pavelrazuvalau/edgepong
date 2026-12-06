@@ -120,6 +120,10 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   A deleted match stays a record (`deletedAt`): `matches.get` and every command on it (`appendEvents`,
   `correctResult`, `setRated`, `delete`) return `MATCH_DELETED` ("gone"), never `MATCH_NOT_FOUND` ("never
   existed"); as a `matches.list` cursor it keeps its place.
+  A match has two times of play: `playedAt` (a live match's start; the time given for one entered after the fact)
+  and `endedAt`, when it reached its outcome — the finishing batch's time for a live match, `playedAt` after the
+  fact, null exactly while it has no outcome (a record refine). Corrections and voids keep `endedAt`; a match
+  abandoned without an outcome and corrected later ends at its abandonment (`correctedEnd`). `MatchView` carries it.
 - **Tournament matches in `matches`** (spec 4b §4.1, §5.2): a linked match (`match.tournament`) is listed with
   its link (MT-5) and changed only through its tournament — `matches.correctResult`, `delete` and `setRated` on it
   are `MATCH_MANAGED_BY_TOURNAMENT` before any other check but not-found/deleted. `matches/index.ts` gives
@@ -138,7 +142,7 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   (`project.ts`): the tournament, its entries and its kept linked matches (`tournamentMatchPort.linked`) become
   the domain's `ProjectionInput` — entries by seed (`entryId` = player id), the draw's lot seed, the results
   `fixtureResult` gives in play order (stage, round, fixture id; never storage or finish-time order), each with its
-  match's `updatedAt` as `at` (the last write: its result or the correction that set it; it orders event
+  match's `endedAt` as `at` (when it reached its outcome, kept by corrections; it orders event
   disqualifications, TR-12), the withdrawn entries, and the fixtures a live match occupies — and
   `projectTournament` decides; the view's standing rows carry its `disqualified` flag. A draft has no
   projection; a domain error on stored data throws `STORAGE_CORRUPTED` naming the tournament, the domain code as
@@ -247,7 +251,8 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   for `commit`. Versioned migrations (`MIGRATIONS`, `DB_VERSION` = their count,
   LM-3) run in `onupgradeneeded` from the stored version; a shipped migration is written out, never derived from
   `INDEXES`. v2 (spec 4b §4.3) adds the tournament stores and `match.byTournament`, and rewrites every stored match
-  with `tournament: null` through a cursor in the `versionchange` transaction (`version` and `updatedAt` kept).
+  with `tournament: null` and `endedAt` (`updatedAt` for a match with an outcome — v1 kept no end time — else
+  null) through a cursor in the `versionchange` transaction (`version` and `updatedAt` kept).
   A migration that throws, or a request of the upgrade that fails later (a migration wraps its request callbacks
   with the runner's `guard`), is `STORAGE_UNAVAILABLE { reason: 'migration-failed', version }` with the real error
   as the cause; the upgrade is rolled back. A newer database is `STORAGE_VERSION_UNSUPPORTED`; an upgrade blocked by another tab is
@@ -544,9 +549,10 @@ both-out fixture before it knew one side's out time, so a later stage got other 
 it finds every entry it knew (at most entries more passes): the flags and walkovers are those of that pass. Without a
 `disqualified` result one pass is enough. Standing rows (`TournamentStanding`, stage and final) carry `disqualified: true` for such an entry:
 its place is forfeited, ranks are computed as without it and nobody moves up. Correcting or voiding one of the two
-disqualifications re-projects without them. A correction also re-times its result: the app core's `at` is the match's
-`updatedAt`, so correcting only the score of a disqualification (still `disqualified`) moves its `at` to the
-correction time, which can move the entry's out time later and change a both-out walkover. A withdrawal alone never sets the flag.
+disqualifications re-projects without them. A correction never re-times its result: the app core's `at` is the
+match's `endedAt`, which a correction keeps, so correcting only the score of a disqualification leaves the entry's out
+time where it was; a result entered late counts from when it was played (`playedAt`), not from when it was entered.
+A withdrawal alone never sets the flag.
 
 A result correction in an earlier stage is checked with `simulateCorrection(input)`: it takes one object
 (plan, entries, seed, results, `withdrawn`, `occupied`, the corrected `GivenResult` — `at` the time of the

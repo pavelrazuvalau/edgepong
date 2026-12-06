@@ -13,8 +13,10 @@ import {
 import { ACTOR_ID } from '../../testing/use-case-setup.js';
 import { getTournament } from '../queries/get-tournament.query.js';
 import { cancelTournament } from './cancel-tournament.command.js';
+import { correctFixtureResult } from './correct-fixture-result.command.js';
 import { recordFixtureResult } from './record-fixture-result.command.js';
 import { startFixtureMatch } from './start-fixture-match.command.js';
+import { withdrawEntry } from './withdraw-entry.command.js';
 
 type Setup = Awaited<ReturnType<typeof leagueWith>>;
 
@@ -72,6 +74,7 @@ describe('recordFixtureResult (tournaments.recordResult, TR-8, TR-10, MT-7)', ()
       status: 'finished',
       outcome: played,
       playedAt: 1234,
+      endedAt: 1234,
       confirmation: { by: ACTOR_ID, at: s.clock.now() },
       tournament: { tournamentId, fixtureId: 'ko-r1-m1' },
     });
@@ -108,7 +111,7 @@ describe('recordFixtureResult (tournaments.recordResult, TR-8, TR-10, MT-7)', ()
     s.clock.advance(7);
     expect(await record(s, tournamentId, 'ko-r1-m1')).toMatchObject({
       ok: true,
-      value: { value: { playedAt: s.clock.now() } },
+      value: { value: { playedAt: s.clock.now(), endedAt: s.clock.now() } },
     });
   });
 
@@ -267,16 +270,87 @@ describe('recordFixtureResult: event disqualification (TR-12)', () => {
     return f;
   };
 
-  /** `winner` beats `loser` by disqualification (an open Bo1 game, 5–3). */
-  async function disqualify(s: Setup, tournamentId: string, winner: string, loser: string) {
+  /** A disqualification won by `winnerSide` (an open Bo1 game, `won`–3). */
+  const dq = (winnerSide: 'A' | 'B', won = 5) => ({
+    kind: 'disqualified' as const,
+    winner: winnerSide,
+    games: [winnerSide === 'A' ? [won, 3] : [3, won]] as [number, number][],
+  });
+
+  /** `winner` beats `loser` by disqualification (an open Bo1 game, 5–3), played at `playedAt` if given. */
+  async function disqualify(
+    s: Setup,
+    tournamentId: string,
+    winner: string,
+    loser: string,
+    playedAt?: number,
+  ) {
     const f = fixtureOf(await view(s, tournamentId), winner, loser);
-    const side = f.a.kind === 'player' && f.a.playerId === winner ? 'A' : 'B';
-    const games: [number, number][] = [side === 'A' ? [5, 3] : [3, 5]];
+    const side: 'A' | 'B' = f.a.kind === 'player' && f.a.playerId === winner ? 'A' : 'B';
     const r = await record(s, tournamentId, f.id, {
-      outcome: { kind: 'disqualified', winner: side, games },
+      outcome: dq(side),
+      ...(playedAt === undefined ? {} : { playedAt }),
     });
     if (!r.ok) throw new Error(r.error.code);
+    return { fixtureId: f.id, side };
   }
+
+  /** The derived walkover of `x` v `y`: the player it went to. */
+  async function walkoverWinner(s: Setup, tournamentId: string, x: string, y: string) {
+    const f = fixtureOf(await view(s, tournamentId), x, y);
+    expect(f).toMatchObject({ status: 'done', derived: true, outcome: { kind: 'walkover' } });
+    const side = f.outcome?.winner === 'A' ? f.a : f.b;
+    return side.kind === 'player' ? side.playerId : null;
+  }
+
+  it('orders out times by the end of play, not by when a result was entered (CR-1)', async () => {
+    const { s, tournamentId } = await drawnPool();
+    const [p1, p2, p3, p4] = FOUR.map(String) as [string, string, string, string];
+    const t = s.clock.now();
+    s.clock.advance(10);
+    await disqualify(s, tournamentId, p1, p4);
+    s.clock.advance(40);
+    expect((await withdrawEntry(s.deps)(s.ctx, { tournamentId, playerId: p3 })).ok).toBe(true);
+    s.clock.advance(50);
+    // Played at t + 20, entered at t + 100: P4 is out at t + 20, before P3's withdrawal at t + 50.
+    await disqualify(s, tournamentId, p2, p4, t + 20);
+    // Both out: the later one, P3, gets the walkover.
+    expect(await walkoverWinner(s, tournamentId, p3, p4)).toBe(p3);
+  });
+
+  it('keeps the out time when the first disqualification is corrected to another disqualification (TR-11)', async () => {
+    const { s, tournamentId } = await drawnPool();
+    const [p1, p2, p3, p4] = FOUR.map(String) as [string, string, string, string];
+    s.clock.advance(10);
+    const first = await disqualify(s, tournamentId, p1, p4);
+    s.clock.advance(10);
+    await disqualify(s, tournamentId, p2, p4);
+    s.clock.advance(30);
+    expect((await withdrawEntry(s.deps)(s.ctx, { tournamentId, playerId: p3 })).ok).toBe(true);
+    expect(await walkoverWinner(s, tournamentId, p3, p4)).toBe(p3);
+
+    s.clock.advance(150);
+    const corrected = await correctFixtureResult(s.deps)(s.ctx, {
+      tournamentId,
+      fixtureId: first.fixtureId,
+      outcome: dq(first.side, 7),
+      reason: 'score typo',
+      ...confirmed,
+    });
+    expect(corrected.ok).toBe(true);
+    // Still out at its second disqualification's end (t + 20), before P3 (t + 50): nothing moves.
+    expect(await walkoverWinner(s, tournamentId, p3, p4)).toBe(p3);
+    const flags = (await view(s, tournamentId)).stages[0]?.standings.map((r) => [
+      r.playerId,
+      r.disqualified,
+    ]);
+    expect(Object.fromEntries(flags ?? [])).toEqual({
+      [p1]: false,
+      [p2]: false,
+      [p3]: false,
+      [p4]: true,
+    });
+  });
 
   it('puts two entries out at the same clock tick: their mutual fixture goes to the better seed, both flagged', async () => {
     const { s, tournamentId } = await drawnPool();

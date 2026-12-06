@@ -45,6 +45,7 @@ export function toMatchView(m: RecordDraft<'match'>, state?: InProgressState): M
     status: m.status,
     outcome: m.outcome,
     playedAt: m.playedAt,
+    endedAt: m.endedAt,
     confirmation: m.confirmation,
     tournament: m.tournament,
   };

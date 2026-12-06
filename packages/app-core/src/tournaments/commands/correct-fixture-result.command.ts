@@ -58,7 +58,7 @@ async function decide(
   const players = await matchPlayers(tx, match);
   const confirmation = requireConfirmation({ outcome: outcome.value }, players, input, stamp);
   if (!confirmation.ok) return confirmation;
-  const { voided, ignoredStarted } = correctionVoids(read, input.fixtureId, outcome.value, now);
+  const { voided, ignoredStarted } = correctionVoids(read, input.fixtureId, outcome.value, match);
   const confirmed = requireConfirmedVoids(voided, input.confirmVoided);
   if (!confirmed.ok) return confirmed;
 

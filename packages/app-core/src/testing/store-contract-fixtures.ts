@@ -97,6 +97,7 @@ const match = (
   status: 'finished',
   outcome: { kind: 'walkover', winner: 'A' },
   playedAt,
+  endedAt: playedAt,
   confirmation: { by: a, at: playedAt },
   deletedAt: null,
   tournament: null,

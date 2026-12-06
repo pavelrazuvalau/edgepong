@@ -51,7 +51,18 @@ describe('record schemas', () => {
     ['voided', null, []],
     ['voided', { kind: 'walkover', winner: 'B' }, []],
   ])('status %s with outcome %j → issues %j', (status, outcome, issues) => {
-    expect(issuesOf({ ...match, status, outcome })).toEqual(issues);
+    const endedAt = outcome === null ? null : 100;
+    expect(issuesOf({ ...match, status, outcome, endedAt })).toEqual(issues);
+  });
+
+  it('has an end time exactly when it has an outcome (TR-12: the time a result orders out times)', () => {
+    expect(match).toMatchObject({ endedAt: 100 });
+    expect(issuesOf({ ...match, endedAt: null })).toEqual(['endedAt']);
+    const live = { ...match, status: 'live', outcome: null, confirmation: null };
+    expect(issuesOf({ ...live, endedAt: null })).toEqual([]);
+    expect(issuesOf({ ...live, endedAt: 100 })).toEqual(['endedAt']);
+    const withoutField = Object.fromEntries(Object.entries(match).filter(([k]) => k !== 'endedAt'));
+    expect(issuesOf(withoutField)).toEqual(['endedAt']);
   });
 
   it('rejects an untrimmed display name and an unknown field', () => {
