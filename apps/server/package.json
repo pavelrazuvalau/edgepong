@@ -35,7 +35,7 @@
   "devDependencies": {
     "@edgepong/config": "workspace:*",
     "@swc/cli": "0.8.2",
-    "@swc/core": "1.16.22",
+    "@swc/core": "1.16.30",
     "@types/better-sqlite3": "9.6.0",
     "@types/node": "26.6.11",
     "@types/ws": "8.18.2",
