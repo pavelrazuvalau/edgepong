@@ -86,11 +86,11 @@ function expectCountsOnly(h: Harness, event: string, file: ExportFile): void {
 }
 
 /**
- * J9 tail (spec 4b §9, LM-5) after J4, a cup whose fourth seed is out by two disqualifications (TR-12: a derived
- * walkover and a flagged standing, both derived on read) and a live league match left mid-game: export → import into
- * a fresh store
- * → every query of every context equals the original; a file with one broken reference → `IMPORT_INVALID` and
- * the device unchanged; import over a device with other data → only the file's data remains.
+ * J9 tail (spec 4b §9, LM-5) after J4 (with its entry withdrawn by hand, TR-10), a cup whose fourth seed is out by
+ * two disqualifications (TR-12: a derived walkover and a flagged standing, both derived on read) and a live league
+ * match left mid-game: export → import into a fresh store → every query of every context equals the original; a
+ * file with one broken reference → `IMPORT_INVALID` and the device unchanged; import over a device with other
+ * data → only the file's data remains.
  */
 export async function journeyJ9(makeStore: MakeStore): Promise<void> {
   const source = await journeyJ4(makeStore);
@@ -128,6 +128,12 @@ export async function journeyJ9(makeStore: MakeStore): Promise<void> {
   const third = group?.fixtures.find((f) => f.id === dq.third.id);
   expect(third).toMatchObject({ status: 'done', derived: true });
   expect(group?.standings.find((s) => s.playerId === dq.out)?.disqualified).toBe(true);
+  // TR-10 after the round trip: J4's bye holder, withdrawn by hand, travels as its entry's withdrawnAt and is
+  // still out, its waiting semi-final a derived walkover.
+  expect(file.records.tournamentEntry.filter((e) => e['withdrawnAt'] !== null)).toHaveLength(1);
+  expect(imported.tournament.entries.filter((e) => e.withdrawn)).toHaveLength(1);
+  const fixtures = imported.tournament.stages.flatMap((s) => s.fixtures);
+  expect(fixtures.filter((f) => f.derived && f.matchId === null)).toHaveLength(1);
   expect((await exportOf(fresh, source.ctx)).records).toEqual(file.records);
   await expectStillScorable(fresh, source, live);
 

@@ -44,6 +44,15 @@ describe('validateSnapshot (spec 4b §6.3 steps 2–4)', () => {
       );
     });
 
+    it('refuses a withdrawal of an entry that was never drawn (TR-10)', () => {
+      const i = indexOf('tournamentEntry', () => true);
+      const id = row('tournamentEntry', i)['id'] as string;
+      const path = `records.tournamentEntry.${i}.withdrawnAt`;
+      expect(
+        validateSnapshot(patched('tournamentEntry', i, { seed: null, withdrawnAt: 5 })),
+      ).toEqual(invalid({ step: 'schema', kind: 'tournamentEntry', id, path }));
+    });
+
     it('refuses a voided match without a tournament (S11)', () => {
       const i = indexOf('match', (m) => !isLinked(m) && m['status'] === 'finished');
       const id = row('match', i)['id'] as string;
