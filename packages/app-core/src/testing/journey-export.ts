@@ -15,6 +15,7 @@ import {
 } from './journey-harness.js';
 import { recordJ3 } from './journey-results.js';
 import { SequentialIds } from './sequential-ids.js';
+import { disqualifyTwice, dqCup } from './journey-disqualification.js';
 import { score, type Played } from './journey-tournament-play.js';
 import { journeyJ4 } from './journey-tournament.js';
 import { BO1 } from './match-fixtures.js';
@@ -35,11 +36,17 @@ const KINDS = [
 const countsOf = (file: ExportFile) =>
   Object.fromEntries(KINDS.map((k) => [k, file.records[k].length]));
 
+/** The tournaments J9 compares: J4's and a cup with an event-disqualified entry (TR-12). */
+interface Tournaments {
+  readonly j4: string;
+  readonly dq: string;
+}
+
 /**
- * Every query of every context over the data of `leagueId` and `tournamentId`, as `ctx` sees it (the view
+ * Every query of every context over the data of `leagueId` and both tournaments, as `ctx` sees it (the view
  * versions left out, see `unversioned`).
  */
-async function everything(h: Harness, ctx: Ctx, leagueId: string, tournamentId: string) {
+async function everything(h: Harness, ctx: Ctx, leagueId: string, ids: Tournaments) {
   const { core } = h;
   const players = must(await core.players.list(ctx, {}), 'players.list');
   const league = { leagueId };
@@ -48,10 +55,10 @@ async function everything(h: Harness, ctx: Ctx, leagueId: string, tournamentId: 
     const input = { leagueId, playerId: p.id };
     ratingHistories.push(await core.rating.playerHistory(ctx, input));
   }
-  const tournament: TournamentView = must(
-    await core.tournaments.get(ctx, { tournamentId }),
-    'tournaments.get',
-  );
+  const view = async (tournamentId: string): Promise<TournamentView> =>
+    must(await core.tournaments.get(ctx, { tournamentId }), 'tournaments.get');
+  const tournament = await view(ids.j4);
+  const dqCupView = await view(ids.dq);
   const tournaments = must(await core.tournaments.list(ctx, league), 'tournaments.list');
   return {
     profile: await core.profile.get(ctx, {}),
@@ -65,6 +72,7 @@ async function everything(h: Harness, ctx: Ctx, leagueId: string, tournamentId: 
     verifyRating: await core.rating.verify(ctx, league),
     tournaments: tournaments.map(unversioned),
     tournament: unversioned(tournament),
+    dqCup: unversioned(dqCupView),
   };
 }
 
@@ -78,17 +86,26 @@ function expectCountsOnly(h: Harness, event: string, file: ExportFile): void {
 }
 
 /**
- * J9 tail (spec 4b §9, LM-5) after J4 and a live league match left mid-game: export → import into a fresh store
+ * J9 tail (spec 4b §9, LM-5) after J4, a cup whose fourth seed is out by two disqualifications (TR-12: a derived
+ * walkover and a flagged standing, both derived on read) and a live league match left mid-game: export → import into
+ * a fresh store
  * → every query of every context equals the original; a file with one broken reference → `IMPORT_INVALID` and
  * the device unchanged; import over a device with other data → only the file's data remains.
  */
 export async function journeyJ9(makeStore: MakeStore): Promise<void> {
   const source = await journeyJ4(makeStore);
+  const four = must(await source.h.core.players.list(source.ctx, {}), 'players.list').slice(0, 4);
+  const cup = await dqCup(
+    source,
+    four.map((x) => x.id),
+  );
+  const dq = await disqualifyTwice(cup);
+  const ids: Tournaments = { j4: source.tournamentId, dq: cup.tournamentId };
   const live = await liveLeagueMatch(source);
   const file = await exportOf(source.h, source.ctx);
   expectCountsOnly(source.h, 'data.exported', file);
   expect(file.records.match.some((m) => m['id'] === live)).toBe(true);
-  const original = await everything(source.h, source.ctx, source.leagueId, source.tournamentId);
+  const original = await everything(source.h, source.ctx, source.leagueId, ids);
   expect(original.tournament.complete).toBe(true);
 
   const fresh = await openCore(makeStore);
@@ -104,13 +121,17 @@ export async function journeyJ9(makeStore: MakeStore): Promise<void> {
   });
   must(await fresh.core.data.import(BEFORE_PROFILE, { file, confirmed: true }), 'data.import');
   expectCountsOnly(fresh, 'data.imported', file);
-  expect(await everything(fresh, source.ctx, source.leagueId, source.tournamentId)).toEqual(
-    original,
-  );
+  const imported = await everything(fresh, source.ctx, source.leagueId, ids);
+  expect(imported).toEqual(original);
+  // TR-12 after the round trip: still derived from the imported results alone.
+  const [group] = imported.dqCup.stages;
+  const third = group?.fixtures.find((f) => f.id === dq.third.id);
+  expect(third).toMatchObject({ status: 'done', derived: true });
+  expect(group?.standings.find((s) => s.playerId === dq.out)?.disqualified).toBe(true);
   expect((await exportOf(fresh, source.ctx)).records).toEqual(file.records);
   await expectStillScorable(fresh, source, live);
 
-  await overOtherData(makeStore, source, file, original);
+  await overOtherData(makeStore, source, ids, { file, original });
 }
 
 /** A live league match, Ann vs Bob, three points in: its events travel in the file. */
@@ -143,8 +164,8 @@ async function expectStillScorable(h: Harness, source: Played, matchId: string):
 async function overOtherData(
   makeStore: MakeStore,
   source: Played,
-  file: ExportFile,
-  original: Awaited<ReturnType<typeof everything>>,
+  ids: Tournaments,
+  { file, original }: { file: ExportFile; original: Awaited<ReturnType<typeof everything>> },
 ): Promise<void> {
   // Its own ids: the other device's records must not share an id with the file's (`SequentialIds` restart).
   const other = await openCore(makeStore, new SequentialIds(0x1_0000));
@@ -171,7 +192,7 @@ async function overOtherData(
   const imported = must(await other.core.data.import(zed, { file, confirmed: true }), 'import');
   expect(imported.device.counts).toEqual(countsOf(before));
   const ctx = source.ctx;
-  expect(await everything(other, ctx, source.leagueId, source.tournamentId)).toEqual(original);
+  expect(await everything(other, ctx, source.leagueId, ids)).toEqual(original);
   expect(await other.core.matches.get(ctx, { matchId: theirMatch })).toMatchObject({
     ok: false,
     error: { code: 'MATCH_NOT_FOUND' },
