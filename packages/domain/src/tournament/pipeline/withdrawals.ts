@@ -53,7 +53,8 @@ export interface Derivation {
 /**
  * Applies every walkover now due, pass after pass, until a pass adds none. Within a pass the
  * order is stage, round, fixture id. A walkover goes through `applyToRuns` like a given result,
- * so the format tallies it (round-robin: match points 2 / 0); its errors pass through.
+ * so the format tallies it (round-robin: match points 2 / 0); its errors pass through. A tie of
+ * two sides out at the same `at` with a side that has no seed throws (`walkoverWinner`).
  */
 export function deriveWithdrawals(
   runs: StageRun[],
@@ -91,7 +92,8 @@ function dueWalkovers(runs: readonly StageRun[], rules: WithdrawalRules): Fixtur
 /**
  * The winner of the walkover due on stage k's fixture `f`, or `undefined` when none is: a side
  * is not filled yet, or neither side has withdrawn. Both withdrawn → the later `at`; the same
- * `at` → the better (lower) seed in the stage.
+ * `at` → the better (lower) seed in the stage. Every side of a ready fixture has a seed (a first
+ * stage's entry or a slot), so a missing one is a broken invariant and throws.
  */
 function walkoverWinner(
   runs: readonly StageRun[],
@@ -108,8 +110,12 @@ function walkoverWinner(
   if (atB === undefined) return 'B';
   if (atA !== atB) return atA > atB ? 'A' : 'B';
   const run = runs[k];
-  const seed = (id: EntryId | null): number =>
-    (id === null ? undefined : (run?.slots.get(id)?.seed ?? rules.seeds.get(id))) ??
-    Number.POSITIVE_INFINITY;
+  const seed = (id: EntryId | null): number => {
+    const known = id === null ? undefined : (run?.slots.get(id)?.seed ?? rules.seeds.get(id));
+    if (known === undefined) {
+      throw new Error(`deriveWithdrawals: no seed for entry ${String(id)} on fixture ${f.id}`);
+    }
+    return known;
+  };
   return seed(f.a) < seed(f.b) ? 'A' : 'B';
 }

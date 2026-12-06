@@ -8,8 +8,14 @@ import type { Fixture, SeededEntry } from '../format.js';
 import type { GivenResult } from './disqualifications.js';
 import type { EntryId, FixtureId, StageId } from '../ids.js';
 import type { StagePlan, TournamentPlan } from './plan.js';
-import { projectTournament, type ProjectionInput, type TournamentProjection } from './project.js';
-import type { Withdrawal } from './withdrawals.js';
+import {
+  initializeRuns,
+  projectTournament,
+  type ProjectionInput,
+  type TournamentProjection,
+} from './project.js';
+import { validatePlan } from './plan.js';
+import { deriveWithdrawals, withdrawalRules, type Withdrawal } from './withdrawals.js';
 
 const ittf = (gamesToWin: GamesToWin): MatchRules => ({
   gamesToWin,
@@ -271,5 +277,19 @@ describe('derived walkovers: knockout', () => {
         derived: true,
       });
     });
+  });
+});
+
+describe('deriveWithdrawals: invariants', () => {
+  it('throws when a both-withdrawn tie needs a seed the rules do not know (an invariant, not a decision)', () => {
+    const stages = validatePlan(ko4.plan);
+    if (!stages.ok) throw new Error('plan');
+    const runs = initializeRuns(stages.value, ko4.entries, ko4.seed);
+    if (!runs.ok) throw new Error('init');
+    // ko-r1-m1 is p1 v p3; both withdrew at the same instant, and no seed is known for either.
+    const rules = withdrawalRules([out('p1', 5), out('p3', 5)], [], [], []);
+    expect(() => deriveWithdrawals(runs.value, rules)).toThrow(
+      /deriveWithdrawals: no seed for entry p1 on fixture ko-r1-m1/,
+    );
   });
 });
