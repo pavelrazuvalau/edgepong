@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { ErrorCode } from '../errors/error-code.js';
-import { ExportEnvelope, ExportFile, ImportInput, ImportSummary } from './data.js';
+import {
+  EXPORT_FORMAT_VERSION,
+  ExportEnvelope,
+  ExportFile,
+  ImportInput,
+  ImportSummary,
+} from './data.js';
 
 const empty = {
   player: [],
@@ -20,6 +26,13 @@ const file = {
 };
 
 describe('ExportFile', () => {
+  it('is file version EXPORT_FORMAT_VERSION, 1 so far', () => {
+    expect(EXPORT_FORMAT_VERSION).toBe(1);
+    expect(ExportFile.safeParse({ ...file, formatVersion: EXPORT_FORMAT_VERSION }).success).toBe(
+      true,
+    );
+  });
+
   it('accepts a file with empty arrays, with or without app', () => {
     expect(ExportFile.safeParse(file).success).toBe(true);
     expect(ExportFile.safeParse({ ...file, app: {} }).success).toBe(true);

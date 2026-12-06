@@ -33,11 +33,17 @@ const kindMap = <T extends z.ZodType>(value: T) =>
     tournamentEntry: value,
   });
 
+/**
+ * The file version `ExportFile` describes: the one the core writes, and the last its file migrations reach
+ * (app-core's `CURRENT_FORMAT_VERSION` is this constant). A new version changes it with the schema.
+ */
+export const EXPORT_FORMAT_VERSION = 1;
+
 /** The export file (LM-5). `app` is informational; the core omits it. */
 export const ExportFile = z
   .strictObject({
     format: z.literal('edgepong-export'),
-    formatVersion: z.literal(1),
+    formatVersion: z.literal(EXPORT_FORMAT_VERSION),
     exportedAt: epochMs,
     app: z.strictObject({ storageVersion: z.number().int().min(1).optional() }).optional(),
     records: kindMap(records),

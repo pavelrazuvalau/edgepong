@@ -1,4 +1,4 @@
-import { ExportEnvelope, ExportFile } from '@edgepong/contracts';
+import { EXPORT_FORMAT_VERSION, ExportEnvelope, ExportFile } from '@edgepong/contracts';
 import { err, ok, type Result } from '@edgepong/domain';
 import { z, type ZodError } from 'zod';
 import { appError, type AppCoreError } from '../shared/app-core-error.js';
@@ -12,8 +12,11 @@ export type FileMigration = (file: unknown) => unknown;
  */
 export const FILE_MIGRATIONS: readonly FileMigration[] = [];
 
-/** The `formatVersion` the code writes and reads: one past the last migration. */
-export const CURRENT_FORMAT_VERSION = 1 + FILE_MIGRATIONS.length;
+/**
+ * The `formatVersion` the code writes and reads: the contract's `EXPORT_FORMAT_VERSION` (one source), which the
+ * migrations reach — `1 + FILE_MIGRATIONS.length`, checked by a test.
+ */
+export const CURRENT_FORMAT_VERSION = EXPORT_FORMAT_VERSION;
 
 /** Which versions a list of migrations upgrades: `migrations[i]` takes `first + i` to `first + i + 1`. */
 export interface MigrationChain {

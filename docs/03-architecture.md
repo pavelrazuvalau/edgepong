@@ -184,7 +184,8 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   the domain derives the walkovers (never rated), and a live match of the entry keeps its fixture until it ends.
 - **Export and import** (`data/`, LM-5, spec 4b §6): `data.export` reads the eight level-0 kinds (`EXPORTED_KINDS`:
   players, profile, leagues, memberships, matches, match events, tournaments, entries) in one snapshot into an
-  `ExportFile` (`formatVersion` 1, `exportedAt` from the `Clock`, no `app` block: the core does not know the
+  `ExportFile` (`formatVersion` = `CURRENT_FORMAT_VERSION`, the contract's `EXPORT_FORMAT_VERSION`, 1 so far;
+  `exportedAt` from the `Clock`, no `app` block: the core does not know the
   store's schema version); histories and the rating projection are not exported. `data.inspectImport` and
   `data.import` validate a file fully before any write (`check-file.ts`): `migrateFile` upgrades an older
   `formatVersion` through `FILE_MIGRATIONS` (empty; `[i]` takes `1 + i` to `2 + i`, independent of the IndexedDB

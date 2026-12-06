@@ -1,6 +1,7 @@
 import { EmptyInput, type ExportFile } from '@edgepong/contracts';
 import { ok } from '@edgepong/domain';
 import { logSafely } from '../../shared/dispatch.js';
+import { CURRENT_FORMAT_VERSION } from '../file-migrations.js';
 import { defineQuery } from '../../shared/use-case.js';
 import { countFields, countsOf } from '../summary.js';
 
@@ -26,7 +27,7 @@ export const exportData = defineQuery<EmptyInput, ExportFile>(
     }));
     const file: ExportFile = {
       format: 'edgepong-export',
-      formatVersion: 1,
+      formatVersion: CURRENT_FORMAT_VERSION,
       exportedAt: deps.clock.now(),
       records,
     };

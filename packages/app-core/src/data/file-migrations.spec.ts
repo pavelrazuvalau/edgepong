@@ -1,3 +1,4 @@
+import { EXPORT_FORMAT_VERSION } from '@edgepong/contracts';
 import { describe, expect, it } from 'vitest';
 import { appError } from '../shared/app-core-error.js';
 import { CURRENT_FORMAT_VERSION, FILE_MIGRATIONS, migrateFile } from './file-migrations.js';
@@ -18,6 +19,11 @@ describe('file migrations (spec 4b §6.1, §6.3 step 1)', () => {
   it('has no migration yet: version 1 is current', () => {
     expect(FILE_MIGRATIONS).toEqual([]);
     expect(CURRENT_FORMAT_VERSION).toBe(1);
+  });
+
+  it("reads and writes the contract's file version: the migrations end there", () => {
+    expect(CURRENT_FORMAT_VERSION).toBe(EXPORT_FORMAT_VERSION);
+    expect(1 + FILE_MIGRATIONS.length).toBe(CURRENT_FORMAT_VERSION);
   });
 
   it('takes a current file as it is', () => {

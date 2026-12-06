@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { contentOf, exportOf, populated } from '../../testing/data-fixtures.js';
 import { setup } from '../../testing/use-case-setup.js';
 import { EXPORTED_KINDS } from '../exported-kinds.js';
+import { CURRENT_FORMAT_VERSION } from '../file-migrations.js';
 import { exportData } from './export-data.query.js';
 
 describe('data.export (LM-5, spec 4b §6.1, §6.2)', () => {
@@ -23,7 +24,7 @@ describe('data.export (LM-5, spec 4b §6.1, §6.2)', () => {
     expect(ExportFile.safeParse(file).success).toBe(true);
     expect(file).toEqual({
       format: 'edgepong-export',
-      formatVersion: 1,
+      formatVersion: CURRENT_FORMAT_VERSION,
       exportedAt: s.clock.now(),
       records: Object.fromEntries(EXPORTED_KINDS.map((kind) => [kind, content[kind]])),
     });
