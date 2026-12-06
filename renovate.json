@@ -3,6 +3,9 @@
   "extends": ["config:recommended", "helpers:pinGitHubActionDigests", "docker:pinDigests"],
   "rangeStrategy": "pin",
   "schedule": ["before 6am on monday"],
+  "minimumReleaseAge": "1 day",
+  "minimumReleaseAgePackageManagerSync": true,
+  "lockFileMaintenance": { "enabled": true },
   "vulnerabilityAlerts": { "labels": ["security"] },
   "packageRules": [
     {
@@ -31,8 +34,8 @@
       "allowedVersions": "<6"
     },
     {
-      "description": "engines is a supported range, not a lock: keep it a range",
-      "matchDepTypes": ["engines"],
+      "description": "engines and peerDependencies are supported ranges, not locks: keep them ranges",
+      "matchDepTypes": ["engines", "peerDependencies"],
       "rangeStrategy": "replace"
     },
     { "groupName": "nestjs", "matchPackageNames": ["/^@nestjs\\//"] },
@@ -43,6 +46,21 @@
       "groupName": "typescript-eslint",
       "matchPackageNames": ["/^typescript-eslint/", "/^@typescript-eslint\\//"]
     },
-    { "groupName": "drizzle", "matchPackageNames": ["/^drizzle/", "/^@drizzle/"] }
+    { "groupName": "drizzle", "matchPackageNames": ["/^drizzle/", "/^@drizzle/"] },
+    {
+      "description": "packageManager and the pnpm the image installs move together",
+      "groupName": "pnpm",
+      "matchPackageNames": ["pnpm"]
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The pnpm version the image installs",
+      "managerFilePatterns": ["/(^|/)infra/docker/Dockerfile$/"],
+      "matchStrings": ["npm install --global pnpm@(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      "depNameTemplate": "pnpm",
+      "datasourceTemplate": "npm"
+    }
   ]
 }

@@ -35,8 +35,9 @@ TypeScript choice above. That core is `@edgepong/app-core` (framework-free use c
 **Decision:** TypeScript full-stack. Its weaknesses are mitigated by engineering: pinned versions +
 Renovate, `dependency-cruiser` in CI, only boring, mature libraries. Vulnerabilities: GitHub Dependabot
 alerts are on and feed Renovate, which opens `security`-labelled fix PRs outside its schedule; Dependabot's
-own update PRs stay off so `renovate.json` constraints apply to every update. Renovate fixes direct
-dependencies only: a vulnerable transitive one is lifted in the lockfile within its parent's range
+own update PRs stay off so `renovate.json` constraints apply to every update. Renovate's security PRs
+fix direct dependencies only; its weekly lock-file maintenance lifts transitive ones within their parents'
+ranges. A vulnerable transitive one that cannot wait is lifted the same way by hand
 (`pnpm update --recursive --depth Infinity <name>`), or else forced by an `overrides` entry in
 `pnpm-workspace.yaml` that names the advisory and when to drop it. An advisory fixed only in a new major,
 in a tool that runs at build or dev time and never ships, may be accepted instead: today esbuild 0.18
@@ -137,7 +138,7 @@ Pub/sub is in-memory behind an `EventBus` port; a Redis adapter only if multiple
 
 | Layer | Choice | Note |
 |---|---|---|
-| Runtime | Node.js 26 | pinned in `.nvmrc` (`26`), `engines` and the Dockerfile; pnpm 12.26.0 via `packageManager` (installed standalone, corepack is not bundled with Node 26) |
+| Runtime | Node.js 26 | pinned in `.nvmrc` and the Dockerfile, `engines` is the supported range; pnpm pinned by `packageManager` and installed standalone (corepack is not bundled with Node 26), Renovate bumps `packageManager` and the Dockerfile's pnpm together. pnpm refuses releases younger than a day (its default `minimumReleaseAge`) and Renovate waits as long (`minimumReleaseAgePackageManagerSync`, an experimental Renovate flag, passes the age to pnpm); a security fix younger than that needs a `minimumReleaseAgeExclude` entry in `pnpm-workspace.yaml`. The day applies to every datasource: an update whose registry reports no release timestamp (GHCR, Quay) is held until a `packageRules` entry sets `minimumReleaseAgeBehaviour: timestamp-optional` for it |
 | Monorepo | pnpm workspaces + Turborepo | task cache, `turbo run lint test build` |
 | Language | TypeScript 6.0 `strict` | `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`; held at 6.0.x because `typescript-eslint` peers `<6.1` |
 | Server | NestJS 11 + `@nestjs/platform-fastify` | `@fastify/static` 10 (the major `platform-fastify` 11 peers); `nestjs-zod` peers `^10 \|\| ^11` |
