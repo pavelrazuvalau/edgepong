@@ -34,9 +34,14 @@
       "allowedVersions": "<6"
     },
     {
-      "description": "engines, peerDependencies and pnpm overrides are ranges on purpose, not locks: keep them ranges",
-      "matchDepTypes": ["engines", "peerDependencies", "pnpm-workspace.overrides"],
+      "description": "engines and peerDependencies are supported ranges, not locks: keep them ranges",
+      "matchDepTypes": ["engines", "peerDependencies"],
       "rangeStrategy": "replace"
+    },
+    {
+      "description": "pnpm-workspace.yaml overrides are security floors set and dropped by hand (docs/01-stack.md); Renovate would pin or bump them without the lockfile",
+      "matchDepTypes": ["pnpm-workspace.overrides"],
+      "enabled": false
     },
     { "groupName": "nestjs", "matchPackageNames": ["/^@nestjs\\//"] },
     { "groupName": "react", "matchPackageNames": ["/^react/", "/^@types\\/react/"] },
