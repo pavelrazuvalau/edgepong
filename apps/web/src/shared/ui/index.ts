@@ -8,7 +8,7 @@ export type { Surface } from './surface';
 export { Switch, type SwitchProps } from './switch';
 export { TextField, type TextFieldProps } from './text-field';
 export { AppFrame, type AppFrameProps } from './app-frame';
-export { Badge, type BadgeProps } from './badge';
+export { Badge, type BadgeKind, type BadgeProps } from './badge';
 export { Banner, type BannerProps } from './banner';
 export { Delta, type DeltaProps } from './delta';
 export { EmptyState, type EmptyStateProps } from './empty-state';
@@ -23,3 +23,20 @@ export { TopBar, type TopBarProps } from './top-bar';
 export { Dialog, type DialogProps } from './dialog';
 export { Popover, type PopoverProps } from './popover';
 export { Sheet, type SheetProps } from './sheet';
+export {
+  Court,
+  GameChip,
+  GameChips,
+  GameEndOverlay,
+  SavingBall,
+  ScoreDigit,
+  ServeBall,
+  type CourtProps,
+  type CourtSide,
+  type GameChipProps,
+  type GameChipsProps,
+  type GameEndOverlayProps,
+  type SavingBallProps,
+  type ScoreDigitProps,
+  type ServeBallProps,
+} from './table';

@@ -1,0 +1,42 @@
+import { useEffect, useRef } from 'react';
+import { cn } from '../../lib/utils';
+import { MOTION } from '../motion';
+import { usePlay } from './use-play';
+
+export type ScoreDigitProps = { value: number; size: 'phone' | 'remote' | 'tv' };
+
+const SIZE: Record<ScoreDigitProps['size'], string> = {
+  phone: 'text-numeral',
+  remote: 'text-score',
+  tv: 'text-[10rem]',
+};
+
+/**
+ * A score of up to two digits in a fixed two-character slot with tabular figures, so nothing jumps while counting
+ * ("9" to "10", "23 : 21"). A new value pops up from below (`quick`); the first render and reduced motion show it still.
+ */
+export function ScoreDigit({ value, size }: ScoreDigitProps) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const shown = useRef(value);
+  const play = usePlay();
+  useEffect(() => {
+    if (shown.current === value) return;
+    shown.current = value;
+    play(
+      ref.current,
+      { y: ['45%', '0%'], opacity: [0, 1] },
+      { duration: MOTION.quick / 1000, ease: MOTION.easeOut },
+    );
+  }, [value, play]);
+  return (
+    <span
+      ref={ref}
+      className={cn(
+        'font-display inline-block min-w-[2ch] text-center leading-[0.9] font-extrabold tabular-nums',
+        SIZE[size],
+      )}
+    >
+      {value}
+    </span>
+  );
+}

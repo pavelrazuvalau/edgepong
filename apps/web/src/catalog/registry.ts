@@ -1,6 +1,7 @@
 import { controlsStories } from './stories/controls.stories';
 import { structureStories } from './stories/structure.stories';
 import { overlaysStories } from './stories/overlays.stories';
+import { tableStories } from './stories/table.stories';
 import { foundationsStories } from './stories/foundations.stories';
 import type { Story } from './story';
 
@@ -39,3 +40,4 @@ registerStories(foundationsStories);
 registerStories(controlsStories);
 registerStories(structureStories);
 registerStories(overlaysStories);
+registerStories(tableStories);

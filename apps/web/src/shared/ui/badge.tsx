@@ -2,7 +2,8 @@ import { useTranslation } from 'react-i18next';
 import '../i18n';
 import { cn } from '../lib/utils';
 
-export type BadgeProps = { kind: 'you' | 'lot' | 'yellow' | 'red' | 'timeout' };
+export type BadgeKind = 'you' | 'lot' | 'yellow' | 'red' | 'timeout';
+export type BadgeProps = { kind: BadgeKind };
 
 const LOOK: Record<BadgeProps['kind'], string> = {
   you: 'bg-table text-line',
