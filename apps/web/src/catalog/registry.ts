@@ -1,4 +1,5 @@
 import { controlsStories } from './stories/controls.stories';
+import { structureStories } from './stories/structure.stories';
 import { foundationsStories } from './stories/foundations.stories';
 import type { Story } from './story';
 
@@ -35,3 +36,4 @@ export function findStory(id: string): Story | undefined {
 // Every *.stories.tsx file is registered here, once.
 registerStories(foundationsStories);
 registerStories(controlsStories);
+registerStories(structureStories);

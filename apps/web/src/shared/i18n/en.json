@@ -17,5 +17,31 @@
       "decrease": "Decrease",
       "increase": "Increase"
     }
+  },
+  "structure": {
+    "delta": {
+      "up": "up {{value}}",
+      "down": "down {{value}}",
+      "none": "no change"
+    },
+    "badge": {
+      "you": "You",
+      "lot": "Lot",
+      "yellow": "Yellow card",
+      "red": "Red card",
+      "timeout": "Timeout"
+    },
+    "nav": {
+      "main": "Main",
+      "league": "League",
+      "switchLeague": "Switch league",
+      "noLeagues": "No leagues found",
+      "searchLeagues": "Search leagues"
+    },
+    "list": {
+      "loading": "Loading",
+      "scroll": "List",
+      "retry": "Try again"
+    }
   }
 }
