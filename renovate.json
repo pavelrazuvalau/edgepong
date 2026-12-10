@@ -5,7 +5,7 @@
   "schedule": ["before 6am on monday"],
   "minimumReleaseAge": "1 day",
   "minimumReleaseAgePackageManagerSync": true,
-  "lockFileMaintenance": { "enabled": true },
+  "lockFileMaintenance": { "enabled": true, "automerge": true },
   "vulnerabilityAlerts": { "labels": ["security"] },
   "packageRules": [
     {
@@ -42,6 +42,12 @@
       "description": "pnpm-workspace.yaml overrides are security floors set and dropped by hand (docs/01-stack.md); Renovate would pin or bump them without the lockfile",
       "matchDepTypes": ["pnpm-workspace.overrides"],
       "enabled": false
+    },
+    {
+      "description": "Non-major updates merge themselves on green CI (CLAUDE.md PR gate exception); majors and 0.x wait for review",
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest", "pinDigest"],
+      "matchCurrentVersion": "!/^v?0\\./",
+      "automerge": true
     },
     { "groupName": "nestjs", "matchPackageNames": ["/^@nestjs\\//"] },
     { "groupName": "react", "matchPackageNames": ["/^react/", "/^@types\\/react/"] },
