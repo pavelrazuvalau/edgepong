@@ -17,7 +17,7 @@ Superseded variants are kept on purpose, to show what was compared. The waiting-
 | [05-summary-v3](mockups/05-summary-v3.html) | Summary reveal in beats; winner-moment options 1 and 2 (superseded by 06, 07) |
 | [06-winning-shot](mockups/06-winning-shot.html) | Winner moment: **B, the shot over the net**; the orange underline kept as the fallback |
 | [07-summary-final](mockups/07-summary-final.html) | Summary sequence: games one by one, winner shot, Elo as its own beat, actions (superseded by 15 for the confirmation) |
-| [08-summary-sides](mockups/08-summary-sides.html) | Summary with sides (superseded by 07/15) |
+| [08-summary-sides](mockups/08-summary-sides.html) | Summary with the winner on the right (mirrored) — the approved companion to 07 |
 | [09-display-and-new-match](mockups/09-display-and-new-match.html) | Display page as broadcast rows (names do not swap on a change of ends); first new-match flow (superseded by 10) |
 | [10-new-match-v2](mockups/10-new-match-v2.html) | New match: opponent picker, then settings, then sides and serve / enter result; 1 game, Bo3, Bo5, Bo7; manual or random toss |
 | [11-other-screens](mockups/11-other-screens.html) | League rating, player profile, tournament, settings and data, first run |
