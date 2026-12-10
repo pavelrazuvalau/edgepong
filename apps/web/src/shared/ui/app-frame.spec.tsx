@@ -63,16 +63,15 @@ describe('AppFrame', () => {
     expect(screen.getAllByRole('navigation', { hidden: true })).toHaveLength(2);
   });
 
-  it('switches between tab bar and rail by container width (820 px), not by script', () => {
+  it('switches between tab bar and rail by viewport media query (820 x 500 px), not by script', () => {
     render(
       <AppFrame tabs={tabs} current="home" onSelect={vi.fn()} topBar={null}>
         <p>Body</p>
       </AppFrame>,
     );
     const [rail, bar] = navs();
-    expect(rail).toHaveClass('hidden', '@min-[820px]:flex');
-    expect(bar).toHaveClass('@min-[820px]:hidden');
-    expect(bar.closest('.\\@container')).not.toBeNull();
+    expect(rail).toHaveClass('hidden', 'rail:flex');
+    expect(bar).toHaveClass('rail:hidden');
   });
 
   it('gives the tab bar exactly four tabs even when more are passed', () => {

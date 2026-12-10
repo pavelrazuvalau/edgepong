@@ -27,7 +27,7 @@ export function TabBar({ items, current, onSelect, className }: TabBarProps) {
           aria-current={tab.id === current ? 'page' : undefined}
           onClick={() => onSelect(tab.id)}
           className={cn(
-            'font-text text-label text-ink flex min-h-touch min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 px-1 py-1 focus-visible:-outline-offset-4',
+            'font-text text-label text-ink flex min-h-touch min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 px-1 py-1 short:flex-row short:gap-2 short:py-0 short:justify-center focus-visible:-outline-offset-4',
             tab.id === current ? 'font-semibold' : 'font-normal',
             FOCUS_RING.page,
           )}
@@ -35,7 +35,7 @@ export function TabBar({ items, current, onSelect, className }: TabBarProps) {
           <span
             aria-hidden="true"
             className={cn(
-              'flex h-6 w-12 items-center justify-center rounded-full',
+              'flex h-6 w-12 shrink-0 items-center justify-center rounded-full',
               tab.id === current && 'bg-table text-line',
             )}
           >

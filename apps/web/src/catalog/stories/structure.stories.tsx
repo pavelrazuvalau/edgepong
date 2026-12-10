@@ -149,7 +149,7 @@ export const structureStories: Story[] = [
       />
     </div>
   )),
-  story('structure/app-frame', 'App frame: tab bar below 820 px, side rail from 820 px', () => (
+  story('structure/app-frame', 'App frame: tab bar, or side rail from 820 × 500 px', () => (
     <Frame />
   )),
   story('structure/parts', 'Badges, delta, section header, banners', () => (

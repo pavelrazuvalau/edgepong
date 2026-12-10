@@ -45,3 +45,8 @@
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 }
+
+/* Navigation layout (spec §4.5): the side rail needs a wide AND tall viewport; a phone in landscape (844 x 390)
+   keeps the bottom tabs, compact. `short` shrinks chrome in low viewports. */
+@custom-variant rail (@media (min-width: 820px) and (min-height: 500px));
+@custom-variant short (@media (max-height: 499px));
