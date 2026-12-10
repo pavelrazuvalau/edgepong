@@ -34,6 +34,8 @@ for (const viewport of VIEWPORTS) {
       for (const id of ids) {
         await test.step(id, async () => {
           await openStory(page, id);
+          // `<group>/focus-*` stories show the keyboard focus ring: one Tab lands on the first tab stop.
+          if (/\/focus-/.test(id)) await page.keyboard.press('Tab');
           await expect
             .soft(page, `snapshot of ${id}`)
             .toHaveScreenshot(`${id}--${viewport.name}.png`, { fullPage: true });

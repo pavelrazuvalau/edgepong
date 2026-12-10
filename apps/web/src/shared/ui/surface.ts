@@ -12,3 +12,9 @@ export const INK: Record<Surface, string> = {
   page: 'text-ink border-ink',
   table: 'text-line border-line',
 };
+
+/** Only the text colour of INK, for controls whose outline is drawn elsewhere. */
+export const INK_TEXT: Record<Surface, string> = {
+  page: 'text-ink',
+  table: 'text-line',
+};

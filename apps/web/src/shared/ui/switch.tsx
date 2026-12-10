@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes } from 'react';
 import { cn } from '../lib/utils';
-import { FOCUS_RING, INK, type Surface } from './surface';
+import { FOCUS_RING, INK, INK_TEXT, type Surface } from './surface';
 
 export type SwitchProps = Omit<
   ButtonHTMLAttributes<HTMLButtonElement>,
@@ -30,7 +30,7 @@ export function Switch({
       onClick={() => onChange(!checked)}
       className={cn(
         'font-text text-lead flex min-h-touch w-full cursor-pointer items-center justify-between gap-3 rounded-control text-left disabled:cursor-not-allowed disabled:opacity-60',
-        INK[surface].split(' ')[0],
+        INK_TEXT[surface],
         FOCUS_RING[surface],
         className,
       )}

@@ -163,6 +163,26 @@ function Fields({ surface }: { surface: Surface }) {
   );
 }
 
+/** The checked segment is the only tab stop: the sweep presses Tab on `focus-*` stories to show its ring. */
+function FocusedSegment({ surface }: { surface: Surface }) {
+  return (
+    <div className="p-4">
+      <SegmentedControl<Format>
+        label="Format"
+        options={FORMATS}
+        value="bo3"
+        onChange={() => undefined}
+        surface={surface}
+      />
+    </div>
+  );
+}
+
+const LONG_WORD = [
+  { value: 'bo1', label: 'Да' },
+  { value: 'bo3', label: 'Электроэнцефалографический' },
+] as const;
+
 export const controlsStories: Story[] = [
   {
     id: 'controls/page',
@@ -177,5 +197,35 @@ export const controlsStories: Story[] = [
     group: 'Controls',
     surface: 'table',
     render: () => <Fields surface="table" />,
+  },
+  {
+    id: 'controls/focus-page',
+    title: 'Focused checked segment on the page',
+    group: 'Controls',
+    surface: 'page',
+    render: () => <FocusedSegment surface="page" />,
+  },
+  {
+    id: 'controls/focus-table',
+    title: 'Focused checked segment on the table',
+    group: 'Controls',
+    surface: 'table',
+    render: () => <FocusedSegment surface="table" />,
+  },
+  {
+    id: 'controls/long-word',
+    title: 'Segment with one long Cyrillic word',
+    group: 'Controls',
+    surface: 'page',
+    render: () => (
+      <div className="p-4">
+        <SegmentedControl<'bo1' | 'bo3'>
+          label="Формат"
+          options={LONG_WORD}
+          value="bo3"
+          onChange={() => undefined}
+        />
+      </div>
+    ),
   },
 ];

@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import '../i18n';
 import { cn } from '../lib/utils';
-import { FOCUS_RING, INK, type Surface } from './surface';
+import { FOCUS_RING, INK, INK_TEXT, type Surface } from './surface';
 
 export type StepperProps = {
   label: string;
@@ -26,7 +26,7 @@ export function Stepper({ label, value, min, onChange, surface = 'page' }: Stepp
     <div
       role="group"
       aria-labelledby={labelId}
-      className={cn('font-text flex min-w-0 items-center gap-3', INK[surface].split(' ')[0])}
+      className={cn('font-text flex min-w-0 items-center gap-3', INK_TEXT[surface])}
     >
       <span id={labelId} className="text-body min-w-0 flex-1 font-semibold break-words">
         {label}

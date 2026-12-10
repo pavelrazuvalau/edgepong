@@ -1,6 +1,6 @@
 import { useId, useRef } from 'react';
 import { cn } from '../lib/utils';
-import { FOCUS_RING, INK, type Surface } from './surface';
+import { FOCUS_RING, INK_TEXT, type Surface } from './surface';
 import { FIELD_BOX } from './text-field';
 
 export type ScoreFieldProps = {
@@ -46,7 +46,7 @@ export function ScoreField({
   };
 
   return (
-    <div className={cn('font-text flex min-w-0 flex-col gap-1', INK[surface].split(' ')[0])}>
+    <div className={cn('font-text flex min-w-0 flex-col gap-1', INK_TEXT[surface])}>
       <label htmlFor={id} className="text-body font-semibold break-words">
         {label}
       </label>

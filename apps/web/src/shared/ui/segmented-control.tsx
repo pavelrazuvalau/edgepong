@@ -60,13 +60,15 @@ export function SegmentedControl<T extends string>({
             onKeyDown={(e) => onKeyDown(e, index)}
             className={cn(
               'text-body min-h-touch min-w-0 flex-1 cursor-pointer px-2 py-2 text-center font-semibold break-words',
-              'focus-visible:-outline-offset-4',
               FOCUS_RING[surface],
+              // After FOCUS_RING so the inset offset wins the merge (the container clips an outside ring).
+              'focus-visible:-outline-offset-4',
               index > 0 && 'border-l-2',
+              // The ring is inset, so on the checked fill it takes the fill's text colour to stay visible.
               checked
                 ? surface === 'page'
-                  ? 'bg-table text-line'
-                  : 'bg-ball text-on-ball'
+                  ? 'bg-table text-line focus-visible:outline-line'
+                  : 'bg-ball text-on-ball focus-visible:outline-on-ball'
                 : 'bg-transparent',
             )}
           >

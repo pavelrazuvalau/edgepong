@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import '../i18n';
 import { cn } from '../lib/utils';
-import { FOCUS_RING, INK, type Surface } from './surface';
+import { FOCUS_RING, INK_TEXT, type Surface } from './surface';
 import { FIELD_BOX } from './text-field';
 
 export type SearchFieldProps = {
@@ -25,7 +25,7 @@ export function SearchField({ autoFocus, onQuery, label, surface = 'page' }: Sea
   };
 
   return (
-    <div className={cn('font-text relative w-full min-w-0', INK[surface].split(' ')[0])}>
+    <div className={cn('font-text relative w-full min-w-0', INK_TEXT[surface])}>
       <input
         ref={inputRef}
         type="search"
