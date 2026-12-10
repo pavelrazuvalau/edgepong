@@ -57,6 +57,8 @@ const PAIRS = [
   { name: 'line on table', cls: 'bg-table text-line', fg: 'line', bg: 'table' },
   { name: 'on-ball on ball', cls: 'bg-ball text-on-ball', fg: 'on-ball', bg: 'ball' },
   { name: 'ink on page', cls: 'bg-page text-ink', fg: 'ink', bg: 'page' },
+  { name: 'up on page', cls: 'bg-page text-up', fg: 'up', bg: 'page' },
+  { name: 'down on page', cls: 'bg-page text-down', fg: 'down', bg: 'page' },
   { name: 'up on line (cards, sheets)', cls: 'bg-line text-up', fg: 'up', bg: 'line' },
   { name: 'down on line (cards, sheets)', cls: 'bg-line text-down', fg: 'down', bg: 'line' },
   {

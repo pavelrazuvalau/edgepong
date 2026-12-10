@@ -15,7 +15,7 @@ const COLOURS: ReadonlyArray<readonly [string, string]> = [
   ['page', '#E8EEF6'],
   ['ink', '#13243A'],
   ['rule', '#CBD6E4'],
-  ['up', '#1B7F4B'],
+  ['up', '#19774A'],
   ['down', '#B4372B'],
   ['up-dark', '#7CDB9F'],
   ['down-dark', '#FF9C8F'],

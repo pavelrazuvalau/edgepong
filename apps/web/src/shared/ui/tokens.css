@@ -10,7 +10,8 @@
   --color-page: #e8eef6;
   --color-ink: #13243a;
   --color-rule: #cbd6e4;
-  --color-up: #1b7f4b;
+  /* #19774A, not the spec's #1B7F4B: AA 4.5:1 on page (spec §4.1 rule) */
+  --color-up: #19774a;
   --color-down: #b4372b;
   --color-up-dark: #7cdb9f;
   --color-down-dark: #ff9c8f;
