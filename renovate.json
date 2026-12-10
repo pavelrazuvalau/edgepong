@@ -34,8 +34,8 @@
       "allowedVersions": "<6"
     },
     {
-      "description": "engines and peerDependencies are supported ranges, not locks: keep them ranges",
-      "matchDepTypes": ["engines", "peerDependencies"],
+      "description": "engines, peerDependencies and pnpm overrides are ranges on purpose, not locks: keep them ranges",
+      "matchDepTypes": ["engines", "peerDependencies", "pnpm-workspace.overrides"],
       "rangeStrategy": "replace"
     },
     { "groupName": "nestjs", "matchPackageNames": ["/^@nestjs\\//"] },
