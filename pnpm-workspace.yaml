@@ -10,4 +10,4 @@ allowBuilds:
 saveExact: true
 overrides:
   # @nestjs/platform-ws 11 pins ws 8.21.2 (GHSA-37g9-w4hg-h9qr); drop once platform-ws depends on ws >=8.23.0
-  '@nestjs/platform-ws@11>ws': ^8.23.0
+  '@nestjs/platform-ws@11>ws': 8.23.2
