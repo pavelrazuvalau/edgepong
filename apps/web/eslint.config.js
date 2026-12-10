@@ -3,7 +3,7 @@ import globals from 'globals';
 import { edgepongEslint } from '@edgepong/config/eslint';
 
 export default [
-  { ignores: ['dist/**', 'coverage/**'] },
+  { ignores: ['dist/**', 'dist-catalog/**', 'coverage/**'] },
   ...edgepongEslint(),
   {
     files: ['src/**/*.{ts,tsx}'],

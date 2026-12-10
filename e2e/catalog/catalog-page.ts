@@ -1,0 +1,63 @@
+import { expect, type Page } from '@playwright/test';
+
+type CatalogWindow = Window & { __CATALOG__?: { ids: string[] }; __violations?: string[] };
+
+/** Opens the catalog index and returns the ids of every registered story (`window.__CATALOG__`). */
+export async function storyIds(page: Page): Promise<string[]> {
+  await page.goto('/catalog.html');
+  await page.waitForFunction(() => (window as CatalogWindow).__CATALOG__ !== undefined);
+  return page.evaluate(() => (window as CatalogWindow).__CATALOG__?.ids ?? []);
+}
+
+/** Opens one story alone (`?story=<id>`) and waits until it is rendered with its fonts. */
+export async function openStory(page: Page, id: string): Promise<void> {
+  await page.goto(`/catalog.html?story=${encodeURIComponent(id)}`);
+  await expect(page.locator('[data-catalog-story]')).toBeVisible();
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+}
+
+/** Installs, before any page script runs, a listener that records every CSP violation. */
+export async function recordCspViolations(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const w = window as CatalogWindow;
+    w.__violations = [];
+    document.addEventListener('securitypolicyviolation', (e) => {
+      w.__violations?.push(
+        `${e.effectiveDirective} blocked ${e.blockedURI} (${e.sourceFile}:${e.lineNumber})`,
+      );
+    });
+  });
+}
+
+export async function cspViolations(page: Page): Promise<string[]> {
+  return page.evaluate(() => (window as CatalogWindow).__violations ?? []);
+}
+
+export type Overflow = { pageOverflowPx: number; overflowingElements: string[] };
+
+/**
+ * No horizontal page scroll, and no element inside the story whose content is wider than its box unless the box
+ * clips it on purpose (`overflow-x: hidden | clip`, or `text-overflow: ellipsis`).
+ */
+export async function overflowOf(page: Page): Promise<Overflow> {
+  return page.evaluate(() => {
+    const overflowingElements: string[] = [];
+    for (const el of document.querySelectorAll('[data-catalog-story] *')) {
+      if (el.scrollWidth <= el.clientWidth + 1) continue;
+      const style = getComputedStyle(el);
+      const clipsOnPurpose =
+        style.overflowX === 'hidden' ||
+        style.overflowX === 'clip' ||
+        style.textOverflow === 'ellipsis';
+      if (clipsOnPurpose) continue;
+      const text = (el.textContent ?? '').trim().slice(0, 40);
+      overflowingElements.push(
+        `<${el.tagName.toLowerCase()} class="${el.getAttribute('class') ?? ''}"> ${el.scrollWidth}px in ${el.clientWidth}px: "${text}"`,
+      );
+    }
+    const pageOverflowPx = Math.max(0, document.documentElement.scrollWidth - window.innerWidth);
+    return { pageOverflowPx, overflowingElements };
+  });
+}

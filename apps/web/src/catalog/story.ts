@@ -1,0 +1,13 @@
+import type { ReactNode } from 'react';
+
+/**
+ * One catalog entry: a component in one state. `id` is `<group>/<name>` (kebab-case), stable, and names the
+ * snapshot files (`<id>--<viewport>.png`). `surface` is the background the story is shown on.
+ */
+export type Story = {
+  id: string;
+  title: string;
+  group: string;
+  surface: 'page' | 'table';
+  render: () => ReactNode;
+};

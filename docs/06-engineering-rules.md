@@ -72,6 +72,10 @@ Client (FSD): `app → pages → widgets → features → entities → shared` (
 through its `index.ts` (`fsd-slice-via-index`); slices of the same layer do not import each other (`fsd-no-same-layer-slices`).
 `display/` (the read-only scoreboard entry, `display.html`) is a top-level entry beside `app`: it may import only
 `widgets`, `entities` and `shared`, and no layer imports it. Its bundle must not contain React (checked by the web build).
+`catalog/` (the component catalog, `catalog.html`, a separate build) plays the `app` role: it may import any layer
+(slices through their `index.ts`), and nothing else in `apps/web/src` imports it (`catalog-isolated`); the production
+build must contain no catalog file (checked by the web build). Only `catalog/` and spec files (`*.spec.ts(x)`) may import
+`@edgepong/app-core/in-memory` (`in-memory-only-catalog`): the app never runs on the in-memory store.
 
 ## 3. TypeScript
 
@@ -137,7 +141,14 @@ Job `check` (every push and PR):
 5. `pnpm depcruise` — architecture boundary check
 6. `turbo run build`
 
-Pipeline: `check` -> `build` -> `e2e` -> `publish`. The image is built exactly once.
+Pipeline: `check` -> `build` -> `e2e` -> `publish`, and `check` -> `catalog` beside it. The image is built exactly once.
+- `catalog` (after `check`, all events): runs in the pinned `mcr.microsoft.com/playwright:v1.65.2-noble` container (Node
+  from `.nvmrc`), builds `@edgepong/web` and its dependencies, then the catalog (`catalog:build` → `dist-catalog/`), and
+  runs `pnpm --filter @edgepong/e2e run catalog`: every story at every viewport preset gets a visual snapshot, axe
+  (WCAG 2.2 AA) and the no-overflow check, served by `e2e/catalog/serve.mjs` with the production security headers; a
+  CSP violation on any story fails. Snapshots are compared only in that container (`CATALOG_IN_CONTAINER`); locally
+  `e2e/scripts/catalog-in-container.sh [--update-snapshots]` runs the same image. Outside it the suite skips only the
+  pixel comparison. The report is uploaded on failure.
 - `build` (after `check`, all events): one Buildx build of `infra/docker/Dockerfile` (`APP_VERSION` = `X.Y.Z` on tags, else
   `X.Y.Z+<sha7>`), tagged `edgepong:ci` plus the metadata-action tags, exported as a tar artifact (`image`, 1 day). No push.
 - `e2e` (after `build`, all events): loads that tar, starts `infra/dev/compose.e2e.yml` (`EDGEPONG_IMAGE=edgepong:ci`), asserts

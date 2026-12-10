@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && node scripts/check-build-output.mjs",
+    "catalog:dev": "vite -c vite.catalog.config.ts --open /catalog.html",
+    "catalog:build": "vite build -c vite.catalog.config.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"

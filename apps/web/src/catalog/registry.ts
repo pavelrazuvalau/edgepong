@@ -1,0 +1,35 @@
+import { foundationsStories } from './stories/foundations.stories';
+import type { Story } from './story';
+
+export type { Story } from './story';
+
+declare global {
+  interface Window {
+    /** Read by the Playwright sweep (e2e/catalog) to enumerate every story. */
+    __CATALOG__?: { ids: string[] };
+  }
+}
+
+const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const stories: Story[] = [];
+
+export function registerStories(list: Story[]): void {
+  for (const story of list) {
+    if (!ID.test(story.id))
+      throw new Error(`catalog: story id "${story.id}" is not <group>/<name>`);
+    if (stories.some((s) => s.id === story.id))
+      throw new Error(`catalog: duplicate story id "${story.id}"`);
+    stories.push(story);
+  }
+}
+
+export function allStories(): readonly Story[] {
+  return stories;
+}
+
+export function findStory(id: string): Story | undefined {
+  return stories.find((s) => s.id === id);
+}
+
+// Every *.stories.tsx file is registered here, once.
+registerStories(foundationsStories);

@@ -23,6 +23,11 @@ const EDGEPONG_DOMAIN = `(?:^@edgepong/domain(?:/|$)|(?:^|/)packages/domain/)`;
 const EDGEPONG_CONTRACTS = `(?:^@edgepong/contracts(?:/|$)|(?:^|/)packages/contracts/)`;
 const EDGEPONG_APP_CORE = `(?:^@edgepong/app-core(?:/|$)|(?:^|/)packages/app-core/)`;
 const VITEST = npm('vitest');
+/** The in-memory store entry of app-core: by import name, or resolved to its build or source file. */
+const APP_CORE_IN_MEMORY =
+  '(?:^@edgepong/app-core/in-memory$|(?:^|/)packages/app-core/(?:dist|src)/testing/in-memory-store\\.(?:d\\.ts|js|ts)$)';
+/** The component catalog (apps/web/catalog.html): plays the FSD `app` role, imported by nothing. */
+const CATALOG = `${WEB}/catalog/`;
 
 /** FSD layers, highest first. A layer may import only layers after it. */
 const FSD = ['app', 'pages', 'widgets', 'features', 'entities', 'shared'];
@@ -233,21 +238,41 @@ module.exports = {
     },
     {
       name: 'fsd-slice-via-index',
-      comment: 'A slice is imported only through its index.ts (from app/shared/display).',
+      comment: 'A slice is imported only through its index.ts (from app/catalog/shared/display).',
       severity: 'error',
-      from: { path: `${WEB}/(?:app|shared|display)/` },
+      from: { path: `${WEB}/(?:app|catalog|shared|display)/` },
       to: {
         path: `${WEB}/(?:pages|widgets|features|entities)/[^/]+/`,
         pathNot: `${WEB}/[^/]+/[^/]+/index\\.tsx?$`,
       },
     },
+    {
+      name: 'catalog-isolated',
+      comment:
+        'The catalog (src/catalog, a separate Vite entry outside the production build) plays the app role: nothing else in apps/web/src imports it.',
+      severity: 'error',
+      from: { path: `${WEB}/`, pathNot: CATALOG },
+      to: { path: CATALOG },
+    },
+    {
+      name: 'in-memory-only-catalog',
+      comment:
+        'Only the catalog and spec files may import @edgepong/app-core/in-memory; the app never runs on the in-memory store.',
+      severity: 'error',
+      from: { path: '(?:^|/)apps/', pathNot: [CATALOG, '\\.spec\\.tsx?$'] },
+      to: { path: APP_CORE_IN_MEMORY },
+    },
   ],
   options: {
     // tools/arch-tests/fixtures hold deliberate violations; never part of the real run. Only our own build
-    // output (<workspace package>/dist/) is skipped, not a dist/ inside node_modules: npm packages such as
-    // vitest resolve there, and excluding them would drop the dependency before any rule sees it.
+    // output (<workspace package>/dist/, apps/web/dist-catalog/) is skipped, not a dist/ inside node_modules:
+    // npm packages such as vitest resolve there, and excluding them would drop the dependency before any rule
+    // sees it.
     exclude: {
-      path: ['(?:^|/)tools/arch-tests/fixtures/', '^(?:apps|packages|tools|e2e)/[^/]+/dist/'],
+      path: [
+        '(?:^|/)tools/arch-tests/fixtures/',
+        '^(?:apps|packages|tools|e2e)/[^/]+/dist(?:-catalog)?/',
+      ],
     },
     doNotFollow: { path: '(?:^|/)node_modules/' },
     tsPreCompilationDeps: true,

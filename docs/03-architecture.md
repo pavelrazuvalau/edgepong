@@ -443,6 +443,7 @@ read-only access to public scoreboard data and can be revoked.
 apps/web/
 ├─ index.html                     main app
 ├─ display.html                   lightweight scoreboard entry (no heavy dependencies)
+├─ catalog.html                   component catalog entry (separate build `dist-catalog/`, never in the app)
 ├─ android/                       Capacitor
 └─ src/
    ├─ app/                        providers (Query, Router, i18n), auth bootstrap, routes, styles
@@ -457,6 +458,7 @@ apps/web/
    │                              export-recovery, import-recovery, seed-tournament
    ├─ entities/                   match, member, league, tournament, device, notification: model + api + ui
    ├─ display/                    scoreboard entry: minimal WS client + widgets/scoreboard
+   ├─ catalog/                    component catalog: stories registry, index, single-story view (app role)
    └─ shared/
       ├─ api/                     HTTP client (types from contracts), WS client (reconnect, subscriptions)
       ├─ crypto/                  keystore (IndexedDB), signer (WebCrypto), recovery-file
