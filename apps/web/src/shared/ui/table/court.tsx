@@ -1,10 +1,10 @@
-import { useEffect, useId, useRef } from 'react';
+import { useId, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
 import { cn } from '../../lib/utils';
 import { Badge, type BadgeKind } from '../badge';
 import { MOTION } from '../motion';
-import { FOCUS_RING } from '../surface';
+import { FOCUS_RING_INSET } from '../surface';
 import { ScoreDigit, type ScoreDigitProps } from './score-digit';
 import { ServeBall } from './serve-ball';
 import { EASE_IN_OUT, usePlay } from './use-play';
@@ -47,8 +47,7 @@ function Half({ side, data, describedBy, size, halfRef, onPoint }: HalfProps) {
       onClick={() => onPoint?.(side)}
       className={cn(
         'font-text text-line flex min-h-touch min-w-0 flex-1 basis-0 cursor-pointer flex-col items-center justify-center gap-2 px-2 py-6 active:bg-table-deep/40',
-        'focus-visible:-outline-offset-4',
-        FOCUS_RING.table,
+        FOCUS_RING_INSET.table,
       )}
     >
       <span title={data.name} className="text-lead block max-w-full truncate font-semibold">
@@ -82,7 +81,7 @@ export function Court({ left, right, server, swapKey, onPoint, size = 'phone' }:
     right: null,
   });
   const shownKey = useRef(swapKey);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (shownKey.current === swapKey) return;
     shownKey.current = swapKey;
     const transition = { duration: MOTION.move / 1000, ease: EASE_IN_OUT };

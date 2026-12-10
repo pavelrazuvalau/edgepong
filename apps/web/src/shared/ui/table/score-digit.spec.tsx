@@ -43,6 +43,24 @@ describe('ScoreDigit', () => {
     expect(animateSpy.mock.calls[0]?.[2]).toMatchObject({ duration: 0.25 });
   });
 
+  it('two changes within the pop duration end on the latest value', () => {
+    const { rerender } = render(<ScoreDigit value={3} size="phone" />);
+    rerender(<ScoreDigit value={4} size="phone" />);
+    rerender(<ScoreDigit value={5} size="phone" />);
+    expect(screen.getByText('5')).toBeInTheDocument();
+    expect(screen.queryByText('4')).not.toBeInTheDocument();
+    expect(animateSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('maps sizes: 6rem phone, larger remote, vmin tv', () => {
+    const { rerender } = render(<ScoreDigit value={1} size="phone" />);
+    expect(screen.getByText('1').className).toContain('text-score');
+    rerender(<ScoreDigit value={1} size="remote" />);
+    expect(screen.getByText('1').className).toContain('text-[length:min(9rem,24vw)]');
+    rerender(<ScoreDigit value={1} size="tv" />);
+    expect(screen.getByText('1').className).toContain('vmin');
+  });
+
   it('does not re-animate when re-rendered with the same value', () => {
     const { rerender } = render(<ScoreDigit value={3} size="phone" />);
     rerender(<ScoreDigit value={3} size="remote" />);

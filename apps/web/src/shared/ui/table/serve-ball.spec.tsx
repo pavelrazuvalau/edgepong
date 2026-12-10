@@ -18,9 +18,9 @@ import { ServeBall } from './serve-ball';
 afterEach(resetMotionSpy);
 
 describe('ServeBall', () => {
-  it('is announced as the serve marker and sits on its side', () => {
+  it('is decorative and sits on its side', () => {
     render(<ServeBall side="right" />);
-    const ball = screen.getByRole('img', { name: 'Serving' });
+    const ball = screen.getByTestId('serve-ball');
     expect(ball).toHaveAttribute('data-side', 'right');
   });
 
@@ -28,7 +28,7 @@ describe('ServeBall', () => {
     const { rerender } = render(<ServeBall side="left" />);
     expect(animateSpy).not.toHaveBeenCalled();
     rerender(<ServeBall side="right" />);
-    expect(screen.getByRole('img', { name: 'Serving' })).toHaveAttribute('data-side', 'right');
+    expect(screen.getByTestId('serve-ball')).toHaveAttribute('data-side', 'right');
     expect(animateSpy).toHaveBeenCalledTimes(1);
     expect(animateSpy.mock.calls[0]?.[2]).toMatchObject({
       duration: 0.4,
@@ -40,7 +40,7 @@ describe('ServeBall', () => {
     reducedMotion.value = true;
     const { rerender } = render(<ServeBall side="left" />);
     rerender(<ServeBall side="right" />);
-    expect(screen.getByRole('img', { name: 'Serving' })).toHaveAttribute('data-side', 'right');
+    expect(screen.getByTestId('serve-ball')).toHaveAttribute('data-side', 'right');
     expect(animateSpy).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from '../lib/utils';
-import { FOCUS_RING } from './surface';
+import { FOCUS_RING_INSET } from './surface';
 
 export type ListRowProps = {
   leading?: ReactNode;
@@ -35,11 +35,7 @@ export function ListRow({ leading, title, meta, trailing, onClick }: ListRowProp
     <button
       type="button"
       onClick={onClick}
-      className={cn(
-        box,
-        'cursor-pointer text-left focus-visible:-outline-offset-4',
-        FOCUS_RING.page,
-      )}
+      className={cn(box, 'cursor-pointer text-left', FOCUS_RING_INSET.page)}
     >
       {body}
     </button>

@@ -14,7 +14,7 @@ describe('GameChip', () => {
     const chip = screen.getByRole('listitem');
     expect(chip).toHaveTextContent('11:8');
     expect(chip).toHaveTextContent('won by the winner');
-    expect(chip.querySelector('[data-won]')).not.toBeNull();
+    expect(chip.querySelector('[data-won]')?.className).toContain('border-ball');
   });
 
   it('is hidden from assistive technology until visible', () => {

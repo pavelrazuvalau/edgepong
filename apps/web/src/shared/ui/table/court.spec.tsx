@@ -33,6 +33,13 @@ describe('Court', () => {
     expect(buttons[1]).toHaveAccessibleName('Point to Boris');
   });
 
+  it('draws the focus ring inside the half (the court clips an outside ring)', () => {
+    render(<Court {...base} />);
+    const cls = screen.getAllByRole('button')[0]?.className ?? '';
+    expect(cls).toContain('focus-visible:-outline-offset-4');
+    expect(cls).not.toContain('focus-visible:outline-offset-2');
+  });
+
   it('reports the tapped side', () => {
     const onPoint = vi.fn();
     render(<Court {...base} onPoint={onPoint} />);
@@ -79,14 +86,14 @@ describe('Court', () => {
 
   it('draws no serve ball without a server', () => {
     render(<Court {...base} server={null} />);
-    expect(screen.queryByRole('img', { name: 'Serving' })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('serve-ball')).not.toBeInTheDocument();
   });
 
   it('the serve ball follows the server', () => {
     const { rerender } = render(<Court {...base} />);
-    expect(screen.getByRole('img', { name: 'Serving' })).toHaveAttribute('data-side', 'left');
+    expect(screen.getByTestId('serve-ball')).toHaveAttribute('data-side', 'left');
     rerender(<Court {...base} server="right" />);
-    expect(screen.getByRole('img', { name: 'Serving' })).toHaveAttribute('data-side', 'right');
+    expect(screen.getByTestId('serve-ball')).toHaveAttribute('data-side', 'right');
     expect(screen.getByRole('button', { name: 'Point to Boris' })).toHaveAccessibleDescription(
       'Score 10, 0 games won Serving',
     );

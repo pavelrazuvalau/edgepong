@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import '../i18n';
 import { cn } from '../lib/utils';
-import { FOCUS_RING } from './surface';
+import { FOCUS_RING_INSET } from './surface';
 import type { Tab } from './tab';
 
 export type TabBarProps = {
@@ -27,9 +27,9 @@ export function TabBar({ items, current, onSelect, className }: TabBarProps) {
           aria-current={tab.id === current ? 'page' : undefined}
           onClick={() => onSelect(tab.id)}
           className={cn(
-            'font-text text-label text-ink flex min-h-touch min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 px-1 py-1 short:flex-row short:gap-2 short:py-0 short:justify-center focus-visible:-outline-offset-4',
+            'font-text text-label text-ink flex min-h-touch min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 px-1 py-1 short:flex-row short:gap-2 short:py-0 short:justify-center',
             tab.id === current ? 'font-semibold' : 'font-normal',
-            FOCUS_RING.page,
+            FOCUS_RING_INSET.page,
           )}
         >
           <span

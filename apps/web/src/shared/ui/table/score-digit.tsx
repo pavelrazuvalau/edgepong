@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { cn } from '../../lib/utils';
 import { MOTION } from '../motion';
 import { usePlay } from './use-play';
@@ -6,9 +6,9 @@ import { usePlay } from './use-play';
 export type ScoreDigitProps = { value: number; size: 'phone' | 'remote' | 'tv' };
 
 const SIZE: Record<ScoreDigitProps['size'], string> = {
-  phone: 'text-numeral',
-  remote: 'text-score',
-  tv: 'text-[10rem]',
+  phone: 'text-score',
+  remote: 'text-[length:min(9rem,24vw)]',
+  tv: 'text-[22vmin]',
 };
 
 /**
@@ -19,7 +19,7 @@ export function ScoreDigit({ value, size }: ScoreDigitProps) {
   const ref = useRef<HTMLSpanElement>(null);
   const shown = useRef(value);
   const play = usePlay();
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (shown.current === value) return;
     shown.current = value;
     play(

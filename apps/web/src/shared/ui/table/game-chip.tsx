@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
 import { cn } from '../../lib/utils';
@@ -8,7 +8,7 @@ import { usePlay } from './use-play';
 export type GameChipProps = {
   a: number;
   b: number;
-  /** The match winner took this game: bold, underlined, brighter border, and a text for assistive technology. */
+  /** The match winner took this game: bold, underlined, orange border, and a text for assistive technology. */
   won: boolean;
   /** False keeps the chip's place but hides it (a summary reveals chips one by one); it fades in when it turns true. */
   visible: boolean;
@@ -22,7 +22,7 @@ export function GameChip({ a, b, won, visible, decided = true }: GameChipProps) 
   const ref = useRef<HTMLLIElement>(null);
   const shown = useRef(visible);
   const play = usePlay();
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (shown.current === visible) return;
     shown.current = visible;
     if (visible) {
@@ -36,7 +36,7 @@ export function GameChip({ a, b, won, visible, decided = true }: GameChipProps) 
         className={cn(
           'font-display text-lead rounded-control inline-block border px-2 py-0.5 tabular-nums',
           won
-            ? 'border-line bg-line/10 font-extrabold underline decoration-2 underline-offset-4'
+            ? 'border-ball bg-line/10 font-extrabold underline decoration-2 underline-offset-4'
             : 'border-line/50 font-semibold',
         )}
       >

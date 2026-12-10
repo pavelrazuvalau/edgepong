@@ -18,3 +18,13 @@ export const INK_TEXT: Record<Surface, string> = {
   page: 'text-ink',
   table: 'text-line',
 };
+
+/**
+ * The same ring drawn inside the element (negative offset), for controls whose container clips an outside ring
+ * (overflow-hidden court, list rows, bars). Never combine `FOCUS_RING` with a separate `-outline-offset-*`
+ * class: tailwind-merge keeps whichever comes last and the order is easy to get wrong.
+ */
+export const FOCUS_RING_INSET: Record<Surface, string> = {
+  page: 'focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-table',
+  table: 'focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ball',
+};

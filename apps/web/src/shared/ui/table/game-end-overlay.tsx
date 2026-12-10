@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { useId, useLayoutEffect, useRef } from 'react';
 import { Button } from '../button';
 import { MOTION } from '../motion';
 import { usePlay } from './use-play';
@@ -19,7 +19,7 @@ export function GameEndOverlay({ title, detail, actionLabel, onAction }: GameEnd
   const detailId = useId();
   const root = useRef<HTMLDivElement>(null);
   const play = usePlay();
-  useEffect(() => {
+  useLayoutEffect(() => {
     play(root.current, { opacity: [0, 1] }, { duration: MOTION.quick / 1000 });
     root.current?.querySelector<HTMLElement>('button')?.focus();
   }, [play]);

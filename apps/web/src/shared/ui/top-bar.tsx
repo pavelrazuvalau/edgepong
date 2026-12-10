@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import '../i18n';
 import { cn } from '../lib/utils';
 import { SearchField } from './search-field';
-import { FOCUS_RING } from './surface';
+import { FOCUS_RING, FOCUS_RING_INSET } from './surface';
 
 type League = { id: string; label: string };
 
@@ -154,9 +154,9 @@ function LeagueItems({
             aria-current={league.id === currentId ? 'true' : undefined}
             onClick={() => choose(league.id)}
             className={cn(
-              'text-lead flex min-h-touch w-full min-w-0 cursor-pointer items-center rounded-control px-3 text-left focus-visible:-outline-offset-4',
+              'text-lead flex min-h-touch w-full min-w-0 cursor-pointer items-center rounded-control px-3 text-left',
               league.id === currentId ? 'bg-table font-semibold text-line' : 'text-ink',
-              FOCUS_RING.page,
+              FOCUS_RING_INSET.page,
             )}
           >
             <span className="min-w-0 truncate">{league.label}</span>
