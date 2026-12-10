@@ -39,9 +39,10 @@ own update PRs stay off so `renovate.json` constraints apply to every update. Re
 fix direct dependencies only; its weekly lock-file maintenance lifts transitive ones within their parents'
 ranges. A vulnerable transitive one that cannot wait is lifted the same way by hand
 (`pnpm update --recursive --depth Infinity <name>`), or else forced by an `overrides` entry in
-`pnpm-workspace.yaml` that names the advisory and when to drop it. An advisory fixed only in a new major,
-in a tool that runs at build or dev time and never ships, may be accepted instead: today esbuild 0.18
-(drizzle-kit), minimatch 9/10 (`@swc/cli`, workbox-build) and glob 11 (workbox-build).
+`pnpm-workspace.yaml` that names the advisory and when to drop it; Renovate leaves these overrides alone
+(it would rewrite them without the lockfile), so they are lifted and dropped by hand. An advisory fixed
+only in a new major, in a tool that runs at build or dev time and never ships, may be accepted instead:
+today esbuild 0.18 (drizzle-kit), minimatch 9/10 (`@swc/cli`, workbox-build) and glob 11 (workbox-build).
 
 ## 2. Backend framework
 

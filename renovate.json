@@ -38,6 +38,11 @@
       "matchDepTypes": ["engines", "peerDependencies"],
       "rangeStrategy": "replace"
     },
+    {
+      "description": "pnpm-workspace.yaml overrides are security floors set and dropped by hand (docs/01-stack.md); Renovate would pin or bump them without the lockfile",
+      "matchDepTypes": ["pnpm-workspace.overrides"],
+      "enabled": false
+    },
     { "groupName": "nestjs", "matchPackageNames": ["/^@nestjs\\//"] },
     { "groupName": "react", "matchPackageNames": ["/^react/", "/^@types\\/react/"] },
     { "groupName": "vite", "matchPackageNames": ["/^vite/", "/^@vitejs\\//"] },
