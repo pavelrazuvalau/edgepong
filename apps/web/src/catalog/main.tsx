@@ -1,7 +1,8 @@
 import '../shared/security/zod-config';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '../app/styles.css';
+import './catalog.css';
+import '../shared/ui/fonts';
 import { CatalogApp } from './catalog-app';
 import { allStories } from './registry';
 

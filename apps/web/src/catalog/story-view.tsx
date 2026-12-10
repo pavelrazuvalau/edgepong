@@ -3,8 +3,8 @@ import type { Story } from './registry';
 import type { Viewport } from './viewports';
 
 const SURFACE: Record<Story['surface'], string> = {
-  page: 'bg-white text-slate-900',
-  table: 'bg-blue-900 text-white',
+  page: 'bg-page text-ink',
+  table: 'bg-table-deep text-line',
 };
 
 /**
@@ -30,8 +30,8 @@ export function StoryView({ story, frame }: { story: Story; frame: Viewport | un
     );
   }
   return (
-    <div className="min-h-dvh bg-slate-200 p-4">
-      <div ref={ref} className="overflow-auto outline outline-slate-500">
+    <div className="min-h-dvh bg-rule p-4">
+      <div ref={ref} className="overflow-auto outline outline-table">
         <main data-catalog-story={story.id} className={`min-h-full ${surface}`}>
           {story.render()}
         </main>

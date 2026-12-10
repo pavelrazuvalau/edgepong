@@ -1,0 +1,10 @@
+@import 'tailwindcss';
+@import '../shared/ui/tokens.css';
+
+@layer base {
+  body {
+    background-color: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-text);
+  }
+}

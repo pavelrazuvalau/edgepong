@@ -458,14 +458,14 @@ apps/web/
    │                              export-recovery, import-recovery, seed-tournament
    ├─ entities/                   match, member, league, tournament, device, notification: model + api + ui
    ├─ display/                    scoreboard entry: minimal WS client + widgets/scoreboard
-   ├─ catalog/                    component catalog: stories registry, index, single-story view (app role)
+   ├─ catalog/                    component catalog: stories registry, index, single-story view, own catalog.css (app role)
    └─ shared/
       ├─ api/                     HTTP client (types from contracts), WS client (reconnect, subscriptions)
       ├─ crypto/                  keystore (IndexedDB), signer (WebCrypto), recovery-file
       ├─ offline/                 outbox (IndexedDB), sync engine
       ├─ observability/           traceId per action, breadcrumbs, client error reporter (07 §3)
       ├─ servers/                 per-server-origin storage of keys/sessions/outbox (04 §4.0)
-      ├─ ui/                      design system (shadcn/ui)
+      ├─ ui/                      design system (shadcn/ui): tokens.css (@theme: colour, type, radius), fonts.ts (Fira, self-hosted)
       ├─ i18n/ · config/ · lib/
 ```
 

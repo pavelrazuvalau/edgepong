@@ -1,1 +1,4 @@
 @import 'tailwindcss';
+/* The component catalog has its own stylesheet (src/catalog/catalog.css); its utilities stay out of the app. */
+@source not "../catalog";
+@import '../shared/ui/tokens.css';

@@ -74,7 +74,9 @@ through its `index.ts` (`fsd-slice-via-index`); slices of the same layer do not 
 `widgets`, `entities` and `shared`, and no layer imports it. Its bundle must not contain React (checked by the web build).
 `catalog/` (the component catalog, `catalog.html`, a separate build) plays the `app` role: it may import any layer
 (slices through their `index.ts`), and nothing else in `apps/web/src` imports it (`catalog-isolated`); the production
-build must contain no catalog file (checked by the web build). Only `catalog/` and spec files (`*.spec.ts(x)`) may import
+build must contain no catalog file (checked by the web build). The catalog has its own stylesheet (`catalog/catalog.css`)
+and `app/styles.css` excludes `src/catalog` from Tailwind's scan (`@source not`), so catalog-only utilities never reach the app CSS.
+Colours come only from the tokens in `shared/ui/tokens.css`: no raw hex in `shared/ui/**/*.tsx` (`tokens.spec.ts`). Only `catalog/` and spec files (`*.spec.ts(x)`) may import
 `@edgepong/app-core/in-memory` (`in-memory-only-catalog`): the app never runs on the in-memory store.
 
 ## 3. TypeScript
@@ -144,7 +146,7 @@ Job `check` (every push and PR):
 Pipeline: `check` -> `build` -> `e2e` -> `publish`, and `check` -> `catalog` beside it. The image is built exactly once.
 - `catalog` (after `check`, all events): runs in the pinned `mcr.microsoft.com/playwright:v1.65.2-noble` container (Node
   from `.nvmrc`), builds `@edgepong/web` and its dependencies, then the catalog (`catalog:build` → `dist-catalog/`), and
-  runs `pnpm --filter @edgepong/e2e run catalog`: every story at every viewport preset gets a visual snapshot, axe
+  runs `pnpm --filter @edgepong/e2e run test:catalog`: every story at every viewport preset gets a visual snapshot, axe
   (WCAG 2.2 AA) and the no-overflow check, served by `e2e/catalog/serve.mjs` with the production security headers; a
   CSP violation on any story fails. Snapshots are compared only in that container (`CATALOG_IN_CONTAINER`); locally
   `e2e/scripts/catalog-in-container.sh [--update-snapshots]` runs the same image. Outside it the suite skips only the

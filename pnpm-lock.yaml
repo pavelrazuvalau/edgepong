@@ -318,6 +318,12 @@ importers:
       '@edgepong/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@fontsource/fira-sans':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/fira-sans-condensed':
+        specifier: 5.3.1
+        version: 5.3.1
       '@tanstack/react-query':
         specifier: 5.108.7
         version: 5.108.7(@types/react@19.3.3)(react@19.3.1)
@@ -1667,6 +1673,12 @@ packages:
 
   '@fastify/static@10.1.12':
     resolution: {integrity: sha512-D0pmf8OgurIsKiIjxC8ZJP/bCYnUSAiU6PS/se/6Me63UoliAu8FqrzDRX8FdgJMqFMXy45ISlfUZ1Gi6AJnqA==}
+
+  '@fontsource/fira-sans-condensed@5.3.1':
+    resolution: {integrity: sha512-p5oV9mQlzfmZfMhoWkg+N28xZ2vjPn1v0D9Qs5ty93Aiv4wDq/t78XLlvNdXhZjlWOhsytE605PxuXXr/PbhWQ==}
+
+  '@fontsource/fira-sans@5.3.1':
+    resolution: {integrity: sha512-sBUso9lfQLENKKZXRPOesCtp7t/JmiivYGGI0lmK2s4eVneQxD1gkDcu8MoU39ovpJilcfU0VYraKLBMa2MHZA==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -6192,6 +6204,10 @@ snapshots:
       fastify-plugin: 6.0.1
       fastq: 1.20.3
       glob: 14.0.9
+
+  '@fontsource/fira-sans-condensed@5.3.1': {}
+
+  '@fontsource/fira-sans@5.3.1': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

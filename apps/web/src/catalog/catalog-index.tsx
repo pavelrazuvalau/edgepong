@@ -15,7 +15,7 @@ function groupsOf(stories: readonly Story[]): Map<string, Story[]> {
 export function CatalogIndex() {
   const stories = allStories();
   return (
-    <main className="mx-auto max-w-3xl p-4 text-slate-900">
+    <main className="mx-auto max-w-3xl p-4 text-ink">
       <h1 className="text-2xl font-semibold">EdgePong catalog</h1>
       <p className="mt-2">
         {stories.length} stories. Open one alone, or in a viewport preset frame (layouts that switch
@@ -28,12 +28,12 @@ export function CatalogIndex() {
             {list.map((story) => (
               <li
                 key={story.id}
-                className="flex flex-wrap items-center gap-x-2 border-b border-slate-200"
+                className="flex flex-wrap items-center gap-x-2 border-b border-rule"
               >
                 <a className={`${link} font-semibold`} href={storyHref(story.id)}>
                   {story.title}
                 </a>
-                <span className="text-slate-700">{story.id}</span>
+                <span className="text-ink">{story.id}</span>
                 {VIEWPORTS.map((v) => (
                   <a
                     key={v.name}

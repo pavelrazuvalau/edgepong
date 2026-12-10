@@ -1,0 +1,39 @@
+/* Design tokens of the "Table" visual language (spec §4.1-§4.3). Every colour in the UI comes from here.
+   `static`: every variable is always emitted, so code can read a token with getComputedStyle. */
+@theme static {
+  /* Colour (§4.1) */
+  --color-table-deep: #16375f;
+  --color-table: #1f4e8c;
+  --color-line: #f5f7fa;
+  --color-ball: #ff8a1f;
+  --color-on-ball: #1a1205;
+  --color-page: #e8eef6;
+  --color-ink: #13243a;
+  --color-rule: #cbd6e4;
+  --color-up: #1b7f4b;
+  --color-down: #b4372b;
+  --color-up-dark: #7cdb9f;
+  --color-down-dark: #ff9c8f;
+  --color-card-yellow: #f2c300;
+  --color-card-red: #d32f2f;
+
+  /* Type (§4.2): Fira Sans Condensed for numerals and display text, Fira Sans for text. */
+  --font-display: 'Fira Sans Condensed', 'Arial Narrow', sans-serif;
+  --font-text: 'Fira Sans', system-ui, sans-serif;
+
+  --text-caption: 0.6875rem;
+  --text-label: 0.75rem;
+  --text-body: 0.875rem;
+  --text-lead: 1rem;
+  --text-title: 1.25rem;
+  --text-heading: 1.75rem;
+  --text-display: 2.5rem;
+  --text-numeral: 4.5rem;
+  --text-score: 6rem;
+
+  /* Space and shape (§4.3): the 4 px grid is Tailwind's default `--spacing` (0.25rem). */
+  --spacing-touch: 3rem;
+  --radius-control: 4px;
+  --radius-card: 6px;
+  --radius-sheet: 14px;
+}
