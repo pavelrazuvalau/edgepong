@@ -7,5 +7,15 @@
       "ok": "Server OK · {{version}}",
       "unreachable": "Server unreachable"
     }
+  },
+  "controls": {
+    "search": {
+      "label": "Search",
+      "clear": "Clear search"
+    },
+    "stepper": {
+      "decrease": "Decrease",
+      "increase": "Increase"
+    }
   }
 }
