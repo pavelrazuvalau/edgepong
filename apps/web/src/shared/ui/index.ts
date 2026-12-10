@@ -20,3 +20,6 @@ export { SideRail, type SideRailProps } from './side-rail';
 export { TabBar, type TabBarProps } from './tab-bar';
 export type { Tab } from './tab';
 export { TopBar, type TopBarProps } from './top-bar';
+export { Dialog, type DialogProps } from './dialog';
+export { Popover, type PopoverProps } from './popover';
+export { Sheet, type SheetProps } from './sheet';

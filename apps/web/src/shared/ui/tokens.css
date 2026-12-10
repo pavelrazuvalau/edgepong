@@ -50,3 +50,10 @@
    keeps the bottom tabs, compact. `short` shrinks chrome in low viewports. */
 @custom-variant rail (@media (width >= 820px) and (height >= 500px));
 @custom-variant short (@media (height < 500px));
+
+/* A modal sheet or dialog locks the page scroll without any script or injected style (ADR-0013). */
+@layer base {
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+}

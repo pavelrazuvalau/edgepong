@@ -1,5 +1,6 @@
 import { controlsStories } from './stories/controls.stories';
 import { structureStories } from './stories/structure.stories';
+import { overlaysStories } from './stories/overlays.stories';
 import { foundationsStories } from './stories/foundations.stories';
 import type { Story } from './story';
 
@@ -37,3 +38,4 @@ export function findStory(id: string): Story | undefined {
 registerStories(foundationsStories);
 registerStories(controlsStories);
 registerStories(structureStories);
+registerStories(overlaysStories);
