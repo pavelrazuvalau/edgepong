@@ -7,7 +7,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "e2e": "playwright test",
-    "catalog": "playwright test -c playwright.catalog.config.ts",
+    "test:catalog": "playwright test -c playwright.catalog.config.ts",
     "test": "vitest run"
   },
   "devDependencies": {

@@ -39,7 +39,7 @@ export type Overflow = { pageOverflowPx: number; overflowingElements: string[] }
 
 /**
  * No horizontal page scroll, and no element inside the story whose content is wider than its box unless the box
- * clips it on purpose (`overflow-x: hidden | clip`, or `text-overflow: ellipsis`).
+ * clips it on purpose (`overflow-x: hidden | clip`; `text-overflow: ellipsis` alone does not clip, so it is no exemption).
  */
 export async function overflowOf(page: Page): Promise<Overflow> {
   return page.evaluate(() => {
@@ -47,10 +47,7 @@ export async function overflowOf(page: Page): Promise<Overflow> {
     for (const el of document.querySelectorAll('[data-catalog-story] *')) {
       if (el.scrollWidth <= el.clientWidth + 1) continue;
       const style = getComputedStyle(el);
-      const clipsOnPurpose =
-        style.overflowX === 'hidden' ||
-        style.overflowX === 'clip' ||
-        style.textOverflow === 'ellipsis';
+      const clipsOnPurpose = style.overflowX === 'hidden' || style.overflowX === 'clip';
       if (clipsOnPurpose) continue;
       const text = (el.textContent ?? '').trim().slice(0, 40);
       overflowingElements.push(

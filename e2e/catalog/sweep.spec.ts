@@ -13,6 +13,10 @@ async function axeViolations(page: Page): Promise<string[]> {
   );
 }
 
+// One test per viewport runs every story, so its timeout grows with the number of stories.
+const STORY_BASE_TIMEOUT_MS = 30_000;
+const STORY_TIMEOUT_MS = 2_000;
+
 // One test per viewport; every story is a step, and every check is soft so one run reports all failures.
 // Snapshots are compared only in the pinned container (playwright.catalog.config.ts `ignoreSnapshots`);
 // axe and overflow run everywhere.
@@ -23,6 +27,7 @@ for (const viewport of VIEWPORTS) {
     test('every story: snapshot, axe, no overflow', async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       const ids = await storyIds(page);
+      test.setTimeout(STORY_BASE_TIMEOUT_MS + STORY_TIMEOUT_MS * ids.length);
       expect(ids.length, 'the catalog registers at least one story').toBeGreaterThan(0);
       expect.soft(await axeViolations(page), 'axe on the catalog index').toEqual([]);
 

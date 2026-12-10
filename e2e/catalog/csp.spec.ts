@@ -26,6 +26,7 @@ test('serves the production security headers', async ({ request }) => {
 test('no CSP violation on any story', async ({ page }) => {
   await recordCspViolations(page);
   const ids = await storyIds(page);
+  test.setTimeout(30_000 + 2_000 * ids.length);
   expect(ids.length, 'the catalog registers at least one story').toBeGreaterThan(0);
   expect.soft(await cspViolations(page), 'CSP violations on the catalog index').toEqual([]);
 
