@@ -36,8 +36,9 @@ TypeScript choice above. That core is `@edgepong/app-core` (framework-free use c
 Renovate, `dependency-cruiser` in CI, only boring, mature libraries. Vulnerabilities: GitHub Dependabot
 alerts are on and feed Renovate, which opens `security`-labelled fix PRs outside its schedule; Dependabot's
 own update PRs stay off so `renovate.json` constraints apply to every update. Renovate merges its own
-minor, patch, digest and lock-file updates once the required checks pass (GitHub auto-merge); majors
-and 0.x bumps wait for review. Renovate's security PRs
+minor, patch, pin and digest updates once the required checks pass (GitHub auto-merge), and its weekly
+lock-file maintenance too, whatever transitive versions it moves; majors, 0.x bumps, GitHub Actions and
+security PRs wait for review. Renovate's security PRs
 fix direct dependencies only; its weekly lock-file maintenance lifts transitive ones within their parents'
 ranges. A vulnerable transitive one that cannot wait is lifted the same way by hand
 (`pnpm update --recursive --depth Infinity <name>`), or else forced by an `overrides` entry in

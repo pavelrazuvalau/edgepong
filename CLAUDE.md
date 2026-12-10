@@ -44,9 +44,9 @@ to install it rather than improvising the workflow.
 - **PR gate** (before every merge, CI green): `/code-review high <PR#>` + pr-review-toolkit `silent-failure-hunter` and
   `comment-analyzer` scoped to `git diff main...<branch>`; add `type-design-analyzer` when public types change,
   `/security-review` in security phases. Triage with `superpowers:receiving-code-review`, fix in the same PR, merge
-  only with the user's OK. Never run `code-simplifier` or `--fix` automatically. Exception: Renovate's non-major
-  updates automerge on green CI (`renovate.json`); its majors and 0.x bumps take the gate. Before pushing our own
-  commit to a Renovate PR, `gh pr merge --disable-auto <PR#>`: that PR then takes the gate.
+  only with the user's OK — except Renovate's non-major updates, which automerge on green CI (`renovate.json`;
+  majors, 0.x, Actions and security PRs take the gate; before pushing to a Renovate PR, `gh pr merge --disable-auto`).
+  Never run `code-simplifier` or `--fix` automatically.
 - UI work (scorer, scoreboard, brackets): use the frontend-design skill to fix a visual direction in a
   spec before building screens; check results in a real browser via the Playwright MCP.
 

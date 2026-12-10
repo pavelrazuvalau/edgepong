@@ -6,7 +6,7 @@
   "minimumReleaseAge": "1 day",
   "minimumReleaseAgePackageManagerSync": true,
   "lockFileMaintenance": { "enabled": true, "automerge": true },
-  "vulnerabilityAlerts": { "labels": ["security"] },
+  "vulnerabilityAlerts": { "labels": ["security"], "automerge": false },
   "packageRules": [
     {
       "description": "Keep @nestjs/* on 11.x until nestjs-zod supports 12",
@@ -46,8 +46,13 @@
     {
       "description": "Non-major updates merge themselves on green CI (CLAUDE.md PR gate exception); majors and 0.x wait for review",
       "matchUpdateTypes": ["minor", "patch", "pin", "digest", "pinDigest"],
-      "matchCurrentVersion": "!/^v?0\\./",
+      "matchCurrentVersion": "!/^[~^>=<v ]*0\\./",
       "automerge": true
+    },
+    {
+      "description": "Actions run in CI with the token that publishes the image, and PR CI never runs the publish job: review them",
+      "matchManagers": ["github-actions"],
+      "automerge": false
     },
     { "groupName": "nestjs", "matchPackageNames": ["/^@nestjs\\//"] },
     { "groupName": "react", "matchPackageNames": ["/^react/", "/^@types\\/react/"] },
