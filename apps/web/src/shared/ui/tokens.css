@@ -53,7 +53,10 @@
 
 /* A modal sheet or dialog locks the page scroll without any script or injected style (ADR-0013). */
 @layer base {
-  html:has(dialog[open]) {
+  html {
+    scrollbar-gutter: stable;
+  }
+  html:has(dialog:modal) {
     overflow: hidden;
   }
 }

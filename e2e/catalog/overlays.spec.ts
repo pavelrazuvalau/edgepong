@@ -160,4 +160,22 @@ for (const name of ['phone', 'desktop'] as const) {
       await expect(anchor).toBeFocused();
     });
   });
+
+  // Full motion (no reducedMotion emulation): the slide-out runs and the dialog closes from onExitComplete.
+  test.describe(`sheet with full motion at ${name}`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    test('Escape animates out, the sheet becomes hidden and focus returns', async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await openStory(page, 'overlays/sheet-short');
+      const opener = page.getByRole('button', { name: 'Open sheet' });
+      const sheet = page.getByRole('dialog', { name: 'Referee' });
+      await opener.click();
+      await expect(sheet).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(sheet).toBeHidden();
+      await expect(opener).toBeFocused();
+      expect(await page.evaluate(() => document.querySelector('dialog')?.open)).toBe(false);
+    });
+  });
 }

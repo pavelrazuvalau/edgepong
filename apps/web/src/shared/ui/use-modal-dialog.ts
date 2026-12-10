@@ -1,7 +1,8 @@
 import { useEffect, useRef, type MouseEvent, type RefObject } from 'react';
 
+const AUTOFOCUS = '[data-autofocus]';
 const FOCUSABLE =
-  '[data-autofocus], button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 type Options = {
   open: boolean;
@@ -53,12 +54,30 @@ export function useModalDialog({ open, onClose, deferClose = false }: Options): 
       opener.current =
         document.activeElement instanceof HTMLElement ? document.activeElement : null;
       dialog.showModal();
-      const first = dialog.querySelector<HTMLElement>(FOCUSABLE);
+      const first =
+        dialog.querySelector<HTMLElement>(AUTOFOCUS) ??
+        dialog.querySelector<HTMLElement>(FOCUSABLE);
       (first ?? dialog.querySelector<HTMLElement>('[data-dialog-heading]'))?.focus();
     } else if (!deferClose) {
       finishClose();
     }
   }, [open, deferClose]);
+
+  // Unmounting while open (the dialog goes with it) must not strand focus on <body>. A StrictMode re-mount
+  // runs this cleanup and the setup again at once, so the restore waits a microtask and checks it is still gone.
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      queueMicrotask(() => {
+        const target = opener.current;
+        if (mounted.current || !target?.isConnected) return;
+        opener.current = null;
+        target.focus();
+      });
+    };
+  }, []);
 
   return {
     ref,

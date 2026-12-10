@@ -36,9 +36,22 @@ const setPrefersReducedMotion = (value: boolean) => {
   reducedMotion.value = value;
 };
 
+const animateSpy = vi.hoisted(() => vi.fn());
+vi.mock('motion/react', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('motion/react')>();
+  return {
+    ...actual,
+    animate: (...args: Parameters<typeof actual.animate>) => {
+      animateSpy(...args);
+      return actual.animate(...args);
+    },
+  };
+});
+
 const dialog = () => document.querySelector('dialog') as HTMLDialogElement;
 
 afterEach(() => {
+  animateSpy.mockClear();
   setPrefersReducedMotion(false);
   vi.restoreAllMocks();
 });
@@ -197,6 +210,28 @@ describe('Sheet', () => {
       expect(onClose).not.toHaveBeenCalled();
     });
 
+    it('springs back when the parent refuses the close (open stays true)', async () => {
+      setPrefersReducedMotion(true);
+      const onClose = vi.fn();
+      render(
+        <MotionProvider>
+          <Sheet open onClose={onClose} title="Referee">
+            <p>Body</p>
+          </Sheet>
+        </MotionProvider>,
+      );
+      const panel = screen.getByTestId('sheet-panel');
+      vi.spyOn(panel, 'getBoundingClientRect').mockReturnValue({ height: 400 } as DOMRect);
+      animateSpy.mockClear();
+      drag(screen.getByTestId('sheet-handle'), 100 + 200);
+      expect(onClose).toHaveBeenCalledTimes(1);
+      // the parent kept open=true: the sheet is driven back to 0, not left at the drop position
+      await waitFor(() =>
+        expect(animateSpy).toHaveBeenCalledWith(expect.anything(), 0, expect.anything()),
+      );
+      expect(dialog()).toHaveAttribute('open');
+    });
+
     it('a cancelled gesture springs back without closing', () => {
       const { onClose, handle } = open();
       fireEvent.pointerDown(handle, { clientY: 100, pointerId: 1 });
@@ -204,5 +239,21 @@ describe('Sheet', () => {
       fireEvent.pointerCancel(handle, { pointerId: 1 });
       expect(onClose).not.toHaveBeenCalled();
     });
+  });
+
+  it('without a MotionProvider it still opens, and closes at once when the parent says so', () => {
+    const { rerender } = render(
+      <Sheet open onClose={() => undefined} title="Referee">
+        <p>Body</p>
+      </Sheet>,
+    );
+    expect(dialog()).toHaveAttribute('open');
+    expect(screen.getByText('Body')).toBeInTheDocument();
+    rerender(
+      <Sheet open={false} onClose={() => undefined} title="Referee">
+        <p>Body</p>
+      </Sheet>,
+    );
+    expect(dialog()).not.toHaveAttribute('open');
   });
 });

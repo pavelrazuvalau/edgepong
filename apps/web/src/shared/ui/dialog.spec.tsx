@@ -105,4 +105,40 @@ describe('Dialog', () => {
     });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('[data-autofocus] wins over an earlier focusable control', () => {
+    render(
+      <Dialog
+        open
+        onClose={() => undefined}
+        title="T"
+        actions={
+          <>
+            <button type="button">First</button>
+            <button type="button" data-autofocus>
+              Preferred
+            </button>
+          </>
+        }
+      >
+        x
+      </Dialog>,
+    );
+    expect(screen.getByRole('button', { name: 'Preferred' })).toHaveFocus();
+  });
+
+  it('unmounting while open returns focus to the opener', async () => {
+    const opener = document.createElement('button');
+    document.body.append(opener);
+    opener.focus();
+    const { unmount } = render(
+      <Dialog open onClose={() => undefined} title="T" actions={<button type="button">OK</button>}>
+        x
+      </Dialog>,
+    );
+    expect(screen.getByRole('button', { name: 'OK' })).toHaveFocus();
+    unmount();
+    await waitFor(() => expect(opener).toHaveFocus());
+    opener.remove();
+  });
 });
