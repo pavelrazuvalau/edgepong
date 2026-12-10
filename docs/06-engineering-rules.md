@@ -128,7 +128,9 @@ New behavior is written test-first (red → green → refactor).
   IDs injected; no real network, no `sleep`; each test gets its own temp-file DB. Tests do not depend on
   order: CI runs Vitest with `--sequence.shuffle` and prints the seed, so a failure is reproducible.
 - **Motion review.** Every UI feature states where motion helps, which kind, and how it degrades under reduced motion
-  (reduced motion shows the final frame).
+  (reduced motion shows the final frame). Motion comes from `shared/ui/motion` (tokens, `createSequence`, `RandomSource`);
+  ESLint forbids `AnimatePresence mode="popLayout"` (it injects a `<style>`, blocked by the CSP) and any `motion` import
+  under `src/display/`.
 - **Flaky = broken.** No retries that hide failures (Playwright `retries: 0` in CI); a flaky test is
   fixed or deleted with the reason in the commit.
 

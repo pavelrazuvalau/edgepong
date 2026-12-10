@@ -37,4 +37,11 @@
   --radius-control: 4px;
   --radius-card: 6px;
   --radius-sheet: 14px;
+
+  /* Motion (§5); the same values as MOTION in motion/tokens.ts (checked by tokens.spec.ts). */
+  --dur-instant: 120ms;
+  --dur-quick: 250ms;
+  --dur-move: 400ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 }

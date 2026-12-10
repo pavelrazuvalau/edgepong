@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openStory } from './catalog-page.js';
+import { cspViolations, openStory, recordCspViolations } from './catalog-page.js';
 
 // Spec §4.2: Fira is self-hosted (same origin, no CDN) with latin and cyrillic glyphs. The type story uses both
 // families, so a woff2 of each subset must have been fetched from this origin and be loaded as a font face.
@@ -35,3 +35,32 @@ test('the type story loads the latin and cyrillic subsets of both Fira families 
     }
   }
 });
+
+// Spec §3/§5: Motion animates through element.style and WAAPI only, so replaying every token is CSP-clean;
+// with reduced motion the replay is an instant jump to the final frame.
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`replaying the motion tokens raises no CSP violation (${reducedMotion})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    await recordCspViolations(page);
+    await openStory(page, 'foundations/motion');
+    const buttons = page.getByRole('button', { name: /^Replay/ });
+    const count = await buttons.count();
+    expect(count, 'one replay button per token').toBe(4);
+    for (let i = 0; i < count; i++) {
+      await buttons.nth(i).click();
+      const ball = page.locator('ul li').nth(i).locator('div div');
+      await expect
+        .poll(() => ball.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41), {
+          message: `ball ${i} reaches its final frame`,
+        })
+        .toBeGreaterThan(100);
+    }
+    expect(await cspViolations(page), 'CSP violations while replaying').toEqual([]);
+    expect(
+      await page.evaluate(() => document.querySelectorAll('style').length),
+      'no <style> element injected',
+    ).toBe(0);
+  });
+}

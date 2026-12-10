@@ -1,5 +1,6 @@
 import { contrastRatio } from '../contrast';
 import type { Story } from '../story';
+import { MotionTokens } from './foundations-motion';
 
 // Class names are written out in full so Tailwind finds them.
 const COLOURS = [
@@ -217,5 +218,12 @@ export const foundationsStories: Story[] = [
     group: 'Foundations',
     surface: 'page',
     render: () => <SpaceAndRadius />,
+  },
+  {
+    id: 'foundations/motion',
+    title: 'Motion',
+    group: 'Foundations',
+    surface: 'page',
+    render: () => <MotionTokens />,
   },
 ];
