@@ -11,10 +11,18 @@ export type SearchFieldProps = {
   onQuery: (query: string) => void;
   /** Overrides the default "Search" accessible name. */
   label?: string;
+  /** Visible hint inside the empty field. */
+  placeholder?: string;
   surface?: Surface;
 };
 
-export function SearchField({ autoFocus, onQuery, label, surface = 'page' }: SearchFieldProps) {
+export function SearchField({
+  autoFocus,
+  onQuery,
+  label,
+  placeholder,
+  surface = 'page',
+}: SearchFieldProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -31,10 +39,11 @@ export function SearchField({ autoFocus, onQuery, label, surface = 'page' }: Sea
         type="search"
         autoFocus={autoFocus}
         value={query}
+        placeholder={placeholder}
         aria-label={label ?? t('controls.search.label')}
         onChange={(e) => update(e.target.value)}
         className={cn(
-          'text-lead min-h-touch w-full min-w-0 rounded-control border-2 py-2 pr-14 pl-3 [&::-webkit-search-cancel-button]:hidden',
+          'text-lead min-h-touch w-full min-w-0 rounded-control border-2 py-2 pr-14 pl-3 [&::-webkit-search-cancel-button]:hidden placeholder:text-current',
           FIELD_BOX[surface],
           FOCUS_RING[surface],
         )}

@@ -15,6 +15,8 @@ export type ListViewProps<T> = {
   windowAbove?: number;
   /** Fixed row height in px; windowing needs it (rows are clipped to it). */
   rowHeight?: number;
+  /** Accessible name of the scrollable region (windowed lists); default "List". */
+  label?: string;
 };
 
 const OVERSCAN = 5;
@@ -37,6 +39,7 @@ export function ListView<T>({
   empty,
   windowAbove = 200,
   rowHeight = 56,
+  label,
 }: ListViewProps<T>) {
   const { t } = useTranslation();
   if (error) return <InlineError message={error} onRetry={onRetry} />;
@@ -67,26 +70,36 @@ export function ListView<T>({
       </ul>
     );
   }
-  return <Windowed items={items} renderItem={renderItem} rowHeight={rowHeight} />;
+  return <Windowed items={items} renderItem={renderItem} rowHeight={rowHeight} label={label} />;
 }
 
 function Windowed<T>({
   items,
   renderItem,
   rowHeight,
+  label,
 }: {
   items: readonly T[];
   renderItem: (item: T) => ReactNode;
   rowHeight: number;
+  label: string | undefined;
 }) {
   const { t } = useTranslation();
   const scroller = useRef<HTMLDivElement>(null);
   const [top, setTop] = useState(0);
   const [viewport, setViewport] = useState(FALLBACK_VIEWPORT_PX);
 
+  // The scroller's height follows the viewport (rotation, resize): measure it again whenever it changes.
   useEffect(() => {
-    const height = scroller.current?.clientHeight;
-    if (height) setViewport(height);
+    const el = scroller.current;
+    if (!el) return;
+    const measure = () => {
+      if (el.clientHeight) setViewport(el.clientHeight);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
   }, []);
 
   const first = Math.max(0, Math.floor(top / rowHeight) - OVERSCAN);
@@ -97,7 +110,7 @@ function Windowed<T>({
     <div
       ref={scroller}
       role="region"
-      aria-label={t('structure.list.scroll')}
+      aria-label={label ?? t('structure.list.scroll')}
       tabIndex={0}
       onScroll={(e) => setTop(e.currentTarget.scrollTop)}
       className="h-[70dvh] overflow-y-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-table"

@@ -62,7 +62,6 @@ function SwitcherButton({ popoverId, name }: { popoverId: string; name: string }
       type="button"
       popoverTarget={popoverId}
       aria-label={`${t('structure.nav.switchLeague')}: ${name}`}
-      aria-haspopup="true"
       className={cn(
         NAME_BOX,
         'inline-flex min-h-touch shrink-0 cursor-pointer items-center gap-1 rounded-control',
@@ -118,10 +117,14 @@ function LeagueMenu({
       onToggle={(e) => {
         if (e.newState === 'closed') setQuery('');
       }}
-      className="font-text fixed inset-auto top-14 right-2 left-2 m-0 hidden max-h-[70dvh] max-w-sm flex-col gap-2 overflow-y-auto rounded-card bg-line p-2 text-ink backdrop:bg-transparent sm:left-auto [&:popover-open]:flex"
+      className="font-text fixed inset-auto top-14 right-2 left-2 m-0 hidden max-h-[70dvh] w-auto max-w-sm flex-col gap-2 overflow-y-auto rounded-card bg-line p-2 text-ink backdrop:bg-transparent sm:left-auto sm:w-80 [&:popover-open]:flex"
     >
       {items.length > SEARCH_ABOVE ? (
-        <SearchField label={t('structure.nav.searchLeagues')} onQuery={setQuery} />
+        <SearchField
+          label={t('structure.nav.searchLeagues')}
+          placeholder={t('structure.nav.searchLeagues')}
+          onQuery={setQuery}
+        />
       ) : null}
       <LeagueItems shown={shown} currentId={currentId} choose={choose} />
     </div>

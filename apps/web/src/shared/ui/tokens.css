@@ -48,5 +48,5 @@
 
 /* Navigation layout (spec §4.5): the side rail needs a wide AND tall viewport; a phone in landscape (844 x 390)
    keeps the bottom tabs, compact. `short` shrinks chrome in low viewports. */
-@custom-variant rail (@media (min-width: 820px) and (min-height: 500px));
-@custom-variant short (@media (max-height: 499px));
+@custom-variant rail (@media (width >= 820px) and (height >= 500px));
+@custom-variant short (@media (height < 500px));

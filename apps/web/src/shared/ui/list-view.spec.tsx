@@ -51,12 +51,21 @@ describe('ListView', () => {
   describe('windowed', () => {
     const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight');
     beforeEach(() => {
+      // jsdom has no ResizeObserver; the default stub never fires.
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          observe() {}
+          disconnect() {}
+        },
+      );
       Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
         configurable: true,
         value: 560,
       });
     });
     afterEach(() => {
+      vi.unstubAllGlobals();
       if (original) Object.defineProperty(HTMLElement.prototype, 'clientHeight', original);
     });
 
@@ -85,6 +94,45 @@ describe('ListView', () => {
       const first = within(screen.getByRole('list')).getAllByRole('listitem')[0];
       expect(first).toHaveAttribute('aria-posinset', String(500 - 5 + 1));
       expect(screen.getAllByRole('listitem').length).toBeLessThan(100);
+    });
+
+    it('re-measures when the scroller is resized', () => {
+      const callbacks: (() => void)[] = [];
+      const disconnect = vi.fn();
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(cb: () => void) {
+            callbacks.push(cb);
+          }
+          observe() {}
+          disconnect = disconnect;
+        },
+      );
+      const { unmount } = render(
+        <ListView items={rows(1000)} renderItem={renderItem} empty={{ title: 'Nothing' }} />,
+      );
+      const before = screen.getAllByRole('listitem').length;
+      Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
+        configurable: true,
+        value: 1120,
+      });
+      act(() => callbacks.forEach((cb) => cb()));
+      expect(screen.getAllByRole('listitem').length).toBeGreaterThan(before + 5);
+      unmount();
+      expect(disconnect).toHaveBeenCalled();
+    });
+
+    it('takes the region label from the caller', () => {
+      render(
+        <ListView
+          items={rows(1000)}
+          label="Players"
+          renderItem={renderItem}
+          empty={{ title: 'Nothing' }}
+        />,
+      );
+      expect(screen.getByRole('region', { name: 'Players' })).toBeInTheDocument();
     });
 
     it('makes the scroller keyboard-focusable', () => {
