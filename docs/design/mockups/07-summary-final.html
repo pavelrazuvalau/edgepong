@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EdgePong mock-up 07-summary-final</title>
+<style>
+@font-face { font-family: 'Saira'; font-style: normal; font-display: swap; font-weight: 400; src: url('fonts/saira-latin-400-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Saira'; font-style: normal; font-display: swap; font-weight: 600; src: url('fonts/saira-latin-600-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Saira'; font-style: normal; font-display: swap; font-weight: 700; src: url('fonts/saira-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Saira Condensed'; font-style: normal; font-display: swap; font-weight: 500; src: url('fonts/saira-condensed-latin-500-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Saira Condensed'; font-style: normal; font-display: swap; font-weight: 700; src: url('fonts/saira-condensed-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Saira Condensed'; font-style: normal; font-display: swap; font-weight: 800; src: url('fonts/saira-condensed-latin-800-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-display: swap; font-weight: 400; src: url('fonts/fira-sans-latin-400-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-display: swap; font-weight: 400; src: url('fonts/fira-sans-cyrillic-400-normal.woff2') format('woff2'); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-display: swap; font-weight: 600; src: url('fonts/fira-sans-latin-600-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-display: swap; font-weight: 600; src: url('fonts/fira-sans-cyrillic-600-normal.woff2') format('woff2'); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-display: swap; font-weight: 700; src: url('fonts/fira-sans-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-display: swap; font-weight: 700; src: url('fonts/fira-sans-cyrillic-700-normal.woff2') format('woff2'); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+@font-face { font-family: 'Fira Sans Condensed'; font-style: normal; font-display: swap; font-weight: 600; src: url('fonts/fira-sans-condensed-latin-600-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Fira Sans Condensed'; font-style: normal; font-display: swap; font-weight: 600; src: url('fonts/fira-sans-condensed-cyrillic-600-normal.woff2') format('woff2'); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+@font-face { font-family: 'Fira Sans Condensed'; font-style: normal; font-display: swap; font-weight: 700; src: url('fonts/fira-sans-condensed-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Fira Sans Condensed'; font-style: normal; font-display: swap; font-weight: 700; src: url('fonts/fira-sans-condensed-cyrillic-700-normal.woff2') format('woff2'); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+@font-face { font-family: 'Fira Sans Condensed'; font-style: normal; font-display: swap; font-weight: 800; src: url('fonts/fira-sans-condensed-latin-800-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Fira Sans Condensed'; font-style: normal; font-display: swap; font-weight: 800; src: url('fonts/fira-sans-condensed-cyrillic-800-normal.woff2') format('woff2'); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+</style>
+<style>
+    /*
+     * BRAINSTORM COMPANION FRAME TEMPLATE
+     *
+     * This template provides a consistent frame with:
+     * - OS-aware light/dark theming
+     * - Header branding and connection status
+     * - Scrollable main content area
+     * - CSS helpers for common UI patterns
+     *
+     * Content is injected via placeholder comment in #frame-content.
+     */
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; }
+
+    /* ===== THEME VARIABLES ===== */
+    :root {
+      --bg-primary: #f5f5f7;
+      --bg-secondary: #ffffff;
+      --bg-tertiary: #e5e5e7;
+      --border: #d1d1d6;
+      --text-primary: #1d1d1f;
+      --text-secondary: #86868b;
+      --text-tertiary: #aeaeb2;
+      --accent: #0071e3;
+      --accent-hover: #0077ed;
+      --success: #34c759;
+      --warning: #ff9f0a;
+      --error: #ff3b30;
+      --selected-bg: #e8f4fd;
+      --selected-border: #0071e3;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #1d1d1f;
+        --bg-secondary: #2d2d2f;
+        --bg-tertiary: #3d3d3f;
+        --border: #424245;
+        --text-primary: #f5f5f7;
+        --text-secondary: #86868b;
+        --text-tertiary: #636366;
+        --accent: #0a84ff;
+        --accent-hover: #409cff;
+        --selected-bg: rgba(10, 132, 255, 0.15);
+        --selected-border: #0a84ff;
+      }
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+    }
+
+    /* ===== FRAME STRUCTURE ===== */
+    .brand { display: flex; align-items: center; min-width: 0; overflow: hidden; color: var(--text-secondary); line-height: 1; }
+    .brand a { color: inherit; text-decoration: none; display: flex; align-items: center; gap: 0.5rem; min-width: 0; max-width: 100%; line-height: 1; }
+    .brand-copy { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1; transform: translateY(-1px); }
+    .brand-logo { display: block; height: 1em; width: auto; max-width: 180px; flex-shrink: 0; filter: invert(1); }
+    @media (prefers-color-scheme: dark) {
+      .brand-logo { filter: none; }
+    }
+    .status { font-size: 0.7rem; color: var(--status-color, var(--success)); display: flex; align-items: center; gap: 0.4rem; justify-self: end; white-space: nowrap; line-height: 1; }
+    .status::before { content: ''; width: 6px; height: 6px; background: var(--status-color, var(--success)); border-radius: 50%; }
+
+    .main { flex: 1; overflow-y: auto; }
+    #frame-content { padding: 2rem; min-height: 100%; }
+
+    .header {
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+      padding: 0.5rem 1.5rem;
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 1rem;
+      min-height: 42px;
+    }
+    .header .brand { justify-self: start; width: 100%; font-size: 0.75rem; line-height: 1; }
+    .header .status { grid-column: 2; line-height: 1; }
+    .header span {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+    .header .selected-text {
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    /* ===== TYPOGRAPHY ===== */
+    h2 { font-size: 1.5rem; font-weight: 600; margin-bottom: 0.5rem; }
+    h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
+    .subtitle { color: var(--text-secondary); margin-bottom: 1.5rem; }
+    .section { margin-bottom: 2rem; }
+    .label { font-size: 0.7rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem; }
+
+    /* ===== OPTIONS (for A/B/C choices) ===== */
+    .options { display: flex; flex-direction: column; gap: 0.75rem; }
+    .option {
+      background: var(--bg-secondary);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+    .option:hover { border-color: var(--accent); }
+    .option.selected { background: var(--selected-bg); border-color: var(--selected-border); }
+    .option .letter {
+      background: var(--bg-tertiary);
+      color: var(--text-secondary);
+      width: 1.75rem; height: 1.75rem;
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 600; font-size: 0.85rem; flex-shrink: 0;
+    }
+    .option.selected .letter { background: var(--accent); color: white; }
+    .option .content { flex: 1; }
+    .option .content h3 { font-size: 0.95rem; margin-bottom: 0.15rem; }
+    .option .content p { color: var(--text-secondary); font-size: 0.85rem; margin: 0; }
+
+    /* ===== CARDS (for showing designs/mockups) ===== */
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+    .card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .card.selected { border-color: var(--selected-border); border-width: 2px; }
+    .card-image { background: var(--bg-tertiary); aspect-ratio: 16/10; display: flex; align-items: center; justify-content: center; }
+    .card-body { padding: 1rem; }
+    .card-body h3 { margin-bottom: 0.25rem; }
+    .card-body p { color: var(--text-secondary); font-size: 0.85rem; }
+
+    /* ===== MOCKUP CONTAINER ===== */
+    .mockup {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+    .mockup-header {
+      background: var(--bg-tertiary);
+      padding: 0.5rem 1rem;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border);
+    }
+    .mockup-body { padding: 1.5rem; }
+
+    /* ===== SPLIT VIEW (side-by-side comparison) ===== */
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 700px) { .split { grid-template-columns: 1fr; } }
+
+    /* ===== PROS/CONS ===== */
+    .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0; }
+    .pros, .cons { background: var(--bg-secondary); border-radius: 8px; padding: 1rem; }
+    .pros h4 { color: var(--success); font-size: 0.85rem; margin-bottom: 0.5rem; }
+    .cons h4 { color: var(--error); font-size: 0.85rem; margin-bottom: 0.5rem; }
+    .pros ul, .cons ul { margin-left: 1.25rem; font-size: 0.85rem; color: var(--text-secondary); }
+    .pros li, .cons li { margin-bottom: 0.25rem; }
+
+    /* ===== PLACEHOLDER (for mockup areas) ===== */
+    .placeholder {
+      background: var(--bg-tertiary);
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      padding: 2rem;
+      text-align: center;
+      color: var(--text-tertiary);
+    }
+
+    /* ===== INLINE MOCKUP ELEMENTS ===== */
+    .mock-nav { background: var(--accent); color: white; padding: 0.75rem 1rem; display: flex; gap: 1.5rem; font-size: 0.9rem; }
+    .mock-sidebar { background: var(--bg-tertiary); padding: 1rem; min-width: 180px; }
+    .mock-content { padding: 1.5rem; flex: 1; }
+    .mock-button { background: var(--accent); color: white; border: none; padding: 0.5rem 1rem; border-radius: 6px; font-size: 0.85rem; }
+    .mock-input { background: var(--bg-primary); border: 1px solid var(--border); border-radius: 6px; padding: 0.5rem; width: 100%; }
+  </style>
+</head>
+<body>
+<script>function toggleSelect(el) { /* no-op: the companion's selection helper */ }</script>
+<div class="main"><div id="frame-content">
+<style>
+  .S { --blue:#1F4E8C; --deep:#16375F; --line:#F5F7FA; --ball:#FF8A1F; font-family:'Saira',sans-serif; }
+  .S .grid { display:flex; flex-wrap:wrap; gap:26px; align-items:flex-start; }
+  .S .cap { font-size:12px; margin-top:8px; max-width:250px; line-height:1.45; opacity:.85; }
+  .S .cap b { display:block; font-size:13px; }
+  .S .ph { width:250px; height:460px; border-radius:24px; overflow:hidden; box-shadow:0 0 0 2px #444; display:flex; flex-direction:column; background:var(--deep); color:var(--line); position:relative; }
+  .S .sum { padding:40px 16px 8px; text-align:center; }
+  .S .nms { display:flex; justify-content:space-between; align-items:flex-end; padding:0 4px; height:44px; }
+  .S .pn { position:relative; font-weight:600; font-size:14px; transition: transform .4s cubic-bezier(.2,.8,.2,1), opacity .4s; transform-origin:center bottom; display:inline-block; }
+  .S .pn.win { transform:scale(1.35); font-weight:700; }
+  .S .pn.lose { opacity:.5; }
+  .S .ul { position:absolute; left:-4px; right:-4px; bottom:-6px; height:4px; border-radius:2px; background:var(--ball); transform:scaleX(0); transform-origin:left; }
+  .S .big { font-family:'Saira Condensed'; font-weight:800; font-size:62px; line-height:1; margin-top:4px; font-variant-numeric:tabular-nums; }
+  .S .tk { display:inline-block; }
+  .S .games { display:flex; justify-content:center; gap:6px; margin:12px 0 6px; font-family:'Saira Condensed'; font-size:15px; }
+  .S .games span { border:1px solid rgba(245,247,250,.5); border-radius:3px; padding:2px 6px; opacity:0; transform:translateY(6px) scale(.9); transition: opacity .25s, transform .25s cubic-bezier(.2,.8,.2,1), border-color .25s; }
+  .S .games span.on { transform:none; }
+  .S .games span.on { opacity:1; }
+  .S .games span.on.w { border-color:var(--ball); }
+  .S .elo { display:flex; justify-content:space-around; font-size:12px; margin:14px 0 10px; opacity:0; transform:translateY(10px); transition: opacity .35s, transform .35s cubic-bezier(.2,.8,.2,1); }
+  .S .elo.show { opacity:1; transform:none; }
+  .S .elo .to { opacity:0; transition: opacity .3s; display:block; } .S .elo .to.show { opacity:.85; }
+  .S .elo b { font-family:'Saira Condensed'; font-size:21px; display:block; font-variant-numeric:tabular-nums; }
+  .S .up { color:#7CDB9F; } .S .dn { color:#FF9C8F; }
+  .S .acts { margin-top:auto; padding:12px; display:flex; flex-direction:column; gap:7px; opacity:0; transform:translateY(8px); transition: opacity .35s, transform .35s; }
+  .S .done .acts { opacity:1; transform:none; }
+  .S .acts span { text-align:center; padding:9px; border-radius:4px; font-size:12px; border:1px solid rgba(245,247,250,.45); }
+  .S .acts .pri { background:var(--ball); color:#1a1205; border:none; font-weight:600; }
+  .S .replay { font-size:11px; text-decoration:underline; cursor:pointer; display:inline-block; margin-top:6px; }
+  /* effect layer */
+  .S .fx { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+  .S .b { position:absolute; left:0; top:0; width:12px; height:12px; margin:-6px 0 0 -6px; border-radius:50%; background:var(--ball); opacity:0; }
+  .S .trail { position:absolute; height:3px; margin-top:-1.5px; border-radius:2px; background:linear-gradient(90deg, rgba(255,138,31,0), var(--ball)); transform-origin:left center; opacity:0; }
+  .S .ring { position:absolute; width:14px; height:14px; margin:-7px 0 0 -7px; border-radius:50%; border:2px solid var(--ball); opacity:0; }
+  .S .net { position:absolute; left:50%; width:2px; margin-left:-1px; background:rgba(245,247,250,.55); opacity:0; }
+  .S .paddle { position:absolute; width:30px; height:44px; margin:-36px 0 0 -15px; opacity:0; transform-origin:50% 90%; }
+</style>
+
+<div class="S">
+<h2>Итог матча: вариант B, экран наполняется постепенно</h2>
+<p class="subtitle">Удар через сетку остаётся; геймы появляются по одному, Elo — отдельным тактом после истории матча.</p>
+
+<div class="grid">
+  <div>
+    <div class="ph" id="B"></div>
+    <div class="cap"><b>B, версия 2</b><span class="replay" onclick="play('B')">▶ повторить</span></div>
+  </div>
+  <div style="max-width:430px;font-size:13px;line-height:1.6">
+    <h3 style="margin-top:0">Порядок наполнения экрана</h3>
+    <ol style="padding-left:18px">
+      <li>Имена и пустой счёт 0 : 0.</li>
+      <li>Геймы появляются по одному, каждый со своим тиком счёта; выигранные победителем — с оранжевой рамкой.</li>
+      <li>Победитель выделяется, удар через сетку, касание, мяч улетает, черта под именем.</li>
+      <li>Отдельным тактом — Elo: блок выезжает снизу, Δ досчитывает до ±12, затем проявляется «1600 → 1612».</li>
+      <li>Последними — кнопки.</li>
+    </ol>
+    <p>Всего ≈ 3 с. Касание экрана во время сюжета сразу показывает финальный кадр — чтобы не ждать, если торопишься (так же, как при «уменьшить движение»).</p>
+  </div>
+</div></div>
+
+<template id="tpl">
+  <div class="sum">
+    <div class="nms"><span class="pn" data-p="0">Anna<i class="ul"></i></span><span class="pn" data-p="1">Igor<i class="ul"></i></span></div>
+    <div class="big"><span class="tk">0</span> : <span class="tk">0</span></div>
+    <div class="games"><span>11-8</span><span>9-11</span><span>11-7</span><span>11-9</span></div>
+    <div class="elo"><div>Anna<b class="up" data-e="12">+0</b><span class="to">1600 → 1612</span></div><div>Igor<b class="dn" data-e="-12">−0</b><span class="to">1544 → 1532</span></div></div>
+  </div>
+  <div class="acts"><span class="pri">Confirm result</span><span>Edit result</span><span>Back to league</span></div>
+  <div class="fx"><i class="net"></i><i class="trail"></i><i class="ring"></i><i class="b"></i>
+    <svg class="paddle" viewBox="0 0 30 44"><ellipse cx="15" cy="14" rx="13" ry="13" fill="none" stroke="#F5F7FA" stroke-width="2"/><rect x="12" y="26" width="6" height="16" rx="2" fill="none" stroke="#F5F7FA" stroke-width="2"/></svg>
+  </div>
+</template>
+
+<script>
+(() => {
+  const games = [[11,8],[9,11],[11,7],[11,9]], W = 0;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const timers = {};
+  const skip = {};
+  let cur = null;
+  const wait = (id, ms) => new Promise(r => timers[id].push(setTimeout(r, (reduce || skip[id]) ? 0 : ms)));
+  const anim = (el, kf, o) => reduce ? Promise.resolve() : el.animate(kf, { fill:'forwards', ...o, duration: skip[cur] ? 0 : o.duration }).finished;
+
+  async function play(id, instant = false) {
+    (timers[id] || []).forEach(clearTimeout); timers[id] = []; skip[id] = instant; cur = id;
+    const ph = document.getElementById(id);
+    ph.classList.remove('done');
+    ph.innerHTML = document.getElementById('tpl').innerHTML;
+    ph.onclick = () => { if (!ph.classList.contains('done')) play(id, true); };
+    const q = s => ph.querySelector(s), qa = s => [...ph.querySelectorAll(s)];
+    const tk = qa('.tk'), chips = qa('.games span'), pns = qa('.pn');
+    let s = [0,0];
+    for (let i = 0; i < games.length; i++) {
+      await wait(id, i ? 230 : 250);
+      const w = games[i][0] > games[i][1] ? 0 : 1; s[w]++;
+      chips[i].classList.add('on'); if (w === W) chips[i].classList.add('w');
+      tk[w].textContent = s[w];
+      anim(tk[w], [{ transform:'translateY(8px)', opacity:.2 }, { transform:'none', opacity:1 }], { duration:250, easing:'cubic-bezier(.2,.8,.2,1)' });
+    }
+    await wait(id, 120);
+    pns[W].classList.add('win');
+    await wait(id, 200);
+
+    const P = ph.getBoundingClientRect(), wr = pns[W].getBoundingClientRect(), lr = pns[1-W].getBoundingClientRect();
+    const sx = wr.right - P.left + 6, sy = wr.top - P.top + wr.height / 2;
+    const ly = lr.top - P.top + lr.height / 2, lx = lr.left - P.left + lr.width / 2;
+    const b = q('.b'), tr = q('.trail'), ring = q('.ring'), net = q('.net'), pad = q('.paddle'), ul = pns[W].querySelector('.ul');
+    const shake = () => { pns[1-W].classList.add('lose'); anim(pns[1-W], [{transform:'translateX(0)'},{transform:'translateX(3px)'},{transform:'translateX(-2px)'},{transform:'translateX(0)'}], { duration:220, fill:'none' }); };
+    const underline = () => anim(ul, [{ transform:'scaleX(0)' }, { transform:'scaleX(1)' }], { duration:320, easing:'cubic-bezier(.2,.8,.2,1)' });
+
+    if (id === 'A' || id === 'C') {
+      if (id === 'C') {
+        Object.assign(pad.style, { left: (wr.left - P.left - 12) + 'px', top: sy + 'px' });
+        await anim(pad, [{ opacity:0, transform:'rotate(-70deg)' }, { opacity:1, transform:'rotate(-70deg)' }], { duration:120 });
+        await anim(pad, [{ transform:'rotate(-70deg)' }, { transform:'rotate(25deg)' }], { duration:140, easing:'cubic-bezier(.5,0,.75,0)' });
+        anim(pad, [{ opacity:1, transform:'rotate(25deg)' }, { opacity:0, transform:'rotate(40deg)' }], { duration:300 });
+      }
+      const ex = P.width + 20, len = ex - sx;
+      Object.assign(tr.style, { left: sx + 'px', top: sy + 'px', width: len + 'px' });
+      Object.assign(b.style, { left: sx + 'px', top: sy + 'px' });
+      const d = id === 'C' ? 300 : 360;
+      anim(tr, [{ opacity:1, transform:'scaleX(0)' }, { opacity:1, transform:'scaleX(1)' }], { duration:d, easing:'cubic-bezier(.4,0,1,1)' });
+      timers[id].push(setTimeout(shake, reduce ? 0 : d * (lx - sx) / len));
+      await anim(b, [{ opacity:1, transform:'translateX(0)' }, { opacity:1, transform:`translateX(${len}px)` }], { duration:d, easing:'cubic-bezier(.4,0,1,1)' });
+      tr.style.transformOrigin = 'right center';
+      await anim(tr, [{ opacity:1, transform:'scaleX(1)' }, { opacity:0, transform:'scaleX(0)' }], { duration:200, easing:'ease-in' });
+      await underline();
+    } else {
+      // B: arc over a net, touch on the loser's side, fly off
+      const top = sy - 46, midx = P.width / 2;
+      Object.assign(net.style, { top: (sy - 22) + 'px', height: '44px' });
+      anim(net, [{ opacity:0 }, { opacity:1, offset:.2 }, { opacity:1, offset:.8 }, { opacity:0 }], { duration:900 });
+      Object.assign(b.style, { left:'0px', top:'0px' });
+      const tx = lx - 26, ty = ly + 10;
+      await anim(b, [
+        { opacity:1, transform:`translate(${sx}px,${sy}px)` },
+        { opacity:1, transform:`translate(${midx}px,${top}px)`, offset:.45, easing:'ease-in' },
+        { opacity:1, transform:`translate(${tx}px,${ty}px)` }
+      ], { duration:420, easing:'ease-out' });
+      Object.assign(ring.style, { left: tx + 'px', top: ty + 'px' });
+      anim(ring, [{ opacity:1, transform:'scale(.4)' }, { opacity:0, transform:'scale(2.4)' }], { duration:420, easing:'ease-out' });
+      shake();
+      await anim(b, [
+        { opacity:1, transform:`translate(${tx}px,${ty}px)` },
+        { opacity:1, transform:`translate(${P.width + 20}px,${ty - 60}px)` }
+      ], { duration:260, easing:'cubic-bezier(.3,.6,.6,1)' });
+      await underline();
+    }
+
+    // Elo: its own beat, after the match story has finished
+    await wait(id, 250);
+    q('.elo').classList.add('show');
+    await wait(id, 200);
+    await Promise.all(qa('[data-e]').map(e => new Promise(res => { const t = +e.dataset.e; let k = 0;
+      const step = () => { k++; const v = Math.round(t * k / 12); e.textContent = (t > 0 ? '+' : '−') + Math.abs(v); if (k < 12) timers[id].push(setTimeout(step, reduce ? 0 : 30)); else res(); }; step(); })));
+    qa('.elo .to').forEach(x => x.classList.add('show'));
+    await wait(id, 300);
+    ph.classList.add('done');
+  }
+  window.play = play;
+  play('B');
+})();
+</script>
+
+</div></div>
+</body>
+</html>

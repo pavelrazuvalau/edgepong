@@ -73,9 +73,12 @@ guarantee of correctness.
   match.
 - **Wrong server.** `server.corrected` sets the correct server from the next point; points already played stand.
 
-**Scorer UI:** the main screen keeps only big `+1` buttons and undo (casual play). Referee actions —
-let, point reason, timeout, cards, expedite, server correction — sit in a "Referee" panel, so a casual
-match never needs them and an officiated match logs everything. The scoreboard shows timeouts,
+**Scorer UI:** the main screen keeps the big `+1` halves, Undo, Referee and Edit (casual play). Referee actions sit
+in the Referee bottom sheet over the table: per-player time-out and next card, Let, Server is…, Expedite, and
+Retired/walkover, so a casual match never needs them and an officiated match logs everything. There are **no
+point-reason buttons**: the ITTF scoresheet records only points, time-outs and cards, so `point.won` from the scorer
+UI carries the default reason; the one exception is the expedite return counter, which awards the receiver's point
+with `expedite-13-returns`. The scoreboard shows timeouts,
 cards and expedite status; the match history lists every logged event.
 
 ## 2. Scorer lease — one scorer per match

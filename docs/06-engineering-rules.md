@@ -106,6 +106,7 @@ through its `index.ts` (`fsd-slice-via-index`); slices of the same layer do not 
 | Infrastructure | repositories | Vitest + real SQLite in a temp file | |
 | API / WS | `apps/server/test` | Fastify inject + `ws` client | contracts checked against Zod schemas |
 | Client | `apps/web` | Vitest + Testing Library | features and widgets |
+| Catalog | `apps/web/src/catalog` (dev-only entry, not in the production build) | Playwright against the built catalog, container-only snapshots | every `shared/ui` component has stories for its states and content extremes (spec §4.5); sweep: visual snapshot, axe, no overflow, CSP |
 | E2E | `e2e/` | Playwright | the key journeys J1–J8 (PRD §1.3) over HTTPS (Caddy `tls internal`); security headers (CSP, HSTS) are asserted |
 | Security | `platform/observability` | Vitest | known secrets fed through the logger never appear in output (07 §4) |
 
@@ -120,6 +121,8 @@ New behavior is written test-first (red → green → refactor).
 - **Deterministic.** Time only via `Clock` / fake timers, randomness via `RandomSource` or a fixed seed,
   IDs injected; no real network, no `sleep`; each test gets its own temp-file DB. Tests do not depend on
   order: CI runs Vitest with `--sequence.shuffle` and prints the seed, so a failure is reproducible.
+- **Motion review.** Every UI feature states where motion helps, which kind, and how it degrades under reduced motion
+  (reduced motion shows the final frame).
 - **Flaky = broken.** No retries that hide failures (Playwright `retries: 0` in CI); a flaky test is
   fixed or deleted with the reason in the commit.
 
