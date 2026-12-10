@@ -25,6 +25,8 @@ first; section numbers below (§n) refer to it. Mock-ups: `.superpowers/brainsto
 
 - CSP is exactly `apps/server/src/platform/http/security-headers.ts` `CONTENT_SECURITY_POLICY`; no `<style>` element, no
   inline `style=` in HTML, no nonce, no `'unsafe-inline'` (§3). Style changes from JS only via the CSSOM / WAAPI.
+- Styles are plain CSS + Tailwind 4 utilities; no Sass/Less/Stylus (Tailwind 4 is not built for preprocessors). Tokens
+  live in `@theme`; component CSS beyond utilities uses native nesting, `@layer`, container queries.
 - Never use `AnimatePresence mode="popLayout"` (it injects `<style>`); Motion only in the React client, never in
   `src/display/` (§3).
 - Fonts: `@fontsource/fira-sans` (400, 600) and `@fontsource/fira-sans-condensed` (600, 700, 800), latin + cyrillic
@@ -108,7 +110,7 @@ BracketCanvas, GroupTable, leaderboard reorder, Rally, the opponent picker, app 
 - Create: `docs/adr/0013-client-ui-native-overlays-and-motion.md`, `docs/design/README.md`,
   `docs/design/mockups/*.html` + `docs/design/mockups/fonts/*`, `docs/design/build-mockups.mjs`
 - Modify: `docs/02-prd.md` (§4.7 add LM-7, §7 row 5 link the spec), `docs/01-stack.md` (§3.1 caveat resolved → ADR-0013;
-  §6 add Motion 15 and the self-hosted Fira fonts), `docs/05-live-scoring.md` (§1 "Scorer UI" paragraph),
+  §6 add Motion 15 and the self-hosted Fira fonts; §3.1 note: plain CSS + Tailwind, no preprocessor), `docs/05-live-scoring.md` (§1 "Scorer UI" paragraph),
   `docs/06-engineering-rules.md` (§5 testing table row "Catalog"; new rule "motion review"), `docs/README.md` (document
   types: `docs/design/`; later decisions row for ADR-0013), `docs/plans/README.md` (index row)
 
