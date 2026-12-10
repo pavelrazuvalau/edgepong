@@ -29,3 +29,6 @@ infra/dev/certs/
 
 # Playwright MCP snapshots/screenshots
 .playwright-mcp/
+
+# Superpowers working files (brainstorm mockups, SDD ledgers)
+.superpowers/
