@@ -67,6 +67,23 @@ describe('ScorerScreen', () => {
     expect(document.activeElement).toBe(halves()[0]);
   });
 
+  it('a match ended during the game-end pause keeps the sides the court shows on the summary', async () => {
+    const s = await scorer();
+    tap('Ann', 11);
+    await screen.findByRole('group', { name: 'Game to Ann' }); // the old ends: Ann still on the left
+    expect((await s.stored()).state?.leftEnd).toBe('B');
+    const sheet = await openSheet('Referee', 'Referee');
+    fireEvent.click(sheet.getByRole('button', { name: 'Retired / walkover…' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'End the match' }));
+    fireEvent.click(dialog.getByRole('radio', { name: 'Bob' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'End match' }));
+    await waitFor(() => expect(s.onFinished).toHaveBeenCalledTimes(1));
+    expect(s.onFinished.mock.calls[0]?.[0]).toMatchObject({
+      leftSide: 'A',
+      final: { status: 'abandoned', winner: 'B' },
+    });
+  });
+
   it('a refused action shows why and keeps the score', async () => {
     await scorer();
     const sheet = await openSheet('Referee', 'Referee');
@@ -206,6 +223,34 @@ describe('ScorerScreen', () => {
     });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect((await s.stored()).status).toBe('live');
+  });
+
+  it('after a let called from the sheet, End match offers Retired, not Walkover', async () => {
+    const s = await scorer();
+    let sheet = await openSheet('Referee', 'Referee');
+    fireEvent.click(sheet.getByRole('button', { name: 'Let' }));
+    await waitFor(() => expect(s.append).toHaveBeenCalledTimes(1));
+    const appended = s.append.mock.results[0]?.value as Promise<{ ok: boolean }> | undefined;
+    await act(async () => expect((await appended)?.ok).toBe(true));
+    sheet = within(screen.getByRole('dialog', { name: 'Referee' }));
+    fireEvent.click(sheet.getByRole('button', { name: 'Retired / walkover…' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'End the match' }));
+    expect(dialog.queryByRole('radio', { name: 'Walkover' })).toBeNull();
+    expect(dialog.getByRole('radio', { name: 'Retired' })).toBeInTheDocument();
+  });
+
+  it('a held decision removes an animated referee sheet at once: no modal is left over the summary', async () => {
+    const s = await scorer(undefined, { motion: true });
+    await editTo([[11, 0]], [10, 0]);
+    await storedIs(s, [10, 0]);
+    await waitFor(() => expect(document.querySelector('dialog[open]')).toBeNull());
+    const sheet = await openSheet('Referee', 'Referee');
+    const bob = within(sheet.getByRole('region', { name: 'Bob' }));
+    fireEvent.click(bob.getByRole('button', { name: 'Yellow' }));
+    fireEvent.click(await bob.findByRole('button', { name: 'Yellow-red' }));
+    await waitFor(() => expect(s.onFinished).toHaveBeenCalledTimes(1));
+    // an exit animation still running would keep the page inert under the summary (focus, taps)
+    expect(document.querySelector('dialog[open]')).toBeNull();
   });
 
   it('a let restarts the expedite return count', async () => {

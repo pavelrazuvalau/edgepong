@@ -86,12 +86,14 @@ in the Referee bottom sheet over the table: per-player time-out, next card and R
 Expedite, and Retired/walkover, so a casual match never needs them and an officiated match logs everything.
 **Swap ends** sends `sides.swapped` (Law 2.14.2: players who did not change ends, or changed wrongly), so the
 `+1` halves name the right players again; it is undoable and disabled while a red card suspends play. **Retired /
-walkover…** offers Walkover only while the match is unplayed (Reg 3.7.5.1: no point, game, card, time-out or
-expedite in the folded state; a let before the first point leaves no trace there, so Walkover is still offered
-after it); afterwards the reasons are Retired, Disqualified and Other. While a red card suspends play it opens with
-Disqualified and the opponent of the carded player as winner (Reg 3.5.2.8), still editable. There are **no
-point-reason buttons**: the ITTF scoresheet records only points, time-outs and cards, so `point.won` from the scorer
-UI carries the default reason; the one exception is the expedite return counter, which awards the receiver's point
+walkover…** offers Walkover only while the match is unplayed (Reg 3.7.5.1): no point, game, card, time-out or
+expedite in the folded state, and no let the scoring session stored and did not undo (a let is a rally, Law 2.5,
+but leaves no trace in the folded state, so the session tracks it from its own log). A let stored before the
+session opened is folded into its opening state and not seen, so a reopened session still offers Walkover after a
+let-only start (audit D13). Afterwards the reasons are Retired, Disqualified and Other. While a red card suspends
+play it opens with Disqualified and the opponent of the carded player as winner (Reg 3.5.2.8), still editable.
+There are **no point-reason buttons**: the ITTF scoresheet records only points, time-outs and cards, so
+`point.won` from the scorer UI carries the default reason; the one exception is the expedite return counter, which awards the receiver's point
 with `expedite-13-returns`. The scoreboard shows timeouts,
 cards and expedite status; the match history lists every logged event.
 

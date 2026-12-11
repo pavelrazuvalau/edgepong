@@ -1,6 +1,7 @@
 import type { LiveMatchState, ScoreEvent } from '@edgepong/contracts';
 import type { Side } from '@edgepong/domain';
-import { beforeFirstRally, tableOrder } from '../model/referee-rules';
+import { unplayed } from '../../../entities/match';
+import { tableOrder } from '../model/referee-rules';
 import { AbandonDialog } from './abandon-dialog';
 import { ExpediteDialog } from './expedite-dialog';
 import { ServerDialog } from './server-dialog';
@@ -13,12 +14,21 @@ export type RefereeDialogsProps = {
   onClose: () => void;
   state: LiveMatchState;
   names: Readonly<Record<Side, string>>;
+  /** A let the session stored stands: the match has been played even at 0 : 0 (see `ScorerSession.letCalled`). */
+  letCalled: boolean;
   /** The events of a dialog's action, in order. */
   onFinish: (...events: ScoreEvent[]) => void;
 };
 
 /** The common row's dialogs: Server is…, Start expedite, End the match — each turns its answer into events. */
-export function RefereeDialogs({ open, onClose, state, names, onFinish }: RefereeDialogsProps) {
+export function RefereeDialogs({
+  open,
+  onClose,
+  state,
+  names,
+  letCalled,
+  onFinish,
+}: RefereeDialogsProps) {
   const order = tableOrder(state);
   return (
     <>
@@ -45,7 +55,8 @@ export function RefereeDialogs({ open, onClose, state, names, onFinish }: Refere
         onClose={onClose}
         order={order}
         names={names}
-        walkover={beforeFirstRally(state)}
+        // Reg 3.7.5.1: a walkover is a match not played; after any rally (a let too, Law 2.5) it is a retirement.
+        walkover={unplayed(state) && !letCalled}
         suspendedBy={state.suspendedBy}
         onAbandon={(event) => onFinish(event)}
       />

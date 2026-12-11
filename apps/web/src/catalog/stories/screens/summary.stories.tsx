@@ -1,7 +1,8 @@
+import { appError } from '@edgepong/app-core';
 import type { ScoreEvent } from '@edgepong/contracts';
 import { foldMatch, type MatchRules, type OverState } from '@edgepong/domain/scoring';
 import { useEffect, useState } from 'react';
-import type { SummaryInput } from '../../../entities/match';
+import type { SaveFailure, SummaryInput } from '../../../entities/match';
 import { CoreProvider } from '../../../shared/api/core';
 import '../../../shared/i18n';
 import {
@@ -56,8 +57,8 @@ type Setup = {
   /** The phase whose final frame shows. */
   phase: SummaryPhase;
   elo?: EloPair;
-  /** A failed save's code. */
-  error?: string;
+  /** A failed save. */
+  error?: SaveFailure;
   names?: { A: string; B: string };
   leftSide?: 'A' | 'B';
   rated?: boolean;
@@ -113,6 +114,7 @@ function FlowStory({ fail }: { fail: boolean }) {
         if (live) setWorld(w);
       },
       (error: unknown) => {
+        reportError(error); // the alert shows the message only; keep the stack and cause
         if (live) setFailed(error instanceof Error ? error.message : String(error));
       },
     );
@@ -222,8 +224,17 @@ export const item: CatalogItem = {
     frameStory('save-failed', 'Summary: a failed save keeps the decision', {
       final: A_WINS,
       phase: 'decision',
-      error: 'CONCURRENT_MODIFICATION',
+      error: appError('CONCURRENT_MODIFICATION', { conflicts: [] }),
     }),
+    frameStory(
+      'save-refused',
+      'Summary: a save refused for good (the match was voided elsewhere)',
+      {
+        final: A_WINS,
+        phase: 'decision',
+        error: appError('MATCH_NOT_LIVE', { matchId: 'match', status: 'voided' }),
+      },
+    ),
     frameStory(
       'long-names',
       'Summary: long Latin and Cyrillic names, seven games, final with Elo',

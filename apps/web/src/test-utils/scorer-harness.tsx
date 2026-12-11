@@ -8,6 +8,7 @@ import { expect, vi } from 'vitest';
 import type { SummaryInput } from '../entities/match';
 import { CoreProvider, noopLogger, uuidV7Ids } from '../shared/api/core';
 import { seededRandom } from '../shared/lib/random';
+import { MotionProvider } from '../shared/ui/motion';
 import { ScorerScreen } from '../widgets/scorer';
 import { BO3 } from './live-state';
 
@@ -20,9 +21,9 @@ function must<T>(r: { ok: true; value: T } | { ok: false; error: unknown }): T {
 
 /**
  * "me" (Ann) and Bob in a league, a live match under `rules` (default best of three) started with Ann serving from
- * the left; the scorer on it, over the in-memory core.
+ * the left; the scorer on it, over the in-memory core. `motion`: under a MotionProvider, so sheets animate.
  */
-export async function scorer(rules: MatchRules = BO3) {
+export async function scorer(rules: MatchRules = BO3, { motion = false } = {}) {
   const store = createInMemoryStore();
   const clock = { now: () => 1_767_225_600_000 };
   const ids = uuidV7Ids(seededRandom(7), clock);
@@ -52,9 +53,12 @@ export async function scorer(rules: MatchRules = BO3) {
   );
   const append = vi.spyOn(core.matches, 'appendEvents');
   const onFinished = vi.fn<(summary: SummaryInput) => void>();
+  const screenOf = (
+    <ScorerScreen matchId={match.id} names={{ A: 'Ann', B: 'Bob' }} onFinished={onFinished} />
+  );
   render(
     <CoreProvider core={core} ctx={ctx} ids={ids}>
-      <ScorerScreen matchId={match.id} names={{ A: 'Ann', B: 'Bob' }} onFinished={onFinished} />
+      {motion ? <MotionProvider>{screenOf}</MotionProvider> : screenOf}
     </CoreProvider>,
   );
   await screen.findByRole('button', { name: 'Point to Ann' });

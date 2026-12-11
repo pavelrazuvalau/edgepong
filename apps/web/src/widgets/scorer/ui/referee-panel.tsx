@@ -14,6 +14,11 @@ export type RefereePanelProps = {
   onDone?: () => void;
   /** `page` in the sheet, `table` in the remote layout's column. */
   surface?: Surface;
+  /**
+   * A let the session stored stands (`ScorerSession.letCalled`): a let is a rally (Law 2.5), so End match no longer
+   * offers Walkover even at 0 : 0.
+   */
+  letCalled?: boolean;
 };
 
 /**
@@ -28,6 +33,7 @@ export function RefereePanel({
   onEvent,
   onDone,
   surface = 'page',
+  letCalled = false,
 }: RefereePanelProps) {
   return (
     // Two player sections side by side from 22rem of panel width; stacked below (a 320 px phone's sheet).
@@ -50,6 +56,7 @@ export function RefereePanel({
         surface={surface}
         onEvent={onEvent}
         onDone={onDone}
+        letCalled={letCalled}
       />
     </div>
   );

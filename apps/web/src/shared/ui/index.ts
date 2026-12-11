@@ -40,3 +40,4 @@ export {
   type ScoreDigitProps,
   type ServeBallProps,
 } from './table';
+export { ErrorBoundary, type ErrorBoundaryProps } from './error-boundary';

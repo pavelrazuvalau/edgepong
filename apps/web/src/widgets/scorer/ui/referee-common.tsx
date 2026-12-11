@@ -13,10 +13,19 @@ export type RefereeCommonProps = {
   surface: Surface;
   onEvent: (event: ScoreEvent) => void;
   onDone?: (() => void) | undefined;
+  /** See `RefereePanelProps.letCalled`. */
+  letCalled: boolean;
 };
 
 /** The common row: Let, Server is…, Swap ends, Expedite, Retired / walkover… with their dialogs. */
-export function RefereeCommon({ state, names, surface, onEvent, onDone }: RefereeCommonProps) {
+export function RefereeCommon({
+  state,
+  names,
+  surface,
+  onEvent,
+  onDone,
+  letCalled,
+}: RefereeCommonProps) {
   const { t } = useTranslation();
   const headingId = useId();
   const [open, setOpen] = useState<RefereeDialog | null>(null);
@@ -55,7 +64,14 @@ export function RefereeCommon({ state, names, surface, onEvent, onDone }: Refere
         )}
         {action(t('scorer.ref.abandon'), () => setOpen('abandon'), false, 'col-span-2')}
       </div>
-      <RefereeDialogs open={open} onClose={close} state={state} names={names} onFinish={finish} />
+      <RefereeDialogs
+        open={open}
+        onClose={close}
+        state={state}
+        names={names}
+        letCalled={letCalled}
+        onFinish={finish}
+      />
     </section>
   );
 }

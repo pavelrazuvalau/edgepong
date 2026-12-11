@@ -3,6 +3,7 @@ import type { Result, Side } from '@edgepong/domain';
 import { useTranslation } from 'react-i18next';
 import '../../../shared/i18n';
 import type { ScoreEditTarget } from '../../../entities/match';
+import type { ApplyEditError } from '../../../features/score-match';
 import { Sheet } from '../../../shared/ui';
 import { EditScoreForm } from './edit-score-form';
 import { RefereePanel } from './referee-panel';
@@ -15,7 +16,9 @@ export type ScorerPanelsProps = {
   state: LiveMatchState;
   names: Readonly<Record<Side, string>>;
   onEvent: (event: ScoreEvent) => void;
-  onApply: (target: ScoreEditTarget) => Promise<Result<void, string>>;
+  /** See `ScorerSession.letCalled`. */
+  letCalled: boolean;
+  onApply: (target: ScoreEditTarget) => Promise<Result<void, ApplyEditError>>;
 };
 
 /** The referee (a column in the remote layout, else a sheet) and the edit form's sheet. */
@@ -26,6 +29,7 @@ export function ScorerPanels({
   state,
   names,
   onEvent,
+  letCalled,
   onApply,
 }: ScorerPanelsProps) {
   const { t } = useTranslation();
@@ -37,7 +41,13 @@ export function ScorerPanels({
           className="col-start-2 row-span-2 row-start-1 min-h-0 overflow-y-auto"
         >
           <h2 className="sr-only">{t('scorer.referee')}</h2>
-          <RefereePanel state={state} names={names} onEvent={onEvent} surface="table" />
+          <RefereePanel
+            state={state}
+            names={names}
+            onEvent={onEvent}
+            surface="table"
+            letCalled={letCalled}
+          />
         </aside>
       ) : (
         <RefereeSheet
@@ -46,6 +56,7 @@ export function ScorerPanels({
           state={state}
           names={names}
           onEvent={onEvent}
+          letCalled={letCalled}
         />
       )}
       <Sheet open={open === 'edit'} onClose={onClose} title={t('scorer.edit.title')}>

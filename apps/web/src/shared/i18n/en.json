@@ -80,7 +80,8 @@
         "finished-game-changed": "A finished game cannot be changed here",
         "invalid-game": "That score is not a possible game",
         "not-live": "The match is not in play",
-        "rejected": "The score was not saved. Try again"
+        "notSaved": "The score was not saved: {{reason}}",
+        "partial": "Only {{applied}} of the {{total}} points were saved: {{reason}}"
       }
     },
     "controls": "Scoring",
@@ -90,14 +91,6 @@
     "changeEnds": "Change ends",
     "suspended": "Play suspended: red card to {{name}}. Undo the card or end the match.",
     "error": {
-      "TIMEOUT_NOT_ALLOWED": "A timeout is allowed only after the first rally of a game",
-      "TIMEOUT_ALREADY_TAKEN": "This player has already taken their timeout",
-      "EXPEDITE_NOT_ALLOWED": "Expedite can no longer start in this game",
-      "MATCH_SUSPENDED": "Play is suspended by a red card: undo the card or end the match",
-      "CARD_SEQUENCE_INVALID": "That card does not follow the cards already given; refer it to the referee",
-      "NOTHING_TO_UNDO": "Nothing to undo",
-      "WINNER_REQUIRED": "Choose the winner",
-      "CONCURRENT_MODIFICATION": "The match changed meanwhile. Try again",
       "other": "That was not saved ({{code}})"
     },
     "ref": {
@@ -147,14 +140,15 @@
     },
     "loading": "Loading the match",
     "notLive": "This match is not in play",
-    "editButton": "Edit"
+    "editButton": "Edit",
+    "loadFailed": "The match could not be opened ({{code}})"
   },
   "summary": {
     "title": "Match result",
     "confirm": "Confirm result",
     "back": "Back to scoring",
     "saving": "Saving…",
-    "saveFailed": "The result was not saved. Try again, or go back to scoring.",
+    "saveFailed": "The result was not saved.",
     "playAgain": "Play again",
     "backToLeague": "Back to league",
     "elo": {
@@ -164,7 +158,8 @@
     "note": {
       "unrated": "Friendly match: not rated",
       "notPlayedOut": "Not rated: the match was not played to the end",
-      "eloMissing": "The rating change will show in the league table"
+      "eloMissing": "The rating change will show in the league table",
+      "eloFailed": "The rating change could not be read"
     },
     "reason": {
       "retired": "{{name}} retired",
@@ -176,7 +171,27 @@
       "decision": "Check the result, then confirm it or go back to scoring",
       "saved": "Result saved",
       "savedElo": "Result saved. {{left}} {{leftChange}}, {{right}} {{rightChange}}"
-    }
+    },
+    "saveFailedCode": "The result was not saved ({{code}})"
+  },
+  "refusal": {
+    "TIMEOUT_NOT_ALLOWED": "A timeout is allowed only after the first rally of a game",
+    "TIMEOUT_ALREADY_TAKEN": "This player has already taken their timeout",
+    "EXPEDITE_NOT_ALLOWED": "Expedite can no longer start in this game",
+    "MATCH_SUSPENDED": "Play is suspended by a red card: undo the card or end the match",
+    "CARD_SEQUENCE_INVALID": "That card does not follow the cards already given; refer it to the referee",
+    "NOTHING_TO_UNDO": "Nothing to undo",
+    "WINNER_REQUIRED": "Choose the winner",
+    "CONCURRENT_MODIFICATION": "The match changed meanwhile. Try again",
+    "UNEXPECTED": "The device's storage failed. Try again",
+    "MATCH_NOT_LIVE": "The match is no longer in play: it was ended or voided elsewhere",
+    "MATCH_DELETED": "The match was deleted",
+    "MATCH_NOT_FOUND": "The match does not exist",
+    "NOT_A_MEMBER": "A player is no longer a member of the league",
+    "PLAYER_NOT_FOUND": "A player no longer exists",
+    "LEAGUE_NOT_FOUND": "The league no longer exists",
+    "RESULT_INVALID": "The result does not fit the match's rules. Go back and correct it",
+    "CONFIRMATION_REQUIRED": "The stored match and this screen disagree on whether the match is over, so nothing was saved. Please report it"
   },
   "newMatch": {
     "settings": {
@@ -236,5 +251,9 @@
       "margin": "Game {{n}} cannot end {{a}} : {{b}}: a game ends at {{points}}, or two points clear after {{deuce}} all",
       "after-decided": "The match was already won before game {{n}}"
     }
+  },
+  "errorBoundary": {
+    "storage": "This device could not read or save its data ({{code}}).",
+    "other": "Something went wrong: {{message}}"
   }
 }

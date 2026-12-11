@@ -1,3 +1,4 @@
+import { appError } from '@edgepong/app-core';
 import type { ScoreEvent } from '@edgepong/contracts';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -73,7 +74,10 @@ describe('SummaryView', () => {
 
   it('a failed save shows the error with the decision buttons', () => {
     const f = facts(BO3, [...points('A', 22)]);
-    const frame = { ...frameAt(f, 'decision'), error: 'CONCURRENT_MODIFICATION' };
+    const frame = {
+      ...frameAt(f, 'decision'),
+      error: appError('CONCURRENT_MODIFICATION', { conflicts: [] }),
+    };
     render(<SummaryView facts={f} frame={frame} on={handlers()} />);
     expect(screen.getByRole('alert')).toHaveTextContent('The result was not saved');
     expect(screen.getByRole('button', { name: 'Confirm result' })).toBeInTheDocument();

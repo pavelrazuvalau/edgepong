@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { refusal, type SaveFailure } from '../../../entities/match';
 import '../../../shared/i18n';
 import { Button, SavingBall } from '../../../shared/ui';
 import { MOTION } from '../../../shared/ui/motion';
@@ -37,29 +38,47 @@ export function SummaryActions({ facts, frame, on }: SummaryActionsProps) {
 function noteFor(facts: SummaryFacts, frame: SummaryFrame): string | null {
   if (!facts.rated) return 'summary.note.unrated';
   if (!facts.elo) return 'summary.note.notPlayedOut';
+  if (frame.eloFailed) return 'summary.note.eloFailed';
   return frame.elo === null ? 'summary.note.eloMissing' : null;
 }
 
-function Decision({ error, on }: { error: string | null; on: SummaryHandlers }) {
+/**
+ * Confirm result / Back to scoring. After a failed save, why: a save that can succeed when tried again keeps
+ * Confirm; a permanent refusal (the match ended or was deleted elsewhere, a player left the league, the result
+ * breaks the rules) drops it and offers Back to league next to Back.
+ */
+function Decision({ error, on }: { error: SaveFailure | null; on: SummaryHandlers }) {
   const { t } = useTranslation();
   const root = useRef<HTMLDivElement>(null);
-  // The decision takes focus when it appears (and again after a failed save), so one keypress confirms.
+  const failed = error === null ? null : refusal(error);
+  const retry = failed === null || failed.retry;
+  // The decision takes focus when it appears (and again after a failed save), so one keypress confirms; without
+  // Confirm, Back takes it.
   useLayoutEffect(() => {
-    root.current?.querySelector<HTMLButtonElement>('[data-confirm]')?.focus();
+    root.current?.querySelector<HTMLButtonElement>('button')?.focus();
   }, []);
   return (
     <div ref={root} className="flex flex-col gap-2">
-      {error === null ? null : (
+      {failed === null ? null : (
         <p role="alert" className="text-body text-center font-semibold break-words">
-          {t('summary.saveFailed')}
+          {failed.reason === null
+            ? t('summary.saveFailedCode', { code: failed.code })
+            : `${t('summary.saveFailed')} ${t(failed.reason)}`}
         </p>
       )}
-      <Button data-confirm variant="primary" surface="table" onClick={on.onConfirm}>
-        {t('summary.confirm')}
-      </Button>
+      {retry ? (
+        <Button variant="primary" surface="table" onClick={on.onConfirm}>
+          {t('summary.confirm')}
+        </Button>
+      ) : null}
       <Button variant="secondary" surface="table" onClick={on.onBack}>
         {t('summary.back')}
       </Button>
+      {retry ? null : (
+        <Button variant="secondary" surface="table" onClick={on.onBackToLeague}>
+          {t('summary.backToLeague')}
+        </Button>
+      )}
     </div>
   );
 }

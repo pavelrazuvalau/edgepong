@@ -31,21 +31,6 @@ export function marksOf(state: LiveMatchState, side: Side): BadgeKind[] {
   ];
 }
 
-/**
- * Whether the match is still unplayed, so a walkover can end it (Reg 3.7.5.1: a walkover is a match not played;
- * after a rally the ending is a retirement): no point or game, no card, no time-out, no expedite in the folded
- * state. A let before the first point leaves no trace in the state and does not count.
- */
-export const beforeFirstRally = (state: LiveMatchState): boolean =>
-  state.games.length === 0 &&
-  state.current[0] + state.current[1] === 0 &&
-  !state.expedite &&
-  state.suspendedBy === null &&
-  (['A', 'B'] as const).every(
-    (side) =>
-      !state.cards[side].warned && state.cards[side].yellowReds === 0 && !state.timeoutsUsed[side],
-  );
-
 export const other = (side: Side): Side => (side === 'A' ? 'B' : 'A');
 
 /** The two sides in table order: the left end first. */

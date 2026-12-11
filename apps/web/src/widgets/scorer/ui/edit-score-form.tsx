@@ -5,25 +5,20 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import '../../../shared/i18n';
 import type { ScoreEditTarget } from '../../../entities/match';
+import type { ApplyEditError } from '../../../features/score-match';
 import { Button } from '../../../shared/ui';
+import { useApplyEdit } from '../model/use-apply-edit';
 import { FinishedGames } from './finished-games';
 import { GameInPlay } from './game-in-play';
-
-/** Edit errors with their own message (`planScoreEdit` and the session's `applyEdit`); others read "rejected". */
-const MESSAGES = new Set([
-  'lower-than-current',
-  'decides-match',
-  'finished-game-changed',
-  'invalid-game',
-  'not-live',
-  'rejected',
-]);
 
 export type EditScoreFormProps = {
   state: LiveMatchState;
   names: Readonly<Record<Side, string>>;
-  /** Adds the points that reach the target (`useScorerSession().applyEdit`); the error is shown in place. */
-  onApply: (target: ScoreEditTarget) => Promise<Result<void, string>>;
+  /**
+   * Adds the points that reach the target (`useScorerSession().applyEdit`); the error is shown in place. A rejection
+   * (a storage failure) is reported and shown too.
+   */
+  onApply: (target: ScoreEditTarget) => Promise<Result<void, ApplyEditError>>;
   /** After the score is applied. */
   onDone?: () => void;
 };
@@ -39,36 +34,28 @@ export function EditScoreForm({ state, names, onApply, onDone }: EditScoreFormPr
   const { t } = useTranslation();
   const [added, setAdded] = useState<readonly GameScore[]>([]);
   const [current, setCurrent] = useState<GameScore>(state.current);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { busy, error, clearError, apply } = useApplyEdit(onApply, onDone);
   const games = [...state.games, ...added];
   const oneGame = state.rules.gamesToWin === 1;
 
-  const submit = async (e: FormEvent) => {
+  const submit = (e: FormEvent) => {
     e.preventDefault();
-    setBusy(true);
-    const r = await onApply({ games, current });
-    setBusy(false);
-    if (r.ok) {
-      onDone?.();
-      return;
-    }
-    setError(MESSAGES.has(r.error) ? r.error : 'rejected');
+    void apply({ games, current });
   };
   const change = (next: GameScore) => {
     setCurrent(next);
-    setError(null);
+    clearError();
   };
 
   return (
-    <form onSubmit={(e) => void submit(e)} className="font-text flex flex-col gap-4">
+    <form onSubmit={submit} className="font-text flex flex-col gap-4">
       <FinishedGames
         games={games}
         onRemoveLast={
           added.length > 0
             ? () => {
                 setAdded(added.slice(0, -1));
-                setError(null);
+                clearError();
               }
             : undefined
         }
@@ -88,7 +75,7 @@ export function EditScoreForm({ state, names, onApply, onDone }: EditScoreFormPr
       <p className="text-body">{t('scorer.edit.hint')}</p>
       {error ? (
         <p role="alert" className="text-lead text-down font-semibold">
-          {t(`scorer.edit.error.${error}`)}
+          {error}
         </p>
       ) : null}
       <Button type="submit" variant="primary" busy={busy}>

@@ -1,7 +1,7 @@
 import type { MatchView } from '@edgepong/contracts';
 import { appError, createAppCore, type AppCore, type Ctx, type Store } from '@edgepong/app-core';
 import { createInMemoryStore } from '@edgepong/app-core/in-memory';
-import type { PlayerId } from '@edgepong/domain';
+import { err, type PlayerId } from '@edgepong/domain';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { Component, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -201,6 +201,45 @@ describe('useScorerSession', () => {
     expect(again).toEqual({ ok: true, value: { matchId: w.matchId } });
   });
 
+  it('confirm with nothing held on a match it did not end (opened already over) is MATCH_NOT_LIVE', async () => {
+    const w = await world();
+    must(
+      await w.core.matches.appendEvents(w.ctx, {
+        matchId: w.matchId,
+        events: [
+          {
+            eventId: w.ids.next(),
+            event: { type: 'match.abandoned', reason: 'walkover', winner: 'B' },
+          },
+        ],
+        confirmation: { confirmed: true },
+      }),
+    );
+    const { result } = await openSession(w);
+    expect(result.current.view?.status).toBe('abandoned');
+    let confirmed: Awaited<ReturnType<typeof result.current.confirm>> | undefined;
+    await act(async () => {
+      confirmed = await result.current.confirm();
+    });
+    expect(confirmed).toEqual({
+      ok: false,
+      error: { code: 'MATCH_NOT_LIVE', details: { matchId: w.matchId, status: 'abandoned' } },
+    });
+  });
+
+  it('confirm before the match is loaded is MATCH_NOT_FINISHED, naming no invented status', async () => {
+    const w = await world();
+    const { result } = renderHook(() => useScorerSession(w.matchId), { wrapper: w.wrapper });
+    let confirmed: Awaited<ReturnType<typeof result.current.confirm>> | undefined;
+    await act(async () => {
+      confirmed = await result.current.confirm();
+    });
+    expect(confirmed).toEqual({
+      ok: false,
+      error: { code: 'MATCH_NOT_FINISHED', details: { matchId: w.matchId, status: 'not-loaded' } },
+    });
+  });
+
   it('stores unawaited points in call order, and its log matches the store', async () => {
     const w = await world();
     const { result } = await openSession(w);
@@ -357,6 +396,43 @@ describe('useScorerSession', () => {
     expect((await w.stored()).status).toBe('finished');
   });
 
+  it('a confirmation the core asks for but the client fold does not see is reported, not held', async () => {
+    const w = await world();
+    const { result } = await openSession(w);
+    // another device brings the stored match to match point behind this session's back
+    must(
+      await w.core.matches.appendEvents(w.ctx, {
+        matchId: w.matchId,
+        events: [...Array(21).keys()].map(() => ({
+          eventId: w.ids.next(),
+          event: { type: 'point.won', side: 'A' } as const,
+        })),
+      }),
+    );
+    const report = vi.fn();
+    vi.stubGlobal('reportError', report);
+    await act(() => result.current.point('A'));
+    vi.unstubAllGlobals();
+    expect(result.current.pending).toBeNull();
+    expect(result.current.error?.code).toBe('CONFIRMATION_REQUIRED');
+    expect(report).toHaveBeenCalledTimes(1);
+    expect(String(report.mock.calls[0]?.[0])).toMatch(/fold disagreement/);
+    expect((await w.stored()).status).toBe('live');
+  });
+
+  it('a let this session stored stands until it is undone (a let is a rally, Law 2.5)', async () => {
+    const w = await world();
+    const { result } = await openSession(w);
+    expect(result.current.letCalled).toBe(false);
+    await act(() => result.current.referee({ type: 'let.called' }));
+    expect(result.current.letCalled).toBe(true);
+    await act(() => result.current.referee({ type: 'sides.swapped' }));
+    expect(result.current.letCalled).toBe(true);
+    await act(() => result.current.undo());
+    await act(() => result.current.undo());
+    expect(result.current.letCalled).toBe(false);
+  });
+
   it('applyEdit rejects a lower target without appending', async () => {
     const w = await world();
     const { result } = await openSession(w);
@@ -377,6 +453,34 @@ describe('useScorerSession', () => {
     });
     expect(result.current.view?.state?.games).toEqual([[30, 28]]);
     expect(result.current.view?.state?.current).toEqual([29, 30]);
+  });
+
+  it('applyEdit refused part-way says how many points were stored', async () => {
+    const w = await world();
+    const { result } = await openSession(w);
+    // the first batch of 100 is stored, the second loses a race
+    const real = w.core.matches.appendEvents.bind(w.core.matches);
+    vi.spyOn(w.core.matches, 'appendEvents')
+      .mockImplementationOnce(real)
+      .mockResolvedValueOnce(
+        err(appError('CONCURRENT_MODIFICATION', { conflicts: [{ kind: 'match', id: 'x' }] })),
+      );
+    let edited: Awaited<ReturnType<typeof result.current.applyEdit>> | undefined;
+    await act(async () => {
+      edited = await result.current.applyEdit({ games: [[30, 28]], current: [29, 30] });
+    });
+    expect(edited).toMatchObject({
+      ok: false,
+      error: {
+        kind: 'rejected',
+        applied: 100,
+        total: 117,
+        error: { code: 'CONCURRENT_MODIFICATION' },
+      },
+    });
+    expect(result.current.error?.code).toBe('CONCURRENT_MODIFICATION');
+    const stored = (await w.stored()).state;
+    expect((stored?.games[0]?.[0] ?? 0) + (stored?.games[0]?.[1] ?? 0)).toBe(58);
   });
 
   it('refuses to resume a match that is not at its start (needs the Phase 6 events query)', async () => {
@@ -411,6 +515,40 @@ describe('useScorerSession', () => {
     await waitFor(() => expect(caught).toHaveLength(1));
     quiet.mockRestore();
     expect(String(caught[0])).toMatch(/not at its start/);
+  });
+
+  it("a throw from the previous match's call in flight does not end the next match's screen", async () => {
+    const w = await world();
+    const other = must(
+      await w.core.matches.start(w.ctx, {
+        leagueId: (await w.stored()).leagueId,
+        a: (await w.stored()).a,
+        b: (await w.stored()).b,
+        firstServer: 'B',
+        leftSide: 'B',
+      }),
+    );
+    let fail: (thrown: unknown) => void = () => undefined;
+    vi.spyOn(w.core.matches, 'appendEvents').mockImplementationOnce(
+      () => new Promise((_, reject) => (fail = reject)),
+    );
+    const hook = renderHook(({ id }) => useScorerSession(id), {
+      wrapper: w.wrapper,
+      initialProps: { id: w.matchId },
+    });
+    await waitFor(() => expect(hook.result.current.view).not.toBeNull());
+    void hook.result.current.point('A'); // in flight on the first match
+    hook.rerender({ id: other.id });
+    await waitFor(() => expect(hook.result.current.view?.id).toBe(other.id));
+    const report = vi.fn();
+    vi.stubGlobal('reportError', report);
+    await act(async () => {
+      fail(new Error('disk full'));
+      await Promise.resolve();
+    });
+    vi.unstubAllGlobals();
+    expect(hook.result.current.view?.id).toBe(other.id); // still rendering, not thrown
+    expect(report).toHaveBeenCalledWith(new Error('disk full')); // but not dropped either
   });
 
   it('surfaces an unknown match as an error', async () => {

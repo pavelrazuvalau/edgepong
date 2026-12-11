@@ -4,7 +4,7 @@ import { drawToss, type Toss } from '../../../entities/match';
 import type { RandomSource } from '../../../shared/lib/random';
 import { createSequence, pause, useReducedMotion, type Beat } from '../../../shared/ui/motion';
 import { usePlay } from '../../../shared/ui/table/use-play';
-import { choose, drawnLot, lotServer, type Lot, type LotChoice } from './lot';
+import { answer as answerLot, choose, drawnLot, lotServer, type Lot, type LotChoice } from './lot';
 import { tossFlights, type Flight } from './toss-flights';
 
 /** `done` / `skipped`: how the last random toss ended (a marker for the browser test, like the summary's). */
@@ -59,6 +59,25 @@ function flightBeat(ball: HTMLElement, flight: Flight, index: number, play: Play
 }
 
 /**
+ * Flies the ball over the net `toss.bounces` times and calls `land` with how the flights ended; returns their skip.
+ * Motion is decoration: the lot is already drawn, so a flight that throws is reported and lands as skipped.
+ */
+function flyToss(
+  ball: HTMLElement,
+  toss: Toss,
+  motion: { reduced: boolean; play: Play },
+  land: (ended: 'done' | 'skipped') => void,
+): () => void {
+  const beats = tossFlights(toss.bounces).map((f, i) => flightBeat(ball, f, i, motion.play));
+  const sequence = createSequence(beats, { instant: motion.reduced });
+  sequence.run().then(land, (error: unknown) => {
+    reportError(error);
+    land('skipped');
+  });
+  return () => sequence.skip();
+}
+
+/**
  * The sides-and-serve step (spec §7.4 step 3): a tap gives a player the serve, `swap` changes ends, `toss` draws a
  * fair lot with `drawToss(random)` and flies the ball over the net exactly `bounces` times; the player at the end
  * where it lands wins the lot (reduced motion: at once). Then the choices of Law 2.13.1–2.13.2: the winner
@@ -86,17 +105,14 @@ export function useToss(random: RandomSource) {
     const element = ball.current;
     if (phase !== 'tossing' || toss === null || element === null) return;
     let live = true;
-    const beats = tossFlights(toss.bounces).map((f, i) => flightBeat(element, f, i, play));
-    const sequence = createSequence(beats, { instant: reduced });
-    skipRef.current = () => sequence.skip();
-    void sequence.run().then((ended) => {
-      if (!live) return;
-      setState((s) => ({ ...s, phase: ended, lot: drawnLot(toss.lotEnd, leftSide) }));
+    const skip = flyToss(element, toss, { reduced, play }, (ended) => {
+      if (live) setState((s) => ({ ...s, phase: ended, lot: drawnLot(toss.lotEnd, leftSide) }));
     });
+    skipRef.current = skip;
     return () => {
       live = false;
       skipRef.current = () => undefined;
-      sequence.skip();
+      skip();
     };
   }, [phase, toss, leftSide, reduced, play]);
 
@@ -115,7 +131,7 @@ export function useToss(random: RandomSource) {
     },
     /** The opponent's choice after the winner chose the end. */
     answer: (answer: 'serve' | 'receive') => {
-      setState((s) => withLot(s, s.lot?.choice === 'end' ? { ...s.lot, answer } : s.lot));
+      setState((s) => withLot(s, s.lot && answerLot(s.lot, answer)));
     },
     swap: () => {
       if (tossing) return;

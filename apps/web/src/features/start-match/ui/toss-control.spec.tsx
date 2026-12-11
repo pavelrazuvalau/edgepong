@@ -202,6 +202,25 @@ describe('TossControl', () => {
     expect(start()).toBeDisabled();
   });
 
+  it('a flight that throws is reported and the toss lands on the drawn lot: Swap and the choices work', async () => {
+    const report = vi.fn();
+    vi.stubGlobal('reportError', report);
+    animateSpy.mockImplementationOnce(() => {
+      throw new Error('bad keyframes');
+    });
+    setup(1); // seed 1: the right end, Igor
+    toss();
+    await advance(100);
+    vi.unstubAllGlobals();
+    expect(report).toHaveBeenCalledWith(new Error('bad keyframes'));
+    expect(screen.getByTestId('toss')).toHaveAttribute('data-toss', 'skipped');
+    expect(screen.queryByTestId('toss-ball')).toBeNull();
+    pick(choice('Igor'), 'Serve');
+    expect(start()).toBeEnabled();
+    swap();
+    expect(ends()[0]).toContain('Igor');
+  });
+
   it('under reduced motion shows the lot at once and animates nothing', async () => {
     reducedMotion.value = true;
     setup(1);

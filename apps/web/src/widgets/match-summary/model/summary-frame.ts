@@ -1,3 +1,4 @@
+import type { SaveFailure } from '../../../entities/match';
 import type { Position, SummaryFacts } from './summary-facts';
 import { ELO_STEPS } from './summary-sequence';
 
@@ -23,8 +24,10 @@ export interface SummaryFrame {
   readonly eloStep: number;
   /** "from → to" is shown. */
   readonly eloSettled: boolean;
-  /** The code of a save that failed (shown in place, with the decision buttons). */
-  readonly error: string | null;
+  /** A save that failed (shown in place, with the decision buttons). */
+  readonly error: SaveFailure | null;
+  /** The saved match's rating change could not be read (a refused read, or a throw); the final frame says so. */
+  readonly eloFailed: boolean;
   /** The save succeeded: the saving ball pops away before the next phase. */
   readonly saved: boolean;
   /** How the story's and the Elo beat's sequences ended (null while they run or never ran); a tap makes 'skipped'. */
@@ -53,6 +56,7 @@ export function frameAt(
     eloStep: rated ? ELO_STEPS : 0,
     eloSettled: rated,
     error: null,
+    eloFailed: false,
     saved: phase === 'elo' || phase === 'final',
     storyEnd: null,
     eloEnd: null,

@@ -16,11 +16,11 @@ afterEach(() => {
 });
 
 describe('readElo', () => {
-  it('reports a refused history read and gives no Elo', async () => {
+  it('reports a refused history read and says it failed (not "not fresh yet")', async () => {
     const report = vi.fn();
     vi.stubGlobal('reportError', report);
     const error = { code: 'LEAGUE_NOT_FOUND', details: { leagueId: 'l' } };
-    expect(await readElo(coreAnswering({ ok: false, error }), ctx, at, sides)).toBeNull();
+    expect(await readElo(coreAnswering({ ok: false, error }), ctx, at, sides)).toBe('failed');
     // one report per refused read (both players' histories)
     expect(report).toHaveBeenCalledTimes(2);
     expect(String(report.mock.calls[0]?.[0])).toContain('LEAGUE_NOT_FOUND');
@@ -30,7 +30,7 @@ describe('readElo', () => {
     const report = vi.fn();
     vi.stubGlobal('reportError', report);
     const empty = { ok: true, value: { fresh: false, entries: [] } };
-    expect(await readElo(coreAnswering(empty), ctx, at, sides)).toBeNull();
+    expect(await readElo(coreAnswering(empty), ctx, at, sides)).toBe('missing');
     expect(report).not.toHaveBeenCalled();
   });
 });

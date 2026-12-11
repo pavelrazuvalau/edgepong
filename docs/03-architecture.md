@@ -462,7 +462,9 @@ apps/web/
    │                              projection, final actions), scoreboard, bracket-view, group-table,
    │                              leaderboard-table, device-list, notification-list
    ├─ features/                   score-match (point, undo, referee, edit: one session holding the decisive
-   │                              point), start-match (settings: format and rated, rules from the domain's
+   │                              point; a throw from point/undo/referee goes to the nearest error boundary,
+   │                              applyEdit/confirm reject to their caller, which reports and shows it),
+   │                              start-match (settings: format and rated, rules from the domain's
    │                              presets; sides and serve with a fair seeded/crypto toss), record-result (the
    │                              enter-result form judged by the domain's validateResult; useRecordResult gives
    │                              the summary a confirm that records the result with the MT-7 confirmation),
@@ -470,8 +472,9 @@ apps/web/
    │                              invite-to-league, join-league, create-invite, revoke-device,
    │                              export-recovery, import-recovery, seed-tournament
    ├─ entities/                   match (+ SummaryInput: scorer or entered result → summary; projectOutcome folds
-   │                              an entered result with the domain), member, league, tournament, device,
-   │                              notification: model + api + ui
+   │                              an entered result with the domain; refusal: a core error code → message and
+   │                              whether a retry can succeed, for the scorer and the summary), member, league,
+   │                              tournament, device, notification: model + api + ui
    ├─ display/                    scoreboard entry: minimal WS client + widgets/scoreboard
    ├─ catalog/                    component catalog (app role, imported by nothing): registry.ts (import.meta.glob of
    │                              stories/<group>/<item>.stories.tsx, one file per item), model/ (catalog build, groups,
@@ -496,7 +499,10 @@ apps/web/
       │                           painted with the table colour while a full-bleed root has `data-surface="table"`),
       │                           fonts.ts (Fira, self-hosted),
       │                           controls, structure parts and overlays as flat files in ui/ itself (one component
-      │                           per file, no subfolders; Sheet, Dialog, Popover on native elements),
+      │                           per file, no subfolders; Sheet, Dialog, Popover on native elements;
+      │                           ErrorBoundary: a render that throws shows its error in words with Try again, which
+      │                           remounts; every app route mounts one around its screen (Phase 6 routes; in the
+      │                           catalog, FlowGate),
       │                           motion/ (MotionProvider, tokens, useReducedMotion, sequence, pause),
       │                           table/ (Court, ServeBall, ScoreDigit, GameChip(s), GameEndOverlay, SavingBall, usePlay)
       ├─ i18n/ · config/ · lib/

@@ -9,6 +9,7 @@ import type { AppendEventsOutput, MatchView, ScoreEvent } from '@edgepong/contra
 import { err, ok, type Result, type Side } from '@edgepong/domain';
 import { foldMatch, type OverState } from '@edgepong/domain/scoring';
 import { planScoreEdit, wouldFinish, type ScoreEditTarget } from '../../../entities/match';
+import { letStands } from './let-stands';
 import type { ApplyEditError, PendingDecision, ScorerSession } from './session-types';
 
 /** `AppendEventsInput` takes at most 100 events per call. */
@@ -23,6 +24,8 @@ export interface SessionRefs {
   log: ScoreEvent[] | null;
   view: MatchView | null;
   held: Held | null;
+  /** This session's confirm stored the decision: a later confirm with nothing held answers `ok` again. */
+  ended: boolean;
   queue: Promise<unknown>;
 }
 
@@ -36,11 +39,12 @@ export interface SessionPort {
     readonly view: (view: MatchView) => void;
     readonly pending: (pending: PendingDecision | null) => void;
     readonly error: (error: AppCoreError | null) => void;
+    readonly letCalled: (called: boolean) => void;
     readonly fatal: (thrown: unknown) => void;
   };
 }
 
-type Actions = Omit<ScorerSession, 'view' | 'pending' | 'error'>;
+type Actions = Omit<ScorerSession, 'view' | 'pending' | 'error' | 'letCalled'>;
 
 const isOver = (state: { readonly status: string }): state is OverState =>
   state.status === 'finished' || state.status === 'abandoned';
@@ -48,18 +52,19 @@ const isOver = (state: { readonly status: string }): state is OverState =>
 /** The actions of `useScorerSession` over `port`; each runs after the previous one has settled. */
 export function sessionActions(port: SessionPort): Actions {
   const { refs, show } = port;
-  /** Runs `task` after every earlier call; a throw goes to the error boundary and rejects the call. */
+  /** Runs `task` after every earlier call; a throw rejects the call and never stops the later ones. */
   const enqueue = <T>(task: () => Promise<T>): Promise<T> => {
-    const run = refs.queue.then(task).catch((thrown: unknown) => {
-      show.fatal(thrown);
-      throw thrown;
-    });
+    const run = refs.queue.then(task);
     refs.queue = run.catch(() => undefined);
     return run;
   };
-  /** Fire-and-forget actions resolve either way: a throw has already gone to the error boundary. */
+  /**
+   * Fire-and-forget actions (point, undo, referee) have no caller to tell: a throw goes to the error boundary and
+   * the call resolves. `applyEdit` and `confirm` reject instead, and their caller (the edit form, the summary)
+   * shows and reports it, so it is reported once and the caller's own failure state stays visible.
+   */
   const submit = (event: ScoreEvent) =>
-    enqueue(() => submitEvent(port, event)).catch(() => undefined);
+    enqueue(() => submitEvent(port, event)).catch((thrown: unknown) => show.fatal(thrown));
   return {
     point: (side: Side) => submit({ type: 'point.won', side }),
     undo: () => submit({ type: 'event.undone' }),
@@ -93,6 +98,7 @@ function accept(
   port.refs.log = [...(port.refs.log ?? []), ...events];
   port.refs.view = output.view;
   port.show.view(output.view);
+  port.show.letCalled(letStands(port.refs.log));
   port.show.error(null);
 }
 
@@ -115,14 +121,21 @@ async function submitEvent(port: SessionPort, event: ScoreEvent): Promise<void> 
     const folded = foldMatch(view.rules, [...log, event]);
     if (folded.ok && isOver(folded.value))
       return hold(port, { event, final: folded.value, eventId });
+    // The client fold disagrees with the core (a fold bug, or a log the session does not know): reported, nothing stored.
+    const client = folded.ok ? `gives ${folded.value.status}` : `rejects it (${folded.error.code})`;
+    reportError(
+      new Error(
+        `fold disagreement: the core requires a confirmation for ${event.type}, the client fold ${client}`,
+      ),
+    );
   }
   port.show.error(r.error);
 }
 
 /**
  * The edit form's target as `point.won` batches of at most 100 (`planScoreEdit`). A batch the core refuses
- * stops the edit: the batches before it stay stored (the view shows them), `error` is set and the result is
- * `'rejected'`.
+ * stops the edit: the batches before it stay stored (the view shows them), `error` is set and the result says how
+ * many points were stored (`EditRefused`).
  */
 async function applyEdit(
   port: SessionPort,
@@ -146,7 +159,7 @@ async function applyEdit(
     );
     if (!r.ok) {
       port.show.error(r.error);
-      return err('rejected');
+      return err({ kind: 'rejected', applied: from, total: plan.value.length, error: r.error });
     }
     accept(port, events, r.value);
   }
@@ -154,15 +167,20 @@ async function applyEdit(
 }
 
 /**
- * Sends the held event with the MT-7 confirmation; a refusal keeps it held. With nothing held: `ok` once the match
- * this session ended is over (a second tap), else `MATCH_NOT_FINISHED` (nothing has ended the live match).
+ * Sends the held event with the MT-7 confirmation; a refusal keeps it held. With nothing held: `ok` when this
+ * session's confirm already stored the decision (a second tap); `MATCH_NOT_LIVE` for a match that was over when it
+ * was opened (this session ended nothing); else `MATCH_NOT_FINISHED` (nothing has ended the live match, or it is
+ * not loaded yet: status `not-loaded`).
  */
 async function confirm(port: SessionPort): Promise<Result<{ matchId: string }, AppCoreError>> {
-  const { held, view } = port.refs;
+  const { held, view, ended } = port.refs;
+  const { matchId } = port;
   if (held === null) {
-    // A second tap after the save: the match this session ended is already confirmed.
-    if (view !== null && view.status !== 'live') return ok({ matchId: port.matchId });
-    return err(appError('MATCH_NOT_FINISHED', { matchId: port.matchId, status: 'live' }));
+    if (ended) return ok({ matchId });
+    if (view !== null && view.status !== 'live') {
+      return err(appError('MATCH_NOT_LIVE', { matchId, status: view.status }));
+    }
+    return err(appError('MATCH_NOT_FINISHED', { matchId, status: view?.status ?? 'not-loaded' }));
   }
   const r = await append(port, [{ eventId: held.eventId, event: held.event }], true);
   if (!r.ok) {
@@ -170,6 +188,7 @@ async function confirm(port: SessionPort): Promise<Result<{ matchId: string }, A
     return r;
   }
   port.refs.held = null;
+  port.refs.ended = true;
   accept(port, [held.event], r.value);
   port.show.pending(null);
   return ok({ matchId: port.matchId });

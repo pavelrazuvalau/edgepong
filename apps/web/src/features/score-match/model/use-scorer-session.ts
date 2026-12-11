@@ -12,12 +12,14 @@ interface Shown {
   readonly view: MatchView | null;
   readonly pending: PendingDecision | null;
   readonly error: AppCoreError | null;
+  readonly letCalled: boolean;
 }
 
 const newRefs = (): SessionRefs => ({
   log: null,
   view: null,
   held: null,
+  ended: false,
   queue: Promise.resolve(),
 });
 
@@ -26,7 +28,24 @@ const nothingFor = (matchId: string): Shown => ({
   view: null,
   pending: null,
   error: null,
+  letCalled: false,
 });
+
+/**
+ * A session's throws, keyed by match like `shown`: the current match's throws during render to the nearest error
+ * boundary; one from the previous match's session (a call still in flight) does not end this match's screen and is
+ * reported instead (no screen shows that match any more).
+ */
+function useFatal(matchId: string) {
+  const [fatal, setFatal] = useState<{ readonly matchId: string; readonly thrown: unknown } | null>(
+    null,
+  );
+  useEffect(() => {
+    if (fatal !== null && fatal.matchId !== matchId) reportError(fatal.thrown);
+  }, [fatal, matchId]);
+  if (fatal !== null && fatal.matchId === matchId) throw fatal.thrown;
+  return setFatal;
+}
 
 /**
  * One scorer's session over a live match (spec §7.1–§7.3, §13): points, undo, referee events and the edit form
@@ -34,8 +53,9 @@ const nothingFor = (matchId: string): Shown => ({
  * domain's fold) is held in `pending` and not sent, so the store keeps the match live at match point until
  * `confirm()` sends it with the MT-7 confirmation; `backToScoring()` drops it, and the next undo removes the last
  * stored event. Should the core still ask for a confirmation the session did not foresee
- * (`CONFIRMATION_REQUIRED`), the event is held the same way. While a decision is held, point, undo, referee and
- * edit do nothing.
+ * (`CONFIRMATION_REQUIRED`), the event is held the same way when the session's own fold ends the match with it;
+ * otherwise the two folds disagree (a bug): it is reported and shown as a refusal, nothing stored. While a decision
+ * is held, point, undo, referee and edit do nothing.
  *
  * The core has no query for a live match's events, so the session folds the log it keeps itself: the start
  * (read back from the match's opening state) plus every event it appended. It therefore opens only a match still
@@ -43,13 +63,14 @@ const nothingFor = (matchId: string): Shown => ({
  * the nearest error boundary. Phase 6 follow-up: a core query for a live match's events, so a scorer can resume.
  * Events stored before the first point (a let, `server.corrected`, `sides.swapped`) are folded into that opening
  * state, so a remounted session cannot see them either (see `openingLog`).
- * A throw from the core (a `StorageError`: the device's storage failed) goes to the error boundary too;
- * `confirm()` also rejects with it.
+ * A throw from the core (a `StorageError`: the device's storage failed) during point, undo or referee goes to the
+ * error boundary too (a throw from the previous match's call is reported instead); `applyEdit()` and `confirm()`
+ * reject with it, and their caller (the edit form, the summary) reports and shows it.
  */
 export function useScorerSession(matchId: string): ScorerSession {
   const { core, ctx, ids } = useCore();
   const [shown, setShown] = useState<Shown>(() => nothingFor(matchId));
-  const [fatal, setFatal] = useState<{ readonly thrown: unknown } | null>(null);
+  const setFatal = useFatal(matchId);
 
   // The session's refs live in state, one set per match: a memo could be dropped and would lose the log.
   const [box, setBox] = useState(() => ({ matchId, refs: newRefs() }));
@@ -69,10 +90,11 @@ export function useScorerSession(matchId: string): ScorerSession {
       view: (view: MatchView) => update({ view }),
       pending: (pending: PendingDecision | null) => update({ pending }),
       error: (error: AppCoreError | null) => update({ error }),
-      fatal: (thrown: unknown) => setFatal({ thrown }),
+      letCalled: (letCalled: boolean) => update({ letCalled }),
+      fatal: (thrown: unknown) => setFatal({ matchId, thrown }),
     };
     return sessionActions({ core, ctx, ids, matchId, refs, show });
-  }, [core, ctx, ids, matchId, refs]);
+  }, [core, ctx, ids, matchId, refs, setFatal]);
 
   useEffect(() => {
     let active = true;
@@ -89,15 +111,26 @@ export function useScorerSession(matchId: string): ScorerSession {
         setShown({ ...nothingFor(matchId), view: r.value });
       })
       .catch((thrown: unknown) => {
-        if (active) setFatal({ thrown });
+        if (active) setFatal({ matchId, thrown });
       });
     return () => {
       active = false;
     };
-  }, [core, ctx, matchId, refs]);
+  }, [core, ctx, matchId, refs, setFatal]);
 
-  if (fatal !== null) throw fatal.thrown;
-  const { view, pending, error } = shown.matchId === matchId ? shown : nothingFor(matchId);
+  const { view, pending, error, letCalled } =
+    shown.matchId === matchId ? shown : nothingFor(matchId);
   const { point, undo, referee, applyEdit, confirm, backToScoring } = actions;
-  return { view, pending, error, point, undo, referee, applyEdit, confirm, backToScoring };
+  return {
+    view,
+    pending,
+    error,
+    letCalled,
+    point,
+    undo,
+    referee,
+    applyEdit,
+    confirm,
+    backToScoring,
+  };
 }

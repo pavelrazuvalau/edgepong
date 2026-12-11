@@ -1,6 +1,7 @@
 import { LiveMatchState } from '@edgepong/contracts';
 import type { Result } from '@edgepong/domain';
 import { foldMatch } from '@edgepong/domain/scoring';
+import type { ApplyEditError } from '../../../features/score-match';
 import '../../../shared/i18n';
 import { EditScoreForm, ScorerView } from '../../../widgets/scorer';
 import type { CatalogItem, Story } from '../../model/types';
@@ -45,7 +46,7 @@ function EditFormDemo() {
     ...Array.from({ length: 3 }, () => ({ type: 'point.won', side: 'B' }) as const),
   ]);
   if (!folded.ok) throw new Error('catalog: edit form state');
-  const apply = (): Promise<Result<void, string>> =>
+  const apply = (): Promise<Result<void, ApplyEditError>> =>
     Promise.resolve({ ok: false, error: 'lower-than-current' });
   return (
     <div className="mx-auto w-full max-w-xl bg-line p-4">

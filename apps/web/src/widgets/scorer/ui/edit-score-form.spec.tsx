@@ -1,19 +1,23 @@
+import { appError } from '@edgepong/app-core';
 import type { Result } from '@edgepong/domain';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import '../../../shared/i18n';
 import type { ScoreEditTarget } from '../../../entities/match';
+import type { ApplyEditError } from '../../../features/score-match';
 import { liveState, points } from '../../../test-utils/live-state';
 import { EditScoreForm } from './edit-score-form';
 
 const names = { A: 'Ann', B: 'Bob' };
-type Apply = (target: ScoreEditTarget) => Promise<Result<void, string>>;
+type Apply = (target: ScoreEditTarget) => Promise<Result<void, ApplyEditError>>;
 
 function form(
   events = points('A', 2),
-  answer: Result<void, string> = { ok: true, value: undefined },
+  answer: Result<void, ApplyEditError> | Error = { ok: true, value: undefined },
 ) {
-  const onApply = vi.fn<Apply>(() => Promise.resolve(answer));
+  const onApply = vi.fn<Apply>(() =>
+    answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer),
+  );
   const onDone = vi.fn();
   render(
     <EditScoreForm state={liveState(events)} names={names} onApply={onApply} onDone={onDone} />,
@@ -68,12 +72,59 @@ describe('EditScoreForm', () => {
     ['decides-match', 'Finish with the last point, or use Enter result'],
     ['finished-game-changed', 'A finished game cannot be changed here'],
     ['invalid-game', 'That score is not a possible game'],
-    ['rejected', 'The score was not saved. Try again'],
-  ])('shows the message for %s and stays open', async (error, message) => {
+    ['not-live', 'The match is not in play'],
+  ] as const)('shows the message for %s and stays open', async (error, message) => {
     const { onDone } = form(points('A', 2), { ok: false, error });
     step('Ann', 'Decrease');
     apply();
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
     expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it('a refusal before any point was stored says why, and Apply can be tried again', async () => {
+    const error = appError('MATCH_NOT_LIVE', { matchId: 'm', status: 'voided' });
+    const { onApply } = form(points('A', 2), {
+      ok: false,
+      error: { kind: 'rejected', applied: 0, total: 3, error },
+    });
+    step('Ann', 'Increase', 3);
+    apply();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The score was not saved: The match is no longer in play: it was ended or voided elsewhere',
+    );
+    expect(screen.getByRole('button', { name: 'Apply score' })).not.toHaveAttribute('aria-busy');
+    apply();
+    expect(onApply).toHaveBeenCalledTimes(2);
+  });
+
+  it('a refusal part-way says how much of the score was saved', async () => {
+    const error = appError('CONCURRENT_MODIFICATION', { conflicts: [] });
+    form(points('A', 2), {
+      ok: false,
+      error: { kind: 'rejected', applied: 100, total: 140, error },
+    });
+    step('Ann', 'Increase', 3);
+    apply();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Only 100 of the 140 points were saved: The match changed meanwhile. Try again',
+    );
+  });
+
+  it('an apply that throws is reported, said, and leaves the button usable', async () => {
+    const report = vi.fn();
+    vi.stubGlobal('reportError', report);
+    const { onApply, onDone } = form(points('A', 2), new Error('disk full'));
+    step('Ann', 'Increase');
+    apply();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "The score was not saved: The device's storage failed. Try again",
+    );
+    expect(report).toHaveBeenCalledWith(new Error('disk full'));
+    expect(screen.getByRole('button', { name: 'Apply score' })).not.toHaveAttribute('aria-busy');
+    expect(onDone).not.toHaveBeenCalled();
+    apply();
+    expect(onApply).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(report).toHaveBeenCalledTimes(2));
+    vi.unstubAllGlobals();
   });
 });

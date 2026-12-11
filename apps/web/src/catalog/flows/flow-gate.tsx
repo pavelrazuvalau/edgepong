@@ -2,6 +2,7 @@ import type { LeagueView, PlayerView } from '@edgepong/contracts';
 import { useEffect, useState, type ReactNode } from 'react';
 import { CoreProvider } from '../../shared/api/core';
 import { seededRandom } from '../../shared/lib/random';
+import { ErrorBoundary } from '../../shared/ui';
 import { createPrototypeWorld, type PrototypeWorld } from './prototype-world';
 
 export type Loaded = {
@@ -24,7 +25,8 @@ async function load(seed: number): Promise<Loaded> {
 }
 
 /**
- * Builds the prototype world once and gives it to `children` inside a CoreProvider. Shows a `data-catalog-pending`
+ * Builds the prototype world once and gives it to `children` inside a CoreProvider and an ErrorBoundary (what a
+ * session throws, e.g. a storage failure, shows there; Try again restarts the flow). Shows a `data-catalog-pending`
  * box until it is built, and an alert if it cannot be (so the sweep fails on it visibly).
  */
 export function FlowGate({
@@ -43,6 +45,7 @@ export function FlowGate({
         if (live) setLoaded(l);
       },
       (error: unknown) => {
+        reportError(error); // the alert shows the message only; keep the stack and cause
         if (live) setFailed(error instanceof Error ? error.message : String(error));
       },
     );
@@ -61,7 +64,7 @@ export function FlowGate({
   const { core, ctx, ids } = loaded.world;
   return (
     <CoreProvider core={core} ctx={ctx} ids={ids}>
-      {children(loaded)}
+      <ErrorBoundary>{children(loaded)}</ErrorBoundary>
     </CoreProvider>
   );
 }

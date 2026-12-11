@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { choose, drawnLot, lotServer, type Lot } from './lot';
+import { answer, choose, drawnLot, lotServer, type Lot } from './lot';
 
-const won = (winner: 'A' | 'B'): Lot => ({ winner, choice: null, answer: null });
+const won = (winner: 'A' | 'B'): Lot => ({ winner, choice: null });
 
 describe('the lot and the choice (Law 2.13.1–2.13.2)', () => {
   it('the winner of the lot is the player standing at the drawn end', () => {
@@ -25,12 +25,20 @@ describe('the lot and the choice (Law 2.13.1–2.13.2)', () => {
   it('the winner chooses the end: nobody serves until the opponent chooses to serve or to receive', () => {
     const end = choose(won('B'), 'end');
     expect(lotServer(end)).toBeNull();
-    expect(lotServer({ ...end, answer: 'serve' })).toBe('A');
-    expect(lotServer({ ...end, answer: 'receive' })).toBe('B');
+    expect(lotServer(answer(end, 'serve'))).toBe('A');
+    expect(lotServer(answer(end, 'receive'))).toBe('B');
   });
 
   it('a new choice by the winner drops the opponent answer', () => {
     const answered: Lot = { winner: 'A', choice: 'end', answer: 'serve' };
-    expect(choose(answered, 'serve')).toEqual({ winner: 'A', choice: 'serve', answer: null });
+    expect(choose(answered, 'serve')).toEqual({ winner: 'A', choice: 'serve' });
+  });
+
+  it('the opponent answers only after the winner chose the end', () => {
+    expect(answer(won('A'), 'serve')).toEqual(won('A'));
+    expect(answer(choose(won('A'), 'serve'), 'receive')).toEqual({ winner: 'A', choice: 'serve' });
+    // @ts-expect-error an answer belongs only to a lot whose winner chose the end
+    const stray: Lot = { winner: 'A', choice: 'serve', answer: 'serve' };
+    expect(stray.choice).toBe('serve');
   });
 });

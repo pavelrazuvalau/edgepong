@@ -54,7 +54,13 @@ export function useSummaryBeats({ frame, facts, reduced, setFrame, shot }: Args)
       (error: unknown) => {
         // Motion is decoration: a failed animation must not strand the result; go to the phase's last frame.
         reportError(error);
-        if (live) setFrame((f) => ({ ...frameAt(facts, after, f.elo), error: f.error }));
+        if (live) {
+          setFrame((f) => ({
+            ...frameAt(facts, after, f.elo),
+            error: f.error,
+            eloFailed: f.eloFailed,
+          }));
+        }
       },
     );
     return () => {

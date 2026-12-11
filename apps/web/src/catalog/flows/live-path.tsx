@@ -60,9 +60,10 @@ export function LivePath({
           names={names}
           random={random}
           onStart={(sides) => {
-            start(sides).catch((error: unknown) =>
-              setFailed(error instanceof Error ? error.message : String(error)),
-            );
+            start(sides).catch((error: unknown) => {
+              reportError(error); // the alert shows the message only; keep the stack and cause
+              setFailed(error instanceof Error ? error.message : String(error));
+            });
           }}
         />
       ) : (

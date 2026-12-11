@@ -156,6 +156,15 @@ describe('RefereePanel', () => {
     expect(dialog.getByRole('radio', { name: 'Disqualified' })).toBeInTheDocument();
   });
 
+  // A let is a rally (Law 2.5): once the session has stored one, the match has been played.
+  it('after a let the session stored the end-match dialog offers no Walkover, even at 0 : 0', () => {
+    render(<RefereePanel state={liveState([])} names={names} onEvent={vi.fn()} letCalled />);
+    fireEvent.click(screen.getByRole('button', { name: 'Retired / walkover…' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'End the match' }));
+    expect(dialog.queryByRole('radio', { name: 'Walkover' })).toBeNull();
+    expect(dialog.getByRole('radio', { name: 'Retired' })).toBeInTheDocument();
+  });
+
   it('before the first rally the end-match dialog offers Walkover', () => {
     panel([]);
     fireEvent.click(screen.getByRole('button', { name: 'Retired / walkover…' }));

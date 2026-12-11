@@ -11,8 +11,19 @@ export interface PendingDecision {
   readonly final: OverState;
 }
 
-/** `not-live`: no match in play to edit (not loaded, over, or a decision held); `rejected`: see `error`. */
-export type ApplyEditError = ScoreEditError | 'not-live' | 'rejected';
+/**
+ * The core refused a batch of the edit: `applied` of the `total` points were stored before it (the view shows them),
+ * `error` is the refusal (also in `ScorerSession.error`).
+ */
+export interface EditRefused {
+  readonly kind: 'rejected';
+  readonly applied: number;
+  readonly total: number;
+  readonly error: AppCoreError;
+}
+
+/** `not-live`: no match in play to edit (not loaded, over, or a decision held). */
+export type ApplyEditError = ScoreEditError | 'not-live' | EditRefused;
 
 export interface ScorerSession {
   /** The match as the core last returned it; null until it is loaded. */
@@ -20,14 +31,24 @@ export interface ScorerSession {
   readonly pending: PendingDecision | null;
   /** The last refusal of the core; cleared by the next accepted append. The view stays as it was. */
   readonly error: AppCoreError | null;
+  /**
+   * A let this session stored stands (not undone). A let is a rally (Law 2.5) that leaves no trace in the folded
+   * state, so at 0 : 0 it alone tells that the match has been played (no Walkover). A let stored before the session
+   * opened is folded into its opening state and not seen (audit D13).
+   */
+  readonly letCalled: boolean;
   point(side: Side): Promise<void>;
   undo(): Promise<void>;
   referee(event: ScoreEvent): Promise<void>;
-  /** Appends the edit in batches; a batch refused part-way leaves the earlier ones stored → `'rejected'`. */
+  /**
+   * Appends the edit in batches; a batch refused part-way leaves the earlier ones stored (`EditRefused`). A throw
+   * (a storage failure) rejects: the caller reports and shows it.
+   */
   applyEdit(target: ScoreEditTarget): Promise<Result<void, ApplyEditError>>;
   /**
    * Sends the held event with the MT-7 confirmation; on a refusal the event stays held and `error` is set. With
-   * nothing held on a live match: `MATCH_NOT_FINISHED`.
+   * nothing held: `ok` after this session's own confirm, `MATCH_NOT_LIVE` for a match opened already over, else
+   * `MATCH_NOT_FINISHED`. A throw rejects: the caller (the summary) reports and shows it.
    */
   confirm(): Promise<Result<{ matchId: string }, AppCoreError>>;
   /** Drops the held event (it was never stored) and returns to scoring. */

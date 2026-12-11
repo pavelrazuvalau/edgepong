@@ -42,7 +42,14 @@ export function useSummaryFlow(
     () => summaryFacts({ names: { A: nameA, B: nameB }, leftSide, final, rated }),
     [nameA, nameB, leftSide, final, rated],
   );
-  const [frame, setFrame] = useState(() => frameAt(facts, reduced ? 'decision' : 'story'));
+  const first = (f: SummaryFacts) => frameAt(f, reduced ? 'decision' : 'story');
+  const [frame, setFrame] = useState(() => first(facts));
+  // Other facts (another held decision): the story starts again from its first frame (adjusted during render).
+  const [told, setTold] = useState(facts);
+  if (told !== facts) {
+    setTold(facts);
+    setFrame(first(facts));
+  }
   const shot = useRef<ShotHandle>(null);
   const running = useSummaryBeats({ frame, facts, reduced, setFrame, shot });
   const { confirm, saving } = useSummarySave(input, facts, setFrame, reduced);

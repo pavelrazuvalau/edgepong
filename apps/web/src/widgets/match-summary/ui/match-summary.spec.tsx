@@ -1,4 +1,6 @@
+import { appError } from '@edgepong/app-core';
 import { createInMemoryStore } from '@edgepong/app-core/in-memory';
+import { err } from '@edgepong/domain';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { animateSpy, reducedMotion, resetMotionSpy } from '../../../test-utils/motion-spy';
@@ -13,7 +15,14 @@ vi.mock('motion/react', async (importOriginal) =>
   ),
 );
 
-import { renderSummary, summaryWorld, type WorldOptions } from '../../../test-utils/summary-world';
+import { BO3, points } from '../../../test-utils/live-state';
+import { overState } from '../../../test-utils/over-state';
+import {
+  renderSummary,
+  summaryWorld,
+  type World,
+  type WorldOptions,
+} from '../../../test-utils/summary-world';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -178,7 +187,9 @@ describe('MatchSummary: confirm, saving, Elo, final', () => {
     await playStory();
     fireEvent.click(confirmButton()!);
     await advance(5_000);
-    expect(screen.getByRole('alert')).toHaveTextContent('The result was not saved');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'The result was not saved. The match changed meanwhile. Try again',
+    );
     expect(confirmButton()).toHaveFocus();
     expect(screen.getByRole('button', { name: 'Back to scoring' })).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Rating change' })).toBeNull();
@@ -200,11 +211,83 @@ describe('MatchSummary: confirm, saving, Elo, final', () => {
     await playStory();
     fireEvent.click(confirmButton()!);
     await advance(5_000);
-    expect(screen.getByRole('alert')).toHaveTextContent('The result was not saved');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      "The result was not saved. The device's storage failed. Try again",
+    );
     expect(confirmButton()).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Play again' })).toBeNull();
     window.removeEventListener('error', listener);
     expect(reported).toEqual([new Error('disk full')]);
+  });
+
+  it('a permanent refusal says why and offers no pointless Confirm', async () => {
+    const w = await world({
+      confirm: () =>
+        Promise.resolve(err(appError('MATCH_NOT_LIVE', { matchId: 'm', status: 'voided' }))),
+    });
+    const view = renderSummary(w);
+    await playStory();
+    fireEvent.click(confirmButton()!);
+    await advance(5_000);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'The result was not saved. The match is no longer in play: it was ended or voided elsewhere',
+    );
+    expect(confirmButton()).toBeNull();
+    expect(screen.getByRole('button', { name: 'Back to scoring' })).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to league' }));
+    expect(view.onBackToLeague).toHaveBeenCalledTimes(1);
+    expect(w.confirm).toHaveBeenCalledTimes(1);
+  });
+
+  it('a code without its own message is shown with the code', async () => {
+    const w = await world({
+      confirm: () => Promise.resolve(err(appError('RULES_INVALID', { field: 'winBy' }))),
+    });
+    renderSummary(w);
+    await playStory();
+    fireEvent.click(confirmButton()!);
+    await advance(5_000);
+    expect(screen.getByRole('alert')).toHaveTextContent('The result was not saved (RULES_INVALID)');
+    expect(confirmButton()).toBeNull();
+  });
+
+  it('a refused Elo read is reported and said, not promised for the league table', async () => {
+    const reported: unknown[] = [];
+    const listener = (event: ErrorEvent) => {
+      event.preventDefault();
+      reported.push(event.error);
+    };
+    window.addEventListener('error', listener);
+    const w = await world();
+    vi.spyOn(w.core.rating, 'playerHistory').mockResolvedValue(
+      err(appError('LEAGUE_NOT_FOUND', { leagueId: 'gone' })),
+    );
+    renderSummary(w);
+    await playStory();
+    fireEvent.click(confirmButton()!);
+    await advance(5_000);
+    window.removeEventListener('error', listener);
+    expect(screen.getByText('The rating change could not be read')).toBeInTheDocument();
+    expect(screen.queryByText('The rating change will show in the league table')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Play again' })).toBeInTheDocument();
+    expect(reported).toHaveLength(2); // both players' histories
+    expect(String(reported[0])).toMatch(/LEAGUE_NOT_FOUND/);
+  });
+
+  it('a save refused after the summary closed leaves a trace (reported)', async () => {
+    const report = vi.fn();
+    vi.stubGlobal('reportError', report);
+    let answer: (r: Awaited<ReturnType<World['input']['confirm']>>) => void = () => undefined;
+    const w = await world({ confirm: () => new Promise((resolve) => (answer = resolve)) });
+    const view = renderSummary(w);
+    await playStory();
+    fireEvent.click(confirmButton()!);
+    view.unmount();
+    answer(err(appError('MATCH_DELETED', { matchId: w.matchId })));
+    await advance(5_000);
+    vi.unstubAllGlobals();
+    expect(report).toHaveBeenCalledTimes(1);
+    expect(String(report.mock.calls[0]?.[0])).toMatch(/MATCH_DELETED/);
   });
 
   it('Back to scoring calls back() and never confirms', async () => {
@@ -255,6 +338,24 @@ describe('MatchSummary: input identity', () => {
     // a restarted story would show only the first game again 250 ms later
     await advance(250);
     expect(shownChips()).toHaveLength(2);
+  });
+
+  it('another held decision (a different final) restarts the story from its first frame', async () => {
+    const w = await world();
+    const view = renderSummary(w);
+    await playStory();
+    expect(confirmButton()).toBeInTheDocument();
+    const retired = overState(BO3, [
+      ...points('A', 11),
+      ...points('A', 3),
+      { type: 'match.abandoned', reason: 'retired', winner: 'B' },
+    ]);
+    view.rerenderWith({ ...w.input, final: retired });
+    await advance(0);
+    expect(confirmButton()).toBeNull(); // the story plays again before the decision
+    await playStory();
+    expect(confirmButton()).toBeInTheDocument();
+    expect(screen.getByText('Ann retired')).toBeInTheDocument(); // Bob won: Ann retired
   });
 });
 

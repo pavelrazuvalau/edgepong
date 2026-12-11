@@ -11,17 +11,32 @@ export type RefereeSheetProps = {
   state: LiveMatchState;
   names: Readonly<Record<Side, string>>;
   onEvent: (event: ScoreEvent) => void;
+  /** See `RefereePanelProps.letCalled`. */
+  letCalled?: boolean;
 };
 
 /**
  * The referee controls on a phone: a bottom sheet over the dimmed table (spec §7.2). It stays open for timeouts,
  * cards and lets (the marks update in place) and closes after a dialog's action.
  */
-export function RefereeSheet({ open, onClose, state, names, onEvent }: RefereeSheetProps) {
+export function RefereeSheet({
+  open,
+  onClose,
+  state,
+  names,
+  onEvent,
+  letCalled = false,
+}: RefereeSheetProps) {
   const { t } = useTranslation();
   return (
     <Sheet open={open} onClose={onClose} title={t('scorer.referee')}>
-      <RefereePanel state={state} names={names} onEvent={onEvent} onDone={onClose} />
+      <RefereePanel
+        state={state}
+        names={names}
+        onEvent={onEvent}
+        onDone={onClose}
+        letCalled={letCalled}
+      />
     </Sheet>
   );
 }
