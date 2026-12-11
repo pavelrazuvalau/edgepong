@@ -8,6 +8,7 @@ describe('Badge', () => {
     ['you', 'You'],
     ['lot', 'Lot'],
     ['yellow', 'Yellow card'],
+    ['yellow-red', 'Yellow-red card'],
     ['red', 'Red card'],
     ['timeout', 'Timeout'],
   ] as const)('%s has a text label', (kind, text) => {

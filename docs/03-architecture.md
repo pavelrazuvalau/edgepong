@@ -454,14 +454,16 @@ apps/web/
    ├─ pages/                      league-home, league-catalog, leaderboard, match-scorer, match-view,
    │                              tournament, notifications, settings-profile, settings-devices,
    │                              join, recover, admin-invites, admin-users
-   ├─ widgets/                    scoreboard, referee-panel, bracket-view, group-table,
+   ├─ widgets/                    scorer (court, referee sheet or remote column, edit form, expedite counter;
+   │                              stays mounted while the summary shows), scoreboard, bracket-view, group-table,
    │                              leaderboard-table, device-list, notification-list
    ├─ features/                   score-match (point, undo, referee, edit: one session holding the decisive
    │                              point), start-match, record-result,
    │                              take-over-scorer, resolve-scorer-conflict, dispute-result,
    │                              invite-to-league, join-league, create-invite, revoke-device,
    │                              export-recovery, import-recovery, seed-tournament
-   ├─ entities/                   match, member, league, tournament, device, notification: model + api + ui
+   ├─ entities/                   match (+ SummaryInput: scorer → summary), member, league, tournament, device,
+   │                              notification: model + api + ui
    ├─ display/                    scoreboard entry: minimal WS client + widgets/scoreboard
    ├─ catalog/                    component catalog: stories registry, index, single-story view, own catalog.css (app role)
    └─ shared/

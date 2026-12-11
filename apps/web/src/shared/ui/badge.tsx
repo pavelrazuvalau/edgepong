@@ -2,13 +2,15 @@ import { useTranslation } from 'react-i18next';
 import '../i18n';
 import { cn } from '../lib/utils';
 
-export type BadgeKind = 'you' | 'lot' | 'yellow' | 'red' | 'timeout';
+export type BadgeKind = 'you' | 'lot' | 'yellow' | 'yellow-red' | 'red' | 'timeout';
 export type BadgeProps = { kind: BadgeKind };
 
 const LOOK: Record<BadgeProps['kind'], string> = {
   you: 'bg-table text-line',
   lot: 'border border-ink text-ink',
   yellow: 'bg-card-yellow text-on-ball',
+  // a red card with a yellow edge: the text names it, the colours only echo it
+  'yellow-red': 'bg-card-red text-line border-l-4 border-card-yellow',
   red: 'bg-card-red text-line',
   timeout: 'bg-rule text-ink',
 };
