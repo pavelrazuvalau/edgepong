@@ -9,6 +9,10 @@ Audit 2026-12-06 (Phase 4b app core): our own audit of the tournament commands, 
 export/import (`packages/app-core`, `packages/contracts`) added rows AC1–AC10 (§5.1) and D8–D10 (§6). Every new row is
 COMPLIANT or a recorded decision; AC8, found open by that audit, is implemented by the 4b addendum (TR-12) and
 is COMPLIANT against the vectors named in its row.
+Audit 2026-12-11 (Phase 5 client UI): our own audit of what `apps/web` adds on top of the domain (toss, scorer,
+referee sheet, edit form, enter-result, summary) added rows UI1–UI10 (§5.2) and D11–D14 (§6). Its four open items
+(the toss, ends errors, the red-card ending, walkover after play) were settled by owner decisions of 2026-12-11 and
+implemented; every UI row is COMPLIANT or a recorded decision.
 
 ## 1. How to run an audit
 
@@ -34,12 +38,12 @@ Golden vectors that quote the Handbook verbatim: `packages/domain/src/scoring/__
 |---|---|---|---|---|
 | G1 | Law 2.11.1 | A game is won at 11; from 10:10 the first 2-point lead wins | `award-point.ts` (game win), `validate-result.ts` (after-the-fact) | vectors `deuce.json`; probe 11:10 (no), 12:10 (yes), 25:23 valid, 25:22 / 12:9 invalid |
 | G2 | Law 2.12.1 | A match is best of an odd number of games | `rules.ts` (`gamesToWin` 1–4 = Bo1–Bo7) | match closes exactly at `gamesToWin`; nothing scored after |
-| G3 | Law 2.13.1–2 | First server and ends are chosen by lot before the match | recorded, not drawn: `match.started { firstServer, sides }` | — |
+| G3 | Law 2.13.1–2 | First server and ends are chosen by lot before the match | recorded, not drawn: `match.started { firstServer, sides }`; the client's lot and choices: UI1, D11 | — |
 | G4 | Law 2.13.3 | Service changes every 2 points; from 10:10 every point | `serve.ts` | point-by-point fuzz against a reference model; boundary 19→20 points |
 | G5 | Law 2.13.6 | The first server of a game receives first in the next game | `serve.ts` (`gameFirstServer`) | `ittf-hmo.json` "Law 2.13.6" |
 | G6 | Law 2.13.7 | Ends change after each game, and in the last possible game when a player first reaches 5 | `ends.ts`, latch in `award-point.ts` | Bo1/Bo3/Bo5 deciding game at 4 vs 5; swap only once |
 | G7 | Law 2.14.1, 2.14.3; HMO 14.2 | A wrong server is corrected to the order established at the start of the match; points already played stand | `handlers/server-corrected.ts` | the correction also fixes later games' first server; score unchanged |
-| G8 | Law 2.14.2 | Ends error is corrected at the score reached | ends are derived; `sides.swapped` is a manual toggle | — |
+| G8 | Law 2.14.2 | Ends error is corrected at the score reached | ends are derived; `sides.swapped` is a manual toggle, sent by the scorer's "Swap ends" (UI3, D12) | — |
 
 ## 3. Expedite — `scoring/handlers/expedite-started.ts`
 
@@ -95,6 +99,24 @@ Golden vectors that quote the Handbook verbatim: `packages/domain/src/scoring/__
 | AC9 | — (rules facts) | Export → import keeps outcomes, event logs (fold-checked), plan and rules, draw method and seed, seeds and `withdrawnAt`; the import refuses entry seeds that are not exactly 1..n after the draw (or any seed in a draft) | `contracts/app-core/data.ts`, `data/validate-*.ts` | J9 journey "export → import on a fresh device equals every query"; `validate-derived.spec.ts` "refuses seed 99 in a knockout plan", "refuses a duplicate seed in a groups-first plan (it would still project)" |
 | AC10 | Reg 3.6.6, 3.5.2.11 | A withdrawn qualifier keeps its slot (its opponent gets a walkover, nobody is promoted); a withdrawn finalist keeps 2nd place | domain `withdrawals.ts`, `round-robin-groups/format.ts` `resolve` | 4-KO, finalist withdraws → final standings 1 the winner, 2 the withdrawn finalist; domain vector "quarter-finalist p03 withdraws after the groups" |
 
+### 5.2 Client UI — `apps/web` (Phase 5)
+
+The client never decides a rule: it renders the folded state and sends events the domain judges. These rows check
+that the UI neither misrepresents a rule nor hides a lawful action. Paths are under `apps/web/src/`.
+
+| ID | Clause | Rule (our words) | Code | Evidence / how to check |
+|---|---|---|---|---|
+| UI1 | Law 2.13.1–2 | The match starts with the result of the lot: by hand (tap the first server, "Swap sides"), or by the random toss, whose winner chooses serve, receive or the end while the opponent takes the other choice (D11); Start needs a server | `features/start-match` (`model/lot.ts`, `model/use-toss.ts`, `ui/toss-control.tsx`, `ui/lot-choice.tsx`), `entities/match/model/toss.ts` | `toss.spec.ts` "is fair over 10 000 draws…"; `lot.spec.ts`; `toss-control.spec.tsx` "the winner chooses to serve; the opponent chooses the end…", "the winner chooses the end; Start waits until the opponent chooses…", "cannot start before the serve is given" |
+| UI2 | Law 2.13.3–2.13.7 | The scorer never computes the server, the ends, or the end of a game or match: it renders the folded state | `widgets/scorer` (`ui/court-area.tsx`, `model/use-ends.ts`) | `scorer-ends.spec.tsx`: in the deciding game the halves change ends at 5 (game to 11) and at 10 (game to 21), not a point earlier; the serve ball = `state.server` |
+| UI3 | Law 2.14.1–2 | Server and ends errors are corrected from the scorer at the score reached: "Server is…" sends `server.corrected`, "Swap ends" sends `sides.swapped` (undoable) | `widgets/scorer/ui/server-dialog.tsx`, `ui/referee-common.tsx` | `referee-panel.spec.tsx` "Server is… asks who serves…", "Swap ends sends sides.swapped…"; `scorer-ends.spec.tsx` "Swap ends … and Undo swaps them back" |
+| UI4 | Reg 3.4.4.2 | Time-out once per player per match: greyed after use; a refusal by the core is shown in plain words | `widgets/scorer/ui/player-referee.tsx`, `ui/scorer-status.tsx` | `referee-panel.spec.tsx` "timeout is disabled once used, and shows as a mark" |
+| UI5 | Reg 3.5.2.2–3.5.2.4 | The referee sheet offers only the next lawful card (Yellow → Yellow-red ×2 → none) and Red. `nextCard` restates the domain's card order because the domain has no next-card query; it is an affordance, the core still rejects an illegal card | `widgets/scorer/model/referee-rules.ts` `nextCard` (cites `packages/domain/src/scoring/handlers/card-issued.ts`) | `referee-panel.spec.tsx` "offers Yellow first, then Yellow-red…", "after two yellow-red cards only Red is left" |
+| UI6 | Reg 3.5.2.8; D2 | While a red card suspends play, ending the match defaults to Disqualified with the opponent of the carded player as winner (editable) | `widgets/scorer/ui/abandon-dialog.tsx` | `referee-panel.spec.tsx` "after a red card End match preselects Disqualified…" (sends `match.abandoned {disqualified, winner: other}`), "the red-card default stays editable" |
+| UI7 | Law 2.15.1–2.15.6 | Expedite: offered below the threshold only; asks whether the ball was in play; the 13-return counter shows only under expedite and awards the receiver | `widgets/scorer/ui/referee-common.tsx`, `ui/expedite-dialog.tsx`, `ui/expedite-counter.tsx` | `referee-panel.spec.tsx` expedite specs; `expedite-counter.spec.tsx` |
+| UI8 | MT-7; HMO 17.3.2 | Any event that would end the match (a point, a penalty card, an abandonment) is held for confirmation | `entities/match/model/decisive.ts`, `features/score-match/model/session-actions.ts` | `decisive.spec.ts` "returns the finished state when a card awards the deciding penalty point" |
+| UI9 | Law 2.11.1, 2.12.1; D1 | After-the-fact entry and the edit form judge games only through the domain (`validateResult`, `isCompleteGame`, `validateRetiredResult`) | `features/record-result/model/result-entry.ts`, `entities/match/model/score-edit.ts` | 11:10 and 12:9 rejected; 25:23 and 22:20 (legacy) accepted; 1 game → one row (`enter-result-form.spec.tsx`, `score-edit.spec.ts`) |
+| UI10 | — (project rule) | No UI text claims ITTF endorsement | `shared/i18n/en.json` | `grep -i ittf apps/web/src/shared/i18n/en.json` is empty |
+
 ## 6. Decisions where ITTF is silent or we chose a reading
 
 | ID | Topic | Decision | Recorded in |
@@ -109,6 +131,10 @@ Golden vectors that quote the Handbook verbatim: `packages/domain/src/scoring/__
 | D8 | Played results of a withdrawn entry (Reg 3.7.5.1 last sentence) | They stand as played (a played loss keeps 1 match point); only a match defaulted after its completion is converted, by a correction (AC2) | spec 2026-12-05 §5.4 |
 | D9 | Both sides withdrawn | The later withdrawer gets the walkover; at the same instant the better seed in the stage (no double walkover) | spec 2026-12-05 §5.4, §11.2 |
 | D10 | No first-stage separation key | A club league has no associations (Reg 3.6.3); only group-of-origin separation in a knockout after groups | spec 2026-12-05 §11.1 |
+| D11 | Random toss (Law 2.13.1–2) | The app's toss follows the lot and the choices: a fair 50/50 lot (injected random source) names the winner, who chooses serve, receive or the end; the opponent takes the other choice. Casual use: the toss may be repeated, or overridden by a tap on a half, until Start; the lot shown is always the drawn one. An officiated match may draw the lot at the table and enter the result by hand | spec 2026-12-10 §7.4; 05 §1.1 |
+| D12 | Ends error in the scorer (Law 2.14.2) | "Swap ends" in the referee sheet sends `sides.swapped`; it is undoable, and disabled while a red card suspends play | 05 §1.1 (owner decision 2026-12-11) |
+| D13 | Walkover after play started (Reg 3.7.5.1) | Walkover is offered only before the first rally (no point, game, card, time-out or expedite in the folded state); afterwards the ending is Retired, Disqualified or Other. A let before the first point leaves no trace in the folded state, so Walkover is still offered after a let-only start (the outcome equals an unplayed match: no games). A known gap, since a let is a rally (Law 2.5): closing it needs the session log or a domain flag | 05 §1.1 (owner decision 2026-12-11) |
+| D14 | Clocks (time-out 1 minute, expedite after 10 minutes) | Deferred to Phase 6: Phase 5 starts expedite by hand and does not time time-outs; the domain side is unchanged (D6) | 02 §7 (Phase 6); 05 §1.1 |
 
 ## 7. Pitfalls found in past audits (check these first)
 
@@ -118,4 +144,6 @@ Golden vectors that quote the Handbook verbatim: `packages/domain/src/scoring/__
 - Association-style separation stops at quarters; **5th+ entries of a key are separated only in round 1**.
 - A draw rule must be a **property of the finished draw**, never of the order in which lots were drawn.
 - Exhausting a search budget is not proof that a rule is impossible: a level relaxed that way is reported as `budget`, never as `impossible`.
+- A **positional scorer is only as right as the ends it shows**: if the players do not change ends, the `+1` halves
+  name the wrong players until "Swap ends" (D12) corrects them.
 - HMO section numbers move between editions (penalty carry-over was 17.3.3 in the 16th ed., 17.3.2 in the 18th).

@@ -486,7 +486,8 @@ apps/web/
       ├─ ui/                      design system: tokens.css (@theme: colour, type, radius; a stable scrollbar gutter,
       │                           painted with the table colour while a full-bleed root has `data-surface="table"`),
       │                           fonts.ts (Fira, self-hosted),
-      │                           controls/structure/overlays (one component per file; Sheet, Dialog, Popover on native elements),
+      │                           controls, structure parts and overlays as flat files in ui/ itself (one component
+      │                           per file, no subfolders; Sheet, Dialog, Popover on native elements),
       │                           motion/ (MotionProvider, tokens, useReducedMotion, sequence, pause),
       │                           table/ (Court, ServeBall, ScoreDigit, GameChip(s), GameEndOverlay, SavingBall, usePlay)
       ├─ i18n/ · config/ · lib/
