@@ -69,6 +69,8 @@ to install it rather than improvising the workflow.
 - DTOs and WS messages only as Zod schemas from `@edgepong/contracts`; no `any`.
 - Client follows Feature-Sliced Design; import a slice only through its `index.ts`.
 - New tournament formats, rating formulas, authenticators: register a strategy, never add a `switch` to the core.
+- Repository text is English only (code, docs, specs, plans, mock-ups, commits); exceptions: i18n locale files and
+  deliberate non-Latin rendering test data — `06` §4.
 - Commits: [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/), scope = module/package; cite requirement IDs where relevant.
 
 ## Commands

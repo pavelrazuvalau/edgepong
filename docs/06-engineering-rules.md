@@ -101,6 +101,12 @@ Colours come only from the tokens in `shared/ui/tokens.css`: no raw hex in `shar
 | WS types | lowercase `domain.action`: `match.events.append` |
 | Error codes | `UPPER_SNAKE` in `contracts/errors`: `INVITE_EXPIRED`, `LEASE_REVOKED` |
 
+**Repository language: English.** Everything committed is written in English: code, identifiers, comments, docs, ADRs,
+specs, plans, commit messages, design mock-ups and their captions, story labels. Only two kinds of non-English text are
+allowed: translations in i18n locale files (PL-3) and deliberate test data that proves rendering of other scripts
+(e.g. Cyrillic player names, font samples), kept to the stories and tests that need it. Discussion with the owner may
+be in any language; what lands in the repo is translated first.
+
 ## 5. Testing
 
 | Level | Where | Tool | Requirement |
