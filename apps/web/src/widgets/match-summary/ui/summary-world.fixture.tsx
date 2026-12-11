@@ -120,10 +120,13 @@ export type World = Awaited<ReturnType<typeof summaryWorld>>;
 export function renderSummary(world: World) {
   const onPlayAgain = vi.fn();
   const onBackToLeague = vi.fn();
-  const view = render(
+  const tree = (input: SummaryInput) => (
     <CoreProvider core={world.core} ctx={world.ctx} ids={world.ids}>
-      <MatchSummary input={world.input} onPlayAgain={onPlayAgain} onBackToLeague={onBackToLeague} />
-    </CoreProvider>,
+      <MatchSummary input={input} onPlayAgain={onPlayAgain} onBackToLeague={onBackToLeague} />
+    </CoreProvider>
   );
-  return { ...view, onPlayAgain, onBackToLeague };
+  const view = render(tree(world.input));
+  /** Renders again with another input object (a parent re-render). */
+  const rerenderWith = (input: SummaryInput) => view.rerender(tree(input));
+  return { ...view, rerenderWith, onPlayAgain, onBackToLeague };
 }

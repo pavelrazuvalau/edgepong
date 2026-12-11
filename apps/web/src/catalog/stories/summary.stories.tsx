@@ -98,21 +98,36 @@ function frameStory(id: string, title: string, setup: Setup): Story {
 
 /**
  * The live summary over a real in-memory core (e2e/catalog/summary.spec.ts plays it without reduced motion).
- * Shows a `data-catalog-pending` box until the world is built, and counts Confirm calls in `data-confirms`.
+ * Shows a `data-catalog-pending` box until the world is built (an alert if it cannot be), and counts Confirm calls
+ * in `data-confirms`.
  */
 function FlowStory({ fail }: { fail: boolean }) {
   const [world, setWorld] = useState<SummaryWorld | null>(null);
   const [confirms, setConfirms] = useState(0);
   const [done, setDone] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    void summaryWorld(fail, () => setConfirms((n) => n + 1)).then((w) => {
-      if (live) setWorld(w);
-    });
+    summaryWorld(fail, () => setConfirms((n) => n + 1)).then(
+      (w) => {
+        if (live) setWorld(w);
+      },
+      (error: unknown) => {
+        if (live) setFailed(error instanceof Error ? error.message : String(error));
+      },
+    );
     return () => {
       live = false;
     };
   }, [fail]);
+  // A world that cannot be built shows why (and stops being pending), so the sweep fails on it visibly.
+  if (failed !== null) {
+    return (
+      <p role="alert" className="p-4">
+        {`catalog: the summary world was not built: ${failed}`}
+      </p>
+    );
+  }
   if (world === null) return <div data-catalog-pending className="h-dvh" />;
   return (
     <CoreProvider core={world.core} ctx={world.ctx} ids={world.ids}>

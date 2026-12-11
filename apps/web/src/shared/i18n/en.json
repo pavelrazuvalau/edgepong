@@ -173,7 +173,8 @@
     },
     "announce": {
       "decision": "Check the result, then confirm it or go back to scoring",
-      "saved": "Result saved"
+      "saved": "Result saved",
+      "savedElo": "Result saved. {{left}} {{leftChange}}, {{right}} {{rightChange}}"
     }
   }
 }

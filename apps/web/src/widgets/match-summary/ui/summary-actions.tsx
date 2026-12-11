@@ -25,7 +25,7 @@ export function SummaryActions({ facts, frame, on }: SummaryActionsProps) {
     case 'decision':
       return <Decision error={frame.error} on={on} />;
     case 'saving':
-      return <SavingBall label={t('summary.saving')} />;
+      return <SavingBall label={t('summary.saving')} done={frame.saved} />;
     case 'final':
       return <Final note={noteFor(facts, frame)} on={on} />;
     default:
@@ -73,7 +73,7 @@ function Final({ note, on }: { note: string | null; on: SummaryHandlers }) {
     root.current?.querySelector<HTMLButtonElement>('button')?.focus();
   }, [play]);
   return (
-    <div ref={root} className="flex flex-col gap-2">
+    <div ref={root} data-testid="summary-final" className="flex flex-col gap-2">
       {note === null ? null : <p className="text-body text-center">{t(note)}</p>}
       <Button variant="primary" surface="table" onClick={on.onPlayAgain}>
         {t('summary.playAgain')}

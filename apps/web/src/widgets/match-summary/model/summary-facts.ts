@@ -34,7 +34,9 @@ export interface SummaryFacts {
 
 const other = (side: Side): Side => (side === 'A' ? 'B' : 'A');
 
-export function summaryFacts(input: SummaryInput): SummaryFacts {
+export function summaryFacts(
+  input: Pick<SummaryInput, 'names' | 'leftSide' | 'final' | 'rated'>,
+): SummaryFacts {
   const { final } = input;
   const sides = { left: input.leftSide, right: other(input.leftSide) };
   const winner =

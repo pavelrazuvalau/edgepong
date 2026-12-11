@@ -34,11 +34,18 @@ export function useSummaryFlow(
   next: { onPlayAgain: () => void; onBackToLeague: () => void },
 ): SummaryFlow {
   const reduced = useReducedMotion();
-  const facts = useMemo(() => summaryFacts(input), [input]);
+  // Facts come from the fields they read, not from the input object: a parent re-render that builds an equal
+  // input must not restart the story. A different `final` (another held decision) does restart it.
+  const { leftSide, final, rated } = input;
+  const [nameA, nameB] = [input.names.A, input.names.B];
+  const facts = useMemo(
+    () => summaryFacts({ names: { A: nameA, B: nameB }, leftSide, final, rated }),
+    [nameA, nameB, leftSide, final, rated],
+  );
   const [frame, setFrame] = useState(() => frameAt(facts, reduced ? 'decision' : 'story'));
   const shot = useRef<ShotHandle>(null);
   const running = useSummaryBeats({ frame, facts, reduced, setFrame, shot });
-  const { confirm, saving } = useSummarySave(input, facts, setFrame);
+  const { confirm, saving } = useSummarySave(input, facts, setFrame, reduced);
   const { onPlayAgain, onBackToLeague } = next;
   const on = useMemo<SummaryHandlers>(
     () => ({

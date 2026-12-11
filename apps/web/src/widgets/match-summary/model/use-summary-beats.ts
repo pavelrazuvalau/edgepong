@@ -49,7 +49,8 @@ export function useSummaryBeats({ frame, facts, reduced, setFrame, shot }: Args)
     const sequence = createSequence(beats, { instant: reduced });
     running.current = sequence;
     sequence.run().then(
-      () => patch({ phase: after }),
+      (end) =>
+        patch({ phase: after, ...(phase === 'story' ? { storyEnd: end } : { eloEnd: end }) }),
       (error: unknown) => {
         // Motion is decoration: a failed animation must not strand the result; go to the phase's last frame.
         reportError(error);

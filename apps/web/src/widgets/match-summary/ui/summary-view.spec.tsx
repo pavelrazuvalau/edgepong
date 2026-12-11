@@ -87,4 +87,23 @@ describe('SummaryView', () => {
     expect(on.onConfirm).toHaveBeenCalledTimes(1);
     expect(on.onSkip).not.toHaveBeenCalled();
   });
+
+  it('marks how the story and the Elo beat ended (for the browser test)', () => {
+    const f = facts(BO3, [...points('A', 22)]);
+    const frame = { ...frameAt(f, 'decision'), storyEnd: 'skipped' as const };
+    render(<SummaryView facts={f} frame={frame} on={handlers()} />);
+    const region = screen.getByRole('region', { name: 'Match result' });
+    expect(region).toHaveAttribute('data-story-end', 'skipped');
+    expect(region).not.toHaveAttribute('data-elo-end');
+  });
+
+  it('the final announcement carries the rating change', () => {
+    const f = facts(BO3, [...points('A', 22)]);
+    const elo = {
+      left: { before: 1500, after: 1512, delta: 12 },
+      right: { before: 1500, after: 1488, delta: -12 },
+    };
+    render(<SummaryView facts={f} frame={frameAt(f, 'final', elo)} on={handlers()} />);
+    expect(screen.getByText('Result saved. Anna up 12, Igor down 12')).toHaveClass('sr-only');
+  });
 });

@@ -157,7 +157,8 @@ describe('MatchSummary: confirm, saving, Elo, final', () => {
     renderSummary(w);
     await playStory();
     fireEvent.click(confirmButton()!);
-    await advance(700);
+    // the loader (650 ms), the ball pops away (250 ms), then the Elo block slides in
+    await advance(1_000);
     expect(screen.getByRole('group', { name: 'Rating change' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Play again' })).toBeNull();
     fireEvent.click(stage());
@@ -241,6 +242,19 @@ describe('MatchSummary: confirm, saving, Elo, final', () => {
     expect(screen.queryByRole('group', { name: 'Rating change' })).toBeNull();
     expect(screen.getByText('The rating change will show in the league table')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Play again' })).toBeInTheDocument();
+  });
+});
+
+describe('MatchSummary: input identity', () => {
+  it('a parent re-render with an equal input does not restart the story', async () => {
+    const w = await world();
+    const view = renderSummary(w);
+    await advance(480);
+    expect(shownChips()).toHaveLength(2);
+    view.rerenderWith({ ...w.input, names: { ...w.input.names } });
+    // a restarted story would show only the first game again 250 ms later
+    await advance(250);
+    expect(shownChips()).toHaveLength(2);
   });
 });
 

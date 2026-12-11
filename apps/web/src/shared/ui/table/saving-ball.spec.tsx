@@ -38,4 +38,20 @@ describe('SavingBall', () => {
     expect(screen.getByTestId('saving-ball')).toBeInTheDocument();
     expect(animateSpy).not.toHaveBeenCalled();
   });
+
+  it('pops the ball away (quick) when the save is done', () => {
+    const { rerender } = render(<SavingBall label="Saving…" />);
+    animateSpy.mockClear();
+    rerender(<SavingBall label="Saving…" done />);
+    const pop = animateSpy.mock.calls.find(([el]) => el === screen.getByTestId('saving-ball'));
+    expect(pop?.[1]).toMatchObject({ scale: [1, 1.5, 0], opacity: [1, 1, 0] });
+    expect(pop?.[2]).toMatchObject({ duration: 0.25 });
+  });
+
+  it('starts no pop under reduced motion', () => {
+    reducedMotion.value = true;
+    const { rerender } = render(<SavingBall label="Saving…" />);
+    rerender(<SavingBall label="Saving…" done />);
+    expect(animateSpy).not.toHaveBeenCalled();
+  });
 });

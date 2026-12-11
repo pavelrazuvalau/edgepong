@@ -25,7 +25,14 @@ export interface SummaryFrame {
   readonly eloSettled: boolean;
   /** The code of a save that failed (shown in place, with the decision buttons). */
   readonly error: string | null;
+  /** The save succeeded: the saving ball pops away before the next phase. */
+  readonly saved: boolean;
+  /** How the story's and the Elo beat's sequences ended (null while they run or never ran); a tap makes 'skipped'. */
+  readonly storyEnd: SequenceEnd | null;
+  readonly eloEnd: SequenceEnd | null;
 }
+
+export type SequenceEnd = 'done' | 'skipped';
 
 /** The final frame of `phase` (what reduced motion and a skip show); `story` is its first frame instead. */
 export function frameAt(
@@ -46,5 +53,8 @@ export function frameAt(
     eloStep: rated ? ELO_STEPS : 0,
     eloSettled: rated,
     error: null,
+    saved: phase === 'elo' || phase === 'final',
+    storyEnd: null,
+    eloEnd: null,
   };
 }
