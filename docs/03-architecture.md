@@ -473,9 +473,10 @@ apps/web/
    │                              an entered result with the domain), member, league, tournament, device,
    │                              notification: model + api + ui
    ├─ display/                    scoreboard entry: minimal WS client + widgets/scoreboard
-   ├─ catalog/                    component catalog (app role, imported by nothing): registry.ts, single-story view,
-   │                              viewport frame, own catalog.css, stories/*.stories.tsx, flows/ (prototype world on the
-   │                              in-memory app core + flow stories: new-match, live-match, enter-result)
+   ├─ catalog/                    component catalog (app role, imported by nothing): registry.ts (import.meta.glob of
+   │                              stories/<group>/<item>.stories.tsx, one file per item), model/ (catalog build, groups,
+   │                              search, routes), single-story view, viewport frame, own catalog.css, flows/
+   │                              (prototype world on the in-memory app core: new-match, live-match, enter-result)
    └─ shared/
       ├─ api/                     HTTP client (types from contracts), WS client (reconnect, subscriptions),
       │                           core/: CoreProvider/useCore (app core, ctx, event ids), systemClock, uuidV7Ids, noopLogger

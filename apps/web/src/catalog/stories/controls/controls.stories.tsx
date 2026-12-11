@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import '../../shared/i18n';
+import '../../../shared/i18n';
 import {
   Button,
   IconButton,
@@ -10,8 +10,8 @@ import {
   Switch,
   TextField,
   type Surface,
-} from '../../shared/ui';
-import type { Story } from '../story';
+} from '../../../shared/ui';
+import type { CatalogItem } from '../../model/types';
 
 const FORMATS = [
   { value: 'bo1', label: 'One game' },
@@ -184,49 +184,58 @@ const LONG_WORD = [
   { value: 'bo3', label: 'Электроэнцефалографический' },
 ] as const;
 
-export const controlsStories: Story[] = [
-  {
-    id: 'controls/page',
-    title: 'Controls on the page',
-    group: 'Controls',
-    surface: 'page',
-    render: () => <Fields surface="page" />,
-  },
-  {
-    id: 'controls/table',
-    title: 'Controls on the table',
-    group: 'Controls',
-    surface: 'table',
-    render: () => <Fields surface="table" />,
-  },
-  {
-    id: 'controls/focus-page',
-    title: 'Focused checked segment on the page',
-    group: 'Controls',
-    surface: 'page',
-    render: () => <FocusedSegment surface="page" />,
-  },
-  {
-    id: 'controls/focus-table',
-    title: 'Focused checked segment on the table',
-    group: 'Controls',
-    surface: 'table',
-    render: () => <FocusedSegment surface="table" />,
-  },
-  {
-    id: 'controls/long-word',
-    title: 'Segment with one long Cyrillic word',
-    group: 'Controls',
-    surface: 'page',
-    render: () => (
-      <div className="p-4">
-        <SegmentedControl<'bo1' | 'bo3'>
-          label="Format"
-          options={LONG_WORD}
-          value="bo3"
-          onChange={() => undefined}
-        />
-      </div>
-    ),
-  },
-];
+export const item: CatalogItem = {
+  title: 'Controls',
+  description: 'Every form control on the page and on the table surface.',
+  keywords: [
+    'Button',
+    'Icon button',
+    'Score field',
+    'Search field',
+    'Segmented control',
+    'Stepper',
+    'Switch',
+    'Text field',
+  ],
+  stories: [
+    {
+      id: 'controls/page',
+      title: 'Controls on the page',
+      surface: 'page',
+      render: () => <Fields surface="page" />,
+    },
+    {
+      id: 'controls/table',
+      title: 'Controls on the table',
+      surface: 'table',
+      render: () => <Fields surface="table" />,
+    },
+    {
+      id: 'controls/focus-page',
+      title: 'Focused checked segment on the page',
+      surface: 'page',
+      render: () => <FocusedSegment surface="page" />,
+    },
+    {
+      id: 'controls/focus-table',
+      title: 'Focused checked segment on the table',
+      surface: 'table',
+      render: () => <FocusedSegment surface="table" />,
+    },
+    {
+      id: 'controls/long-word',
+      title: 'Segment with one long Cyrillic word',
+      surface: 'page',
+      render: () => (
+        <div className="p-4">
+          <SegmentedControl<'bo1' | 'bo3'>
+            label="Format"
+            options={LONG_WORD}
+            value="bo3"
+            onChange={() => undefined}
+          />
+        </div>
+      ),
+    },
+  ],
+};

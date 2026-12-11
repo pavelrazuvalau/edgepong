@@ -1,6 +1,6 @@
 import { m } from 'motion/react';
 import { useState } from 'react';
-import { MOTION, useReducedMotion } from '../../shared/ui/motion';
+import { MOTION, useReducedMotion } from '../../../shared/ui/motion';
 
 const TOKENS = [
   { name: 'dur-instant', ms: MOTION.instant, ease: MOTION.easeOut, easeName: 'ease-out' },

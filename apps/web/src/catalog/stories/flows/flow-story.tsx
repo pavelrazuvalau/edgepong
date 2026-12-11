@@ -1,7 +1,7 @@
-import '../../shared/i18n';
-import type { Story } from '../story';
-import { FlowGate, type Loaded } from './flow-gate';
-import { NewMatchFlow } from './new-match-flow';
+import '../../../shared/i18n';
+import { FlowGate, type Loaded } from '../../flows/flow-gate';
+import { NewMatchFlow } from '../../flows/new-match-flow';
+import type { Story } from '../../model/types';
 
 /**
  * `?seed=<digits>` (up to nine) seeds the toss and the world's ids (default 1; e2e/catalog/flows.spec.ts knows what seed 1
@@ -12,15 +12,16 @@ function seedOf(search: string): number {
   return /^\d{1,9}$/.test(given) ? Number(given) : 1;
 }
 
-const flow = (
+/** A prototype flow (spec §13): the new-match slices over a real app core on the in-memory store. */
+export const flowStory = (
   id: string,
   title: string,
   opponent: (players: Loaded['world']['players']) => string,
 ): Story => ({
   id: `flows/${id}`,
   title,
-  group: 'Flows',
   surface: 'page',
+  layout: 'screen',
   render: () => {
     const seed = seedOf(window.location.search);
     return (
@@ -32,17 +33,3 @@ const flow = (
     );
   },
 });
-
-/** The prototype (spec §13): the new-match slices over a real app core on the in-memory store. */
-export const flowStories: Story[] = [
-  flow(
-    'live-match',
-    'Live match: settings → toss → scorer → summary (in-memory core)',
-    (p) => p.igor,
-  ),
-  flow(
-    'enter-result',
-    'Enter result: settings → form → summary, Cyrillic name (in-memory core)',
-    (p) => p.anna,
-  ),
-];

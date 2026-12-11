@@ -8,8 +8,9 @@ import { cspViolations, openStory, overflowOf, recordCspViolations } from './cat
 // runs records every flight the toss ball counts (`data-flights`) and whether Motion moved it, and the skip test
 // pauses the page clock so the flights wait for the test.
 //
-// The toss stories draw from seededRandom(1) (apps/web/src/catalog/stories/new-match.stories.tsx): its first toss
-// is the right end after 7 bounces, its second the right end after 11 (drawToss; toss.spec.ts pins the draw). The
+// The toss stories draw from seededRandom(1)
+// (apps/web/src/catalog/stories/screens/new-match-toss.stories.tsx): its first toss is the right end after 7 bounces,
+// its second the right end after 11 (drawToss; toss.spec.ts pins the draw). The
 // player at the drawn end wins the lot and chooses serve, receive or the end; the opponent takes the other choice
 // (Law 2.13.1–2.13.2).
 

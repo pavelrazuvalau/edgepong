@@ -1,9 +1,9 @@
 import type { ScoreEvent } from '@edgepong/contracts';
 import { foldMatch, type MatchRules, type OverState } from '@edgepong/domain/scoring';
 import { useEffect, useState } from 'react';
-import type { SummaryInput } from '../../entities/match';
-import { CoreProvider } from '../../shared/api/core';
-import '../../shared/i18n';
+import type { SummaryInput } from '../../../entities/match';
+import { CoreProvider } from '../../../shared/api/core';
+import '../../../shared/i18n';
 import {
   frameAt,
   MatchSummary,
@@ -12,8 +12,8 @@ import {
   type EloPair,
   type SummaryFrame,
   type SummaryPhase,
-} from '../../widgets/match-summary';
-import type { Story } from '../story';
+} from '../../../widgets/match-summary';
+import type { CatalogItem, Story } from '../../model/types';
 import { BO3 } from './fake-scorer-session';
 import { summaryWorld, type SummaryWorld } from './summary-world';
 
@@ -93,7 +93,7 @@ function frameStory(id: string, title: string, setup: Setup): Story {
       </div>
     );
   };
-  return { id: `summary/${id}`, title, group: 'Summary', surface: 'table', render };
+  return { id: `summary/${id}`, title, surface: 'table', layout: 'screen', render };
 }
 
 /**
@@ -145,8 +145,8 @@ function FlowStory({ fail }: { fail: boolean }) {
 const flow = (id: string, title: string, fail: boolean): Story => ({
   id: `summary/${id}`,
   title,
-  group: 'Summary',
   surface: 'table',
+  layout: 'screen',
   render: () => <FlowStory fail={fail} />,
 });
 
@@ -189,43 +189,56 @@ const ELO_LONG: EloPair = {
   right: { before: 2104, after: 2089, delta: -15 },
 };
 
-export const summaryStories: Story[] = [
-  frameStory('decision', 'Summary: decision, winner left (3 : 1)', {
-    final: A_WINS,
-    phase: 'decision',
-  }),
-  frameStory('decision-right', 'Summary: decision, winner right (1 : 3, mirrored)', {
-    final: B_WINS,
-    phase: 'decision',
-  }),
-  frameStory('saving', 'Summary: saving', { final: A_WINS, phase: 'saving' }),
-  frameStory('final', 'Summary: final with Elo, winner left', {
-    final: A_WINS,
-    phase: 'final',
-    elo: ELO_A_WINS,
-  }),
-  frameStory('final-right', 'Summary: final with Elo, winner right', {
-    final: B_WINS,
-    phase: 'final',
-    elo: ELO_RIGHT,
-  }),
-  frameStory('unrated', 'Summary: final of a friendly (no Elo)', {
-    final: A_WINS,
-    phase: 'final',
-    rated: false,
-  }),
-  frameStory('retired', 'Summary: retired in game 2', { final: RETIRED, phase: 'decision' }),
-  frameStory('save-failed', 'Summary: a failed save keeps the decision', {
-    final: A_WINS,
-    phase: 'decision',
-    error: 'CONCURRENT_MODIFICATION',
-  }),
-  frameStory('long-names', 'Summary: long Latin and Cyrillic names, seven games, final with Elo', {
-    final: SEVEN_GAMES,
-    names: LONG,
-    phase: 'final',
-    elo: ELO_LONG,
-  }),
-  flow('flow', 'Summary flow over the in-memory core (Confirm saves, Elo from the rating)', false),
-  flow('flow-fails', 'Summary flow whose save is refused', true),
-];
+export const item: CatalogItem = {
+  title: 'Summary',
+  description: 'The match summary at each phase, and its live flow over an in-memory core.',
+  order: 5,
+  stories: [
+    frameStory('decision', 'Summary: decision, winner left (3 : 1)', {
+      final: A_WINS,
+      phase: 'decision',
+    }),
+    frameStory('decision-right', 'Summary: decision, winner right (1 : 3, mirrored)', {
+      final: B_WINS,
+      phase: 'decision',
+    }),
+    frameStory('saving', 'Summary: saving', { final: A_WINS, phase: 'saving' }),
+    frameStory('final', 'Summary: final with Elo, winner left', {
+      final: A_WINS,
+      phase: 'final',
+      elo: ELO_A_WINS,
+    }),
+    frameStory('final-right', 'Summary: final with Elo, winner right', {
+      final: B_WINS,
+      phase: 'final',
+      elo: ELO_RIGHT,
+    }),
+    frameStory('unrated', 'Summary: final of a friendly (no Elo)', {
+      final: A_WINS,
+      phase: 'final',
+      rated: false,
+    }),
+    frameStory('retired', 'Summary: retired in game 2', { final: RETIRED, phase: 'decision' }),
+    frameStory('save-failed', 'Summary: a failed save keeps the decision', {
+      final: A_WINS,
+      phase: 'decision',
+      error: 'CONCURRENT_MODIFICATION',
+    }),
+    frameStory(
+      'long-names',
+      'Summary: long Latin and Cyrillic names, seven games, final with Elo',
+      {
+        final: SEVEN_GAMES,
+        names: LONG,
+        phase: 'final',
+        elo: ELO_LONG,
+      },
+    ),
+    flow(
+      'flow',
+      'Summary flow over the in-memory core (Confirm saves, Elo from the rating)',
+      false,
+    ),
+    flow('flow-fails', 'Summary flow whose save is refused', true),
+  ],
+};

@@ -3,9 +3,9 @@ import { createInMemoryStore } from '@edgepong/app-core/in-memory';
 import type { ScoreEvent } from '@edgepong/contracts';
 import { err, ok, type PlayerId, type Result } from '@edgepong/domain';
 import { foldMatch } from '@edgepong/domain/scoring';
-import type { SummaryInput } from '../../entities/match';
-import { noopLogger, uuidV7Ids, type CoreServices } from '../../shared/api/core';
-import { seededRandom } from '../../shared/lib/random';
+import type { SummaryInput } from '../../../entities/match';
+import { noopLogger, uuidV7Ids, type CoreServices } from '../../../shared/api/core';
+import { seededRandom } from '../../../shared/lib/random';
 import { BO3 } from './fake-scorer-session';
 
 const BEFORE_PROFILE: Ctx = { actor: '00000000-0000-7000-8000-000000000000' as PlayerId };

@@ -3,8 +3,8 @@ import type { MatchView, ScoreEvent } from '@edgepong/contracts';
 import { err, ok, type Side } from '@edgepong/domain';
 import { foldMatch, type MatchRules, type OverState } from '@edgepong/domain/scoring';
 import { useEffect, useMemo, useState } from 'react';
-import { planScoreEdit, wouldFinish, type ScoreEditTarget } from '../../entities/match';
-import type { PendingDecision, ScorerSession } from '../../features/score-match';
+import { planScoreEdit, wouldFinish, type ScoreEditTarget } from '../../../entities/match';
+import type { PendingDecision, ScorerSession } from '../../../features/score-match';
 
 export const BO3: MatchRules = {
   gamesToWin: 2,

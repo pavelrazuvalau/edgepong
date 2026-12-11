@@ -1,13 +1,6 @@
-import { controlsStories } from './stories/controls.stories';
-import { structureStories } from './stories/structure.stories';
-import { overlaysStories } from './stories/overlays.stories';
-import { tableStories } from './stories/table.stories';
-import { scorerStories } from './stories/scorer.stories';
-import { summaryStories } from './stories/summary.stories';
-import { newMatchStories } from './stories/new-match.stories';
-import { foundationsStories } from './stories/foundations.stories';
-import { flowStories } from './flows/flows.stories';
-import type { Story } from './story';
+import { buildCatalog } from './model/build-catalog';
+import { GROUPS } from './model/groups';
+import type { Catalog, CatalogItem, Story } from './model/types';
 
 export type { Story } from './story';
 
@@ -25,34 +18,21 @@ declare global {
   }
 }
 
-const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const stories: Story[] = [];
+// Every `stories/<group>/<item>.stories.tsx` exports `item`; the folder names the group, the file the item.
+const CATALOG = buildCatalog(
+  import.meta.glob<{ item: CatalogItem }>('./stories/*/*.stories.tsx', { eager: true }),
+  GROUPS,
+);
+const BY_ID = new Map(CATALOG.stories.map((story) => [story.id, story]));
 
-export function registerStories(list: Story[]): void {
-  for (const story of list) {
-    if (!ID.test(story.id))
-      throw new Error(`catalog: story id "${story.id}" is not <group>/<name>`);
-    if (stories.some((s) => s.id === story.id))
-      throw new Error(`catalog: duplicate story id "${story.id}"`);
-    stories.push(story);
-  }
+export function catalog(): Catalog {
+  return CATALOG;
 }
 
 export function allStories(): readonly Story[] {
-  return stories;
+  return CATALOG.stories;
 }
 
 export function findStory(id: string): Story | undefined {
-  return stories.find((s) => s.id === id);
+  return BY_ID.get(id);
 }
-
-// Every *.stories.tsx file is registered here, once.
-registerStories(foundationsStories);
-registerStories(controlsStories);
-registerStories(structureStories);
-registerStories(overlaysStories);
-registerStories(tableStories);
-registerStories(scorerStories);
-registerStories(summaryStories);
-registerStories(newMatchStories);
-registerStories(flowStories);
