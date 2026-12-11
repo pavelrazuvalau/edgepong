@@ -18,8 +18,17 @@ export async function storyIds(page: Page): Promise<string[]> {
  * asynchronously (an in-memory core) shows a `[data-catalog-pending]` element until it is ready.
  */
 export async function openStory(page: Page, id: string): Promise<void> {
+  const trouble = watchTrouble(page);
+  trouble.length = 0;
+  const start = Date.now();
   await page.goto(`/catalog.html?story=${encodeURIComponent(id)}`);
-  await expect(page.locator('[data-catalog-story]')).toBeVisible();
+  try {
+    await expect(page.locator('[data-catalog-story]')).toBeVisible();
+  } catch (error) {
+    throw new Error(`${id} did not render: ${await diagnose(page, trouble, start)}`, {
+      cause: error,
+    });
+  }
   await expect(page.locator('[data-catalog-pending]')).toHaveCount(0);
   await page.evaluate(async () => {
     await document.fonts.ready;
@@ -92,4 +101,39 @@ export async function overflowOf(page: Page): Promise<Overflow> {
     const pageOverflowPx = Math.max(0, document.documentElement.scrollWidth - window.innerWidth);
     return { pageOverflowPx, overflowingElements };
   });
+}
+
+/**
+ * Failed requests, page errors and console errors since the last `openStory` on this page. Once in the container a
+ * story did not render within 5 s and left no evidence of why; measured, every story renders within 280 ms of
+ * `goto` (about 1 300 loads), and within 3 s even on a quarter of one CPU, so a failure is reported with its cause.
+ */
+const TROUBLE = new WeakMap<Page, string[]>();
+
+function watchTrouble(page: Page): string[] {
+  const known = TROUBLE.get(page);
+  if (known) return known;
+  const trouble: string[] = [];
+  TROUBLE.set(page, trouble);
+  page.on('requestfailed', (r) => trouble.push(`${r.url()} ${r.failure()?.errorText ?? ''}`));
+  page.on('pageerror', (e) => trouble.push(`page error: ${e.message}`));
+  page.on('console', (m) => {
+    if (m.type() === 'error') trouble.push(`console error: ${m.text()}`);
+  });
+  page.on('crash', () => trouble.push('page crashed'));
+  return trouble;
+}
+
+async function diagnose(page: Page, trouble: readonly string[], start: number): Promise<string> {
+  const state = await page
+    .evaluate(() => ({
+      readyState: document.readyState,
+      root: document.getElementById('root')?.childElementCount ?? -1,
+    }))
+    .then(
+      ({ readyState, root }) => `readyState ${readyState}, #root children ${root}`,
+      (e: unknown) => `page state unreadable (${String(e)})`,
+    );
+  const failed = trouble.length === 0 ? 'none' : trouble.join('; ');
+  return `${Date.now() - start} ms after goto; ${state}; failed requests and errors: ${failed}`;
 }
