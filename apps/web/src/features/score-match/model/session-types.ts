@@ -23,8 +23,12 @@ export interface ScorerSession {
   point(side: Side): Promise<void>;
   undo(): Promise<void>;
   referee(event: ScoreEvent): Promise<void>;
+  /** Appends the edit in batches; a batch refused part-way leaves the earlier ones stored → `'rejected'`. */
   applyEdit(target: ScoreEditTarget): Promise<Result<void, ApplyEditError>>;
-  /** Sends the held event with the MT-7 confirmation; on a refusal the event stays held and `error` is set. */
+  /**
+   * Sends the held event with the MT-7 confirmation; on a refusal the event stays held and `error` is set. With
+   * nothing held on a live match: `MATCH_NOT_FINISHED`.
+   */
   confirm(): Promise<Result<{ matchId: string }, AppCoreError>>;
   /** Drops the held event (it was never stored) and returns to scoring. */
   backToScoring(): void;

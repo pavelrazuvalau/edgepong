@@ -11,9 +11,11 @@ export interface ScoreEditTarget {
 /**
  * Why a target cannot be reached by adding points: a score below the current one (points are removed with undo),
  * a change to a game already finished, or a score no game reaches by the rules (a finished game that is not won,
- * a game in play that is already won or past its end, or games that already decide the match).
+ * a game in play that is already won or past its end). `decides-match`: the finished games already decide the
+ * match — an edit never ends one (finish with the last point, or use Enter result).
  */
-export type ScoreEditError = 'lower-than-current' | 'finished-game-changed' | 'invalid-game';
+export type ScoreEditError =
+  'lower-than-current' | 'finished-game-changed' | 'invalid-game' | 'decides-match';
 
 const sameScore = (x: GameScore, y: GameScore | undefined): boolean =>
   y !== undefined && x[0] === y[0] && x[1] === y[1];
@@ -37,17 +39,24 @@ export function planScoreEdit(
   const ends = [...target.games.slice(state.games.length), target.current];
   const starts = ends.map((_, i): GameScore => (i === 0 ? state.current : [0, 0]));
   if (ends.some((to, i) => below(to, starts[i] ?? [0, 0]))) return err('lower-than-current');
-  if (!isPlayable(state.rules, target)) return err('invalid-game');
+  const playable = checkPlayable(state.rules, target);
+  if (!playable.ok) return playable;
   return ok(ends.flatMap((to, i) => pointsBetween(starts[i] ?? [0, 0], to)));
 }
 
 /**
  * Finished games that are won, a game in play that is not, and no winner yet: what a retirement at this score
- * would accept (`validateRetiredResult`), less a game in play that is already complete.
+ * would accept (`validateRetiredResult`), less a game in play that is already complete. Its `after-decided`
+ * (a winner before the last game) is `decides-match`.
  */
-function isPlayable(rules: LiveMatchState['rules'], target: ScoreEditTarget): boolean {
-  if (isCompleteGame(target.current, rules.pointsPerGame)) return false;
-  return validateRetiredResult(rules, [...target.games, target.current], 'A', 'retired').ok;
+function checkPlayable(
+  rules: LiveMatchState['rules'],
+  target: ScoreEditTarget,
+): Result<void, 'invalid-game' | 'decides-match'> {
+  if (isCompleteGame(target.current, rules.pointsPerGame)) return err('invalid-game');
+  const checked = validateRetiredResult(rules, [...target.games, target.current], 'A', 'retired');
+  if (checked.ok) return ok(undefined);
+  return err(checked.error.details.problem === 'after-decided' ? 'decides-match' : 'invalid-game');
 }
 
 /** The points from `from` to `to` in one game: the trailing side first; on a tie, the side that ends lower. */

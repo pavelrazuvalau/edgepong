@@ -1,5 +1,5 @@
 import type { Clock, IdGenerator } from '@edgepong/app-core';
-import type { RandomSource } from '../../ui/motion';
+import type { RandomSource } from '../../lib/random';
 
 const hex = (value: number, digits: number): string => value.toString(16).padStart(digits, '0');
 

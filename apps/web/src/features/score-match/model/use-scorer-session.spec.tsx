@@ -6,7 +6,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { Component, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CoreProvider, noopLogger, uuidV7Ids } from '../../../shared/api/core';
-import { seededRandom } from '../../../shared/ui/motion';
+import { seededRandom } from '../../../shared/lib/random';
 import { useScorerSession } from './use-scorer-session';
 
 // Lets one test make `wouldFinish` miss a decisive event, to exercise the CONFIRMATION_REQUIRED safety net.
@@ -165,6 +165,59 @@ describe('useScorerSession', () => {
     expect(stored.status).toBe('finished');
     expect(stored.outcome).toMatchObject({ kind: 'played', winner: 'A' });
     expect(stored.confirmation?.by).toBe(w.ctx.actor);
+  });
+
+  it('confirm with nothing held on a live match is MATCH_NOT_FINISHED, and stores nothing', async () => {
+    const w = await world();
+    const { result } = await openSession(w);
+    await act(() => result.current.point('A'));
+    let confirmed: Awaited<ReturnType<typeof result.current.confirm>> | undefined;
+    await act(async () => {
+      confirmed = await result.current.confirm();
+    });
+    expect(confirmed).toEqual({
+      ok: false,
+      error: { code: 'MATCH_NOT_FINISHED', details: { matchId: w.matchId, status: 'live' } },
+    });
+    expect(result.current.view?.state?.current).toEqual([1, 0]);
+    expect((await w.stored()).status).toBe('live');
+    // The session goes on scoring.
+    await act(() => result.current.point('B'));
+    expect(result.current.view?.state?.current).toEqual([1, 1]);
+  });
+
+  it('a second confirm after the save is ok', async () => {
+    const w = await world();
+    const { result } = await openSession(w);
+    await toMatchPoint(result);
+    await act(() => result.current.point('A'));
+    await act(async () => {
+      must(await result.current.confirm());
+    });
+    let again: Awaited<ReturnType<typeof result.current.confirm>> | undefined;
+    await act(async () => {
+      again = await result.current.confirm();
+    });
+    expect(again).toEqual({ ok: true, value: { matchId: w.matchId } });
+  });
+
+  it('stores unawaited points in call order, and its log matches the store', async () => {
+    const w = await world();
+    const { result } = await openSession(w);
+    await toMatchPoint(result);
+    // Two taps before either append settles: B saves the match point, then A wins it — held, not stored.
+    await act(async () => {
+      const first = result.current.point('B');
+      const second = result.current.point('A');
+      await Promise.all([first, second]);
+    });
+    expect((await w.stored()).state?.current).toEqual([10, 1]);
+    expect(result.current.view?.state?.current).toEqual([10, 1]);
+    expect(result.current.pending?.event).toEqual({ type: 'point.won', side: 'A' });
+    expect(result.current.pending?.final.games).toEqual([
+      [11, 0],
+      [11, 1],
+    ]);
   });
 
   it('ignores points while the decisive point is held', async () => {

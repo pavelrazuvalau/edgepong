@@ -14,6 +14,13 @@ interface Shown {
   readonly error: AppCoreError | null;
 }
 
+const newRefs = (): SessionRefs => ({
+  log: null,
+  view: null,
+  held: null,
+  queue: Promise.resolve(),
+});
+
 const nothingFor = (matchId: string): Shown => ({
   matchId,
   view: null,
@@ -34,6 +41,8 @@ const nothingFor = (matchId: string): Shown => ({
  * (read back from the match's opening state) plus every event it appended. It therefore opens only a match still
  * at its start, as Phase 5 does (the prototype starts the match, then scores it); any other live match throws to
  * the nearest error boundary. Phase 6 follow-up: a core query for a live match's events, so a scorer can resume.
+ * Events stored before the first point (a let, `server.corrected`, `sides.swapped`) are folded into that opening
+ * state, so a remounted session cannot see them either (see `openingLog`).
  * A throw from the core (a `StorageError`: the device's storage failed) goes to the error boundary too;
  * `confirm()` also rejects with it.
  */
@@ -42,8 +51,17 @@ export function useScorerSession(matchId: string): ScorerSession {
   const [shown, setShown] = useState<Shown>(() => nothingFor(matchId));
   const [fatal, setFatal] = useState<{ readonly thrown: unknown } | null>(null);
 
+  // The session's refs live in state, one set per match: a memo could be dropped and would lose the log.
+  const [box, setBox] = useState(() => ({ matchId, refs: newRefs() }));
+  let refs = box.refs;
+  if (box.matchId !== matchId) {
+    // Another match: a new session (React re-renders at once with the new state).
+    const next = { matchId, refs: newRefs() };
+    setBox(next);
+    refs = next.refs;
+  }
+
   const actions = useMemo(() => {
-    const refs: SessionRefs = { log: null, view: null, held: null, queue: Promise.resolve() };
     // Updates from a session of another match (a call still in flight after matchId changed) are dropped.
     const update = (change: Partial<Omit<Shown, 'matchId'>>) =>
       setShown((s) => (s.matchId === matchId ? { ...s, ...change } : s));
@@ -53,12 +71,11 @@ export function useScorerSession(matchId: string): ScorerSession {
       error: (error: AppCoreError | null) => update({ error }),
       fatal: (thrown: unknown) => setFatal({ thrown }),
     };
-    return { refs, ...sessionActions({ core, ctx, ids, matchId, refs, show }) };
-  }, [core, ctx, ids, matchId]);
+    return sessionActions({ core, ctx, ids, matchId, refs, show });
+  }, [core, ctx, ids, matchId, refs]);
 
   useEffect(() => {
     let active = true;
-    const { refs } = actions;
     core.matches
       .get(ctx, { matchId })
       .then((r) => {
@@ -77,7 +94,7 @@ export function useScorerSession(matchId: string): ScorerSession {
     return () => {
       active = false;
     };
-  }, [actions, core, ctx, matchId]);
+  }, [core, ctx, matchId, refs]);
 
   if (fatal !== null) throw fatal.thrown;
   const { view, pending, error } = shown.matchId === matchId ? shown : nothingFor(matchId);

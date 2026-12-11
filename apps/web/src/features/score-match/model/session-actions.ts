@@ -1,4 +1,10 @@
-import type { AppCore, AppCoreError, Ctx, IdGenerator } from '@edgepong/app-core';
+import {
+  appError,
+  type AppCore,
+  type AppCoreError,
+  type Ctx,
+  type IdGenerator,
+} from '@edgepong/app-core';
 import type { AppendEventsOutput, MatchView, ScoreEvent } from '@edgepong/contracts';
 import { err, ok, type Result, type Side } from '@edgepong/domain';
 import { foldMatch, type OverState } from '@edgepong/domain/scoring';
@@ -113,7 +119,11 @@ async function submitEvent(port: SessionPort, event: ScoreEvent): Promise<void> 
   port.show.error(r.error);
 }
 
-/** The edit form's target as `point.won` batches (`planScoreEdit`); stops at the first refusal. */
+/**
+ * The edit form's target as `point.won` batches of at most 100 (`planScoreEdit`). A batch the core refuses
+ * stops the edit: the batches before it stay stored (the view shows them), `error` is set and the result is
+ * `'rejected'`.
+ */
 async function applyEdit(
   port: SessionPort,
   target: ScoreEditTarget,
@@ -143,13 +153,16 @@ async function applyEdit(
   return ok(undefined);
 }
 
-/** Sends the held event with the MT-7 confirmation; a refusal keeps it held. */
+/**
+ * Sends the held event with the MT-7 confirmation; a refusal keeps it held. With nothing held: `ok` once the match
+ * this session ended is over (a second tap), else `MATCH_NOT_FINISHED` (nothing has ended the live match).
+ */
 async function confirm(port: SessionPort): Promise<Result<{ matchId: string }, AppCoreError>> {
   const { held, view } = port.refs;
   if (held === null) {
     // A second tap after the save: the match this session ended is already confirmed.
     if (view !== null && view.status !== 'live') return ok({ matchId: port.matchId });
-    throw new Error('confirm() needs a held decisive event');
+    return err(appError('MATCH_NOT_FINISHED', { matchId: port.matchId, status: 'live' }));
   }
   const r = await append(port, [{ eventId: held.eventId, event: held.event }], true);
   if (!r.ok) {

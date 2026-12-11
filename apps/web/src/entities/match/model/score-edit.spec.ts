@@ -153,13 +153,24 @@ describe('planScoreEdit', () => {
     });
   });
 
-  it('rejects a target whose games already decide the match (that is a result, not an edit)', () => {
+  it('planScoreEdit tells a target that decides the match apart (decides-match)', () => {
     const state = live(rulesOf('ittf-11', 2), []);
+    const decided = [[11, 3] as const, [11, 4] as const];
+    expect(planScoreEdit(state, { games: decided, current: [0, 0] })).toEqual({
+      ok: false,
+      error: 'decides-match',
+    });
+    // A game in play after the decider is the same mistake.
+    expect(planScoreEdit(state, { games: decided, current: [3, 0] })).toEqual({
+      ok: false,
+      error: 'decides-match',
+    });
+    // An illegal game is still invalid-game, not decides-match.
     expect(
       planScoreEdit(state, {
         games: [
           [11, 3],
-          [11, 4],
+          [11, 10],
         ],
         current: [0, 0],
       }),

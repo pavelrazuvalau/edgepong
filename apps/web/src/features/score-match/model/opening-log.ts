@@ -22,7 +22,10 @@ function atStart(state: LiveMatchState): boolean {
  * The log a session folds from when it opens `view`: for a live match at its start, a `match.started` with the
  * opening server and left end the core folded (equal to the stored start for every rule that decides how the
  * match ends); for a match no longer live, nothing (the core refuses its events). A live match past its start
- * cannot be rebuilt from its state: that throws (see `useScorerSession`).
+ * cannot be rebuilt from its state: that throws (see `useScorerSession`). Events stored before the first point
+ * (`let.called`, `server.corrected`, `sides.swapped`) leave it "at its start" and are not rebuilt: only their effect
+ * on the server and left end is, which is all that decides how the match ends. A remounted session does not see them
+ * as events (e.g. it cannot undo them locally by name; the core still can); the Phase 6 events query fixes that.
  */
 export function openingLog(view: MatchView): ScoreEvent[] {
   const { state } = view;

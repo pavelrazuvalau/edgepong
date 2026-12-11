@@ -1,4 +1,4 @@
-import type { RandomSource } from '../../../shared/ui/motion';
+import type { RandomSource } from '../../../shared/lib/random';
 
 /** A random toss: the end that serves first and how often the ball bounces over the net before it lands there. */
 export interface Toss {

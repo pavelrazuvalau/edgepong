@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seededRandom, type RandomSource } from '../../../shared/ui/motion';
+import { seededRandom, type RandomSource } from '../../../shared/lib/random';
 import { drawToss } from './toss';
 
 const fixed = (...values: number[]): RandomSource => {

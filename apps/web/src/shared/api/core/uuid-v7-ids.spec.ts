@@ -1,6 +1,6 @@
 import { isUuidV7 } from '@edgepong/domain';
 import { describe, expect, it } from 'vitest';
-import { seededRandom, type RandomSource } from '../../ui/motion';
+import { seededRandom, type RandomSource } from '../../lib/random';
 import { uuidV7Ids } from './uuid-v7-ids';
 
 const at = (ms: number) => ({ now: () => ms });

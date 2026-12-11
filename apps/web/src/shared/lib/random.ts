@@ -1,4 +1,4 @@
-/** The only source of randomness for animations that vary (rally, toss); injected so tests are deterministic. */
+/** The client's only source of randomness (toss, rally animations, event ids); injected so tests are deterministic. */
 export interface RandomSource {
   nextUint32(): number;
 }
