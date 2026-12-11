@@ -156,7 +156,7 @@ export const tableStories: Story[] = [
       <div className="relative flex min-h-0 min-w-0 flex-1">
         <Court left={side(CYRILLIC, 11, 2)} right={side(NAME_45, 9, 1)} server={null} swapKey={0} />
         <GameEndOverlay
-          title={`Гейм: ${CYRILLIC}`}
+          title={`Game: ${CYRILLIC}`}
           detail="11 : 9 · games 2 : 1"
           actionLabel="Next game"
           onAction={() => undefined}

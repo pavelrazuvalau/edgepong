@@ -125,6 +125,7 @@ function TypeScale() {
       <p className="mt-3 font-display text-display font-extrabold tabular-nums">
         1234 · +105 · 7 : 11
       </p>
+      {/* Cyrillic lines below are font samples (pangrams, names), not UI copy. */}
       <p className="font-display text-heading font-semibold">Anna Kowalska · Иван Петров-Водкин</p>
       <p className="font-display text-title font-bold">Съешь ещё этих мягких французских булок</p>
       <p className="font-display text-title font-bold">Sphinx of black quartz, judge my vow</p>

@@ -140,7 +140,7 @@ export const structureStories: Story[] = [
       <Switcher count={3} />
       <Switcher count={12} />
       <TopBar
-        title="Очень длинное название экрана которое не помещается"
+        title="A very long screen title that does not fit on the screen"
         actions={
           <Button variant="quiet" surface="table">
             Edit

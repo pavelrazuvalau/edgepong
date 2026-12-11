@@ -21,11 +21,11 @@ const FORMATS = [
 ] as const;
 type Format = (typeof FORMATS)[number]['value'];
 
-const CYRILLIC_FORMATS = [
-  { value: 'bo1', label: 'Одна партия' },
-  { value: 'bo3', label: 'До 2 побед' },
-  { value: 'bo5', label: 'До 3 побед' },
-  { value: 'bo7', label: 'До 4 побед' },
+const WORDY_FORMATS = [
+  { value: 'bo1', label: 'Single game' },
+  { value: 'bo3', label: 'First to 2 wins' },
+  { value: 'bo5', label: 'First to 3 wins' },
+  { value: 'bo7', label: 'First to 4 wins' },
 ] as const;
 
 const LONG_LABEL =
@@ -79,7 +79,7 @@ function Buttons({ surface }: { surface: Surface }) {
           Saving
         </Button>
         <Button variant="primary" surface={surface} className="w-full">
-          Начать матч с очень длинным названием кнопки
+          Start a match with a very long button label
         </Button>
         <IconButton label="Undo" surface={surface}>
           <Icon />
@@ -127,8 +127,8 @@ function Fields({ surface }: { surface: Surface }) {
           surface={surface}
         />
         <SegmentedControl<Format>
-          label="Формат"
-          options={CYRILLIC_FORMATS}
+          label="Format"
+          options={WORDY_FORMATS}
           value={cyrillic}
           onChange={setCyrillic}
           surface={surface}
@@ -143,10 +143,10 @@ function Fields({ surface }: { surface: Surface }) {
         <TextField label="Player name" value={name} onChange={setName} surface={surface} />
         <TextField label={LONG_LABEL} value="" onChange={() => undefined} surface={surface} />
         <TextField
-          label="Имя игрока"
+          label="Player name"
           value="Александр Константинопольский"
           onChange={() => undefined}
-          error="Это имя уже занято"
+          error="This name is already taken"
           surface={surface}
         />
         <TextField
@@ -178,8 +178,9 @@ function FocusedSegment({ surface }: { surface: Surface }) {
   );
 }
 
+// A deliberately long Cyrillic word: stress test for one-word overflow.
 const LONG_WORD = [
-  { value: 'bo1', label: 'Да' },
+  { value: 'bo1', label: 'Yes' },
   { value: 'bo3', label: 'Электроэнцефалографический' },
 ] as const;
 
@@ -220,7 +221,7 @@ export const controlsStories: Story[] = [
     render: () => (
       <div className="p-4">
         <SegmentedControl<'bo1' | 'bo3'>
-          label="Формат"
+          label="Format"
           options={LONG_WORD}
           value="bo3"
           onChange={() => undefined}
