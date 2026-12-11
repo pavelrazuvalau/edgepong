@@ -83,6 +83,7 @@ Node 26 (`nvm use`), pnpm at the `packageManager` version (`npm i -g pnpm@<versi
 | Dev (server :3000 + Vite :5173, open :5173) | `pnpm dev` |
 | Check | `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm format:check` · `pnpm depcruise` · `pnpm peers check` |
 | Build | `pnpm build` |
+| Catalog (component stories) | `pnpm --filter @edgepong/web catalog:dev` · tests `e2e/scripts/catalog-in-container.sh` (Docker; snapshots only there) |
 | Image | `docker build -f infra/docker/Dockerfile --build-arg APP_VERSION=0.0.0+local -t edgepong:ci .` |
 | Run the image | `docker compose -f infra/compose.yml up -d` |
 | e2e | `infra/dev/README.md` (compose up, trust CA, `pnpm --filter @edgepong/e2e e2e`, `down -v`) |

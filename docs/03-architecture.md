@@ -448,6 +448,8 @@ apps/web/
 ├─ index.html                     main app
 ├─ display.html                   lightweight scoreboard entry (no heavy dependencies)
 ├─ catalog.html                   component catalog entry (separate build `dist-catalog/`, never in the app)
+├─ vite.catalog.config.ts         catalog dev/build/preview (own outDir, CSP headers on preview)
+├─ scripts/check-build-output.mjs fails the web build if a catalog chunk lands in `dist/`
 ├─ android/                       Capacitor
 └─ src/
    ├─ app/                        providers (Query, Router, i18n), auth bootstrap, routes, styles
@@ -471,7 +473,9 @@ apps/web/
    │                              an entered result with the domain), member, league, tournament, device,
    │                              notification: model + api + ui
    ├─ display/                    scoreboard entry: minimal WS client + widgets/scoreboard
-   ├─ catalog/                    component catalog: stories registry, index, single-story view, own catalog.css (app role)
+   ├─ catalog/                    component catalog (app role, imported by nothing): registry.ts, single-story view,
+   │                              viewport frame, own catalog.css, stories/*.stories.tsx, flows/ (prototype world on the
+   │                              in-memory app core + flow stories: new-match, live-match, enter-result)
    └─ shared/
       ├─ api/                     HTTP client (types from contracts), WS client (reconnect, subscriptions),
       │                           core/: CoreProvider/useCore (app core, ctx, event ids), systemClock, uuidV7Ids, noopLogger
@@ -479,7 +483,10 @@ apps/web/
       ├─ offline/                 outbox (IndexedDB), sync engine
       ├─ observability/           traceId per action, breadcrumbs, client error reporter (07 §3)
       ├─ servers/                 per-server-origin storage of keys/sessions/outbox (04 §4.0)
-      ├─ ui/                      design system (shadcn/ui): tokens.css (@theme: colour, type, radius), fonts.ts (Fira, self-hosted)
+      ├─ ui/                      design system: tokens.css (@theme: colour, type, radius), fonts.ts (Fira, self-hosted),
+      │                           controls/structure/overlays (one component per file; Sheet, Dialog, Popover on native elements),
+      │                           motion/ (MotionProvider, tokens, useReducedMotion, sequence, pause),
+      │                           table/ (Court, ServeBall, ScoreDigit, GameChip(s), GameEndOverlay, SavingBall, usePlay)
       ├─ i18n/ · config/ · lib/
 ```
 

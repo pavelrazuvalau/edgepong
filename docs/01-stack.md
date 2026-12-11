@@ -156,12 +156,12 @@ Pub/sub is in-memory behind an `EventBus` port; a Redis adapter only if multiple
 | Logging | `nestjs-pino` | JSON logs |
 | Rate limiting | `@nestjs/throttler` | for `/api/auth/*` and invites |
 | Crypto (server) | `node:crypto` (Ed25519, ECDSA P-256, SHA-256) | no third-party libraries |
-| Client | React + Vite | |
+| Client | React 19 + Vite 8 | versions as installed in `apps/web/package.json` |
 | Routing | React Router (SPA mode) | |
 | Server state | TanStack Query | |
 | Local state | Zustand | UI and scorer state only |
 | Forms | react-hook-form + Zod | schemas from `@edgepong/contracts` |
-| UI | Tailwind CSS 4 + shadcn/ui (Radix) | components live in the repo; overlays on native `<dialog>`/Popover ([ADR-0013](adr/0013-client-ui-native-overlays-and-motion.md)); plain CSS, no preprocessor |
+| UI | Tailwind CSS 4 + shadcn/ui style components (Radix as needed) | components live in the repo; overlays on native `<dialog>`/Popover ([ADR-0013](adr/0013-client-ui-native-overlays-and-motion.md)); plain CSS, no preprocessor |
 | Animation | Motion 15 (`motion`) | React client only; the display page uses the Web Animations API; `AnimatePresence mode="popLayout"` is forbidden (ADR-0013) |
 | Fonts | `@fontsource/fira-sans` (400, 600), `@fontsource/fira-sans-condensed` (600, 700, 800) | self-hosted, latin + cyrillic subsets, no CDN |
 | PWA | `vite-plugin-pwa` (Workbox) | |
@@ -170,7 +170,7 @@ Pub/sub is in-memory behind an `EventBus` port; a Redis adapter only if multiple
 | Native shells | Capacitor | Android now, iOS later |
 | i18n | i18next | English only in MVP |
 | QR codes | `qrcode` (generate); `BarcodeDetector` with a `zxing` fallback on Web, Capacitor ML Kit barcode plugin on Android (scan) | invites, add-device |
-| Testing | Vitest (everywhere), Testing Library, Playwright | Nest + Vitest via SWC |
+| Testing | Vitest (everywhere), Testing Library, Playwright 1.65 (e2e and the component catalog, snapshots in the pinned container), axe-core | Nest + Vitest via SWC |
 | Quality | ESLint (flat) + typescript-eslint, Prettier, dependency-cruiser | |
 | Deployment | Docker (single image) behind the operator's proxy; nginx example, optional Caddy profile | `infra/`, [ADR-0010](adr/0010-tls-at-operator-proxy.md) |
 | Dev TLS | `mkcert` (LAN devices), Caddy `tls internal` (e2e) | localhost needs none |
