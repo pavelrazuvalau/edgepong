@@ -1,6 +1,10 @@
 import { expect, type Page } from '@playwright/test';
 
-type CatalogWindow = Window & { __CATALOG__?: { ids: string[] }; __violations?: string[] };
+type SummaryTimings = { storyMs: number[]; saveToEloMs: number; eloMs: number };
+type CatalogWindow = Window & {
+  __CATALOG__?: { ids: string[]; summary: SummaryTimings };
+  __violations?: string[];
+};
 
 /** Opens the catalog index and returns the ids of every registered story (`window.__CATALOG__`). */
 export async function storyIds(page: Page): Promise<string[]> {
@@ -20,6 +24,33 @@ export async function openStory(page: Page, id: string): Promise<void> {
   await page.evaluate(async () => {
     await document.fonts.ready;
   });
+}
+
+/**
+ * The summary's lengths with motion, from the catalog page (apps/web `storyDurationMs`, `SAVE_TO_ELO_MS`,
+ * `ELO_DURATION_MS`): a test runs the page clock for exactly this long instead of waiting on real time (06 §5).
+ */
+export async function summaryTimings(
+  page: Page,
+): Promise<{ story: (games: number) => number; saveToElo: number; elo: number }> {
+  const timings = await page.evaluate(() => (window as CatalogWindow).__CATALOG__?.summary);
+  if (!timings) throw new Error('window.__CATALOG__.summary is missing');
+  const story = (games: number) => {
+    const ms = timings.storyMs[games];
+    if (ms === undefined) throw new Error(`no story length for ${games} games`);
+    return ms;
+  };
+  return { story, saveToElo: timings.saveToEloMs, elo: timings.eloMs };
+}
+
+/**
+ * Runs the paused page clock forward by `ms` in 10 ms steps. Each step is its own round trip, so the page renders
+ * and settles its promise chains between steps (a beat that starts the next timer from a promise, React commits),
+ * as it would in real time; the total is exactly `ms`.
+ */
+export async function runClock(page: Page, ms: number): Promise<void> {
+  const STEP = 10;
+  for (let t = 0; t < ms; t += STEP) await page.clock.runFor(Math.min(STEP, ms - t));
 }
 
 /** Installs, before any page script runs, a listener that records every CSP violation. */

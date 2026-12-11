@@ -13,8 +13,15 @@ export type { Story } from './story';
 
 declare global {
   interface Window {
-    /** Read by the Playwright sweep (e2e/catalog) to enumerate every story. */
-    __CATALOG__?: { ids: string[] };
+    /**
+     * Read by the Playwright suite (e2e/catalog): every story id, and the summary's lengths with motion
+     * (`storyMs[games]` for a match with a winner; `saveToEloMs` from Confirm to the Elo block; `eloMs` from the
+     * Elo block to the final actions).
+     */
+    __CATALOG__?: {
+      ids: string[];
+      summary: { storyMs: number[]; saveToEloMs: number; eloMs: number };
+    };
   }
 }
 

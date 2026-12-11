@@ -31,7 +31,7 @@ function EnteredSummary({ leagueId, players, names, settings, outcome, back, on 
     back,
   });
   return (
-    <div className="bg-table-deep text-line h-dvh">
+    <div data-surface="table" className="bg-table-deep text-line h-dvh">
       <MatchSummary input={input} onPlayAgain={on.onPlayAgain} onBackToLeague={on.onBackToLeague} />
     </div>
   );

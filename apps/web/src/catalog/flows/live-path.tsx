@@ -54,7 +54,7 @@ export function LivePath({
     );
   }
   return (
-    <div className="bg-table-deep text-line grid min-h-dvh">
+    <div data-surface="table" className="bg-table-deep text-line grid min-h-dvh">
       {matchId === null ? (
         <TossControl
           names={names}

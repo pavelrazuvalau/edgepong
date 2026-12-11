@@ -13,7 +13,7 @@ vi.mock('motion/react', async (importOriginal) =>
   ),
 );
 
-import { renderSummary, summaryWorld, type WorldOptions } from './summary-world.fixture';
+import { renderSummary, summaryWorld, type WorldOptions } from '../../../test-utils/summary-world';
 
 beforeEach(() => {
   vi.useFakeTimers();

@@ -10,11 +10,11 @@ import { err, type PlayerId, type Result } from '@edgepong/domain';
 import { foldMatch } from '@edgepong/domain/scoring';
 import { render } from '@testing-library/react';
 import { vi } from 'vitest';
-import type { SummaryInput } from '../../../entities/match';
-import { CoreProvider, noopLogger, uuidV7Ids } from '../../../shared/api/core';
-import { seededRandom } from '../../../shared/lib/random';
-import { BO3, points } from '../../../test-utils/live-state';
-import { MatchSummary } from './match-summary';
+import type { SummaryInput } from '../entities/match';
+import { CoreProvider, noopLogger, uuidV7Ids } from '../shared/api/core';
+import { seededRandom } from '../shared/lib/random';
+import { BO3, points } from './live-state';
+import { MatchSummary } from '../widgets/match-summary';
 
 const BEFORE_PROFILE: Ctx = { actor: '00000000-0000-7000-8000-000000000000' as PlayerId };
 

@@ -24,7 +24,11 @@ export function StoryView({ story, frame }: { story: Story; frame: Viewport | un
   const surface = SURFACE[story.surface];
   if (!frame) {
     return (
-      <main data-catalog-story={story.id} className={`min-h-dvh ${surface}`}>
+      <main
+        data-catalog-story={story.id}
+        data-surface={story.surface}
+        className={`min-h-dvh ${surface}`}
+      >
         {story.render()}
       </main>
     );

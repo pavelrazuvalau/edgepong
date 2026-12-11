@@ -1,11 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
-import { cspViolations, openStory, recordCspViolations } from './catalog-page.js';
+import {
+  cspViolations,
+  openStory,
+  recordCspViolations,
+  runClock,
+  summaryTimings,
+} from './catalog-page.js';
 
 // The prototype flows (spec §10, §12, §13) over the catalog's in-memory app core, from the settings to the saved
 // result: `flows/live-match` (settings → toss → scorer → summary → Play again) and `flows/enter-result`
 // (settings → form → summary). Nothing races real time: every step waits on what the page shows (roles, text,
-// attributes); the tap-to-skip run pauses the page clock before the decisive point, so the summary's beats wait
-// for the test.
+// attributes); with motion the page clock is paused before the first decisive point, so the summary's beats wait
+// for the test: it runs the clock for the story's length (`storyDurationMs`, read from the catalog) or taps to skip.
 //
 // The toss draws from seededRandom(1) (`?seed=`, default 1): its first toss is the right end after 7 bounces
 // (drawToss; entities/match/model/toss.spec.ts pins the draw). Pavel stands at the left end, so Igor wins the lot
@@ -108,10 +114,13 @@ async function playToMatchPoint(page: Page): Promise<void> {
   await expect(half(page, 'Pavel')).toHaveAccessibleDescription(/^Score 10, 1 game won/);
 }
 
-/** The decisive point is held on the summary; Back to scoring drops it and the scorer is where it was. */
-async function backToScoring(page: Page): Promise<void> {
+/**
+ * The decisive point is held on the summary; Back to scoring drops it and the scorer is where it was. With motion
+ * `playStory` runs the paused page clock through the story; with reduced motion the decision shows at once.
+ */
+async function backToScoring(page: Page, playStory?: () => Promise<void>): Promise<void> {
   await half(page, 'Pavel').click();
-  // the decision: after the whole story with motion, at once with reduced motion
+  if (playStory) await playStory();
   const back = page.getByRole('button', { name: 'Back to scoring' });
   await expect(back).toBeVisible();
   await expect(page.getByRole('list', { name: 'Games' }).getByRole('listitem')).toHaveCount(3);
@@ -146,15 +155,21 @@ test('live match: score a Bo3, undo, referee, edit, back to scoring, skip, confi
   page,
 }) => {
   const watch = watchConsole(page);
-  // The page clock flows as real time until the decisive point; then it is paused so the summary waits.
+  // The page clock flows as real time until the decisive point; then it is paused so the summary waits for the test.
   await page.clock.install({ time: T0 });
   await openStory(page, 'flows/live-match');
+  const timings = await summaryTimings(page);
   await startLive(page);
   await playToMatchPoint(page);
-  await backToScoring(page);
-
   const now = await page.evaluate(() => Date.now());
   await page.clock.pauseAt(new Date(now + 1_000));
+  await backToScoring(page, async () => {
+    await expect(region(page)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Back to scoring' })).toHaveCount(0);
+    await runClock(page, timings.story(3));
+    await expect(region(page)).toHaveAttribute('data-story-end', 'done');
+  });
+
   await half(page, 'Pavel').click();
   await expect(region(page)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Confirm result' })).toHaveCount(0);
@@ -162,8 +177,8 @@ test('live match: score a Bo3, undo, referee, edit, back to scoring, skip, confi
   await expect(region(page)).toHaveAttribute('data-story-end', 'skipped');
   await page.getByRole('button', { name: 'Confirm result' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Saving…' })).toBeVisible();
-  // the loader's minimum (650 ms) and the ball popping away (250 ms); the Elo beat then waits on the clock
-  await page.clock.runFor(1_000);
+  // the loader's minimum and the ball popping away; the Elo beat then waits on the clock
+  await runClock(page, timings.saveToElo);
   await expect(page.getByRole('group', { name: 'Rating change' })).toBeVisible();
   await tapSummary(page);
   await expect(region(page)).toHaveAttribute('data-elo-end', 'skipped');
@@ -200,7 +215,16 @@ test('enter result: a Cyrillic name, Back keeps the typed games, Confirm records
   const anna = 'Анна Кузнецова';
   const field = (name: string, game: number) =>
     page.getByRole('textbox', { name: `${name}, game ${game}` });
+  // the summary's beats wait on the paused page clock; the test runs it for each sequence's length
+  await page.clock.install({ time: T0 });
+  await page.clock.pauseAt(new Date(T0.getTime() + 1_000));
   await openStory(page, 'flows/enter-result');
+  const timings = await summaryTimings(page);
+  const playStory = async () => {
+    await expect(region(page)).toBeVisible();
+    await runClock(page, timings.story(3));
+    await expect(region(page)).toHaveAttribute('data-story-end', 'done');
+  };
   await expect(page.getByText(anna)).toBeVisible();
   await page.getByRole('button', { name: 'Enter result' }).click();
   const scores = [
@@ -213,7 +237,7 @@ test('enter result: a Cyrillic name, Back keeps the typed games, Confirm records
     await field(anna, i + 1).fill(b);
   }
   await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(region(page)).toHaveAttribute('data-story-end', 'done');
+  await playStory();
   await expect(region(page)).toContainText(anna);
   await expect(page.getByRole('list', { name: 'Games' }).getByRole('listitem')).toHaveCount(3);
 
@@ -224,8 +248,11 @@ test('enter result: a Cyrillic name, Back keeps the typed games, Confirm records
   await expect(page.getByTestId('result-total')).toHaveText('2 : 1');
 
   await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(region(page)).toHaveAttribute('data-story-end', 'done');
+  await playStory();
   await page.getByRole('button', { name: 'Confirm result' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saving…' })).toBeVisible();
+  await runClock(page, timings.saveToElo + timings.elo);
+  await expect(region(page)).toHaveAttribute('data-elo-end', 'done');
   await eloThenPlayAgain(page, ['Pavel', anna]);
   await expectNoErrors(page, watch);
 });

@@ -4,6 +4,7 @@ import { MOTION, pause, type BeatCtx } from '../../../shared/ui/motion';
 import { usePlay } from '../../../shared/ui/table/use-play';
 import { shotPath, type ShotPath } from '../model/shot-path';
 import type { Position } from '../model/summary-facts';
+import { SHOT_ARC_MS, SHOT_FLY_MS } from '../model/summary-sequence';
 import type { ShotHandle } from '../model/use-summary-beats';
 
 export type WinnerShotProps = {
@@ -17,8 +18,8 @@ export type WinnerShotProps = {
 };
 
 /** Mock-up 08 timings: the arc over the net, then the touch, the ring and the ball flying off the edge. */
-const ARC_MS = 420;
-const FLY_MS = 260;
+const ARC_MS = SHOT_ARC_MS;
+const FLY_MS = SHOT_FLY_MS;
 const NET_MS = 900;
 const FLINCH_MS = 220;
 const sec = (ms: number) => ms / 1000;

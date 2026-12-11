@@ -51,10 +51,15 @@
 @custom-variant rail (@media (width >= 820px) and (height >= 500px));
 @custom-variant short (@media (height < 500px));
 
-/* A modal sheet or dialog locks the page scroll without any script or injected style (ADR-0013). */
+/* A modal sheet or dialog locks the page scroll without any script or injected style (ADR-0013). The gutter stays
+   reserved (no layout shift on the lock) and takes the canvas colour, so a full-bleed table screen marks its root
+   `data-surface="table"` to paint the gutter with the table instead of a light strip. */
 @layer base {
   html {
     scrollbar-gutter: stable;
+  }
+  html:has([data-surface='table']) {
+    background-color: var(--color-table-deep);
   }
   html:has(dialog:modal) {
     overflow: hidden;

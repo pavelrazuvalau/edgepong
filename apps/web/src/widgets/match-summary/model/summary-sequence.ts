@@ -8,6 +8,9 @@ const BEFORE_MARK_MS = MOTION.instant;
 const MARK_MS = 200;
 /** The underline drawn from the screen edge toward the net. */
 export const UNDERLINE_MS = 320;
+/** Mock-up 08: the shot's arc over the net to the touch, then the ball flying off the edge (see WinnerShot). */
+export const SHOT_ARC_MS = 420;
+export const SHOT_FLY_MS = 260;
 
 export type StoryActs = {
   /** Shows the first `count` game chips (the score ticks with them). */
@@ -52,6 +55,16 @@ export function storyBeats(shape: { games: number; winner: boolean }, acts: Stor
       },
     },
   ];
+}
+
+/**
+ * How long the story of `storyBeats` runs with motion, from the summary's first frame to the decision. The catalog
+ * e2e runs the page clock for exactly this long instead of waiting on real time (06 §5).
+ */
+export function storyDurationMs(shape: { games: number; winner: boolean }): number {
+  const games = shape.games > 0 ? FIRST_GAME_MS + (shape.games - 1) * NEXT_GAME_MS : 0;
+  if (!shape.winner) return games;
+  return games + BEFORE_MARK_MS + MARK_MS + SHOT_ARC_MS + SHOT_FLY_MS + UNDERLINE_MS;
 }
 
 /** The Δ counts to its value in this many steps (mock-up: 12 × 30 ms). */
@@ -100,5 +113,13 @@ export function eloBeats(acts: EloActs): Beat[] {
   ];
 }
 
+/** How long the Elo beat of `eloBeats` runs with motion, from the block sliding in to the final actions. */
+export const ELO_DURATION_MS = SLIDE_MS + (ELO_STEPS - 1) * STEP_MS + SETTLE_MS;
+
 /** The saving loader stays at least this long (spec §5: one bounce, so the step reads instead of flickering). */
 export const SAVE_MIN_MS = MOTION.move + MOTION.quick;
+/**
+ * From Confirm to the Elo block with motion, when the save and the Elo read take no time: the loader's minimum,
+ * then the ball popping away (`quick`). The catalog e2e runs the page clock for exactly this long.
+ */
+export const SAVE_TO_ELO_MS = SAVE_MIN_MS + MOTION.quick;

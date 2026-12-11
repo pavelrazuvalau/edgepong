@@ -1,13 +1,20 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { cspViolations, openStory, recordCspViolations } from './catalog-page.js';
+import {
+  cspViolations,
+  openStory,
+  recordCspViolations,
+  runClock,
+  summaryTimings,
+} from './catalog-page.js';
 
 // The match summary in a real browser WITH motion (no reduced-motion emulation): the story, the winner shot, the
 // tap-to-skip, Confirm → saving → Elo → final, over the catalog's in-memory core. Nothing races real time:
 // - the summary marks how its sequences ended (`data-story-end` / `data-elo-end`: 'done' | 'skipped');
 // - a MutationObserver installed before the page runs records every chip count and score the story shows, and
 //   whether the shot's ball was moved (Motion writes its transform inline);
-// - the skip tests pause the page clock, so the beats (timers) wait for the test: a tap lands mid-sequence;
+// - every test with motion pauses the page clock, so the beats (timers) wait for the test: it runs the clock for
+//   the story's length (`storyDurationMs`, read from the catalog), or a tap lands mid-sequence;
 // - axe runs once every animation of the page has finished and the checked parts are fully opaque.
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
@@ -86,8 +93,14 @@ test.beforeEach(async ({ page }) => {
 test('the story plays chip by chip with a score tick, shoots over the net, ends on the decision', async ({
   page,
 }) => {
+  await page.clock.install({ time: T0 });
+  await page.clock.pauseAt(new Date(T0.getTime() + 1_000));
   await openStory(page, 'summary/flow');
   const styles = await styleCount(page);
+  const timings = await summaryTimings(page);
+  await expect(page.getByRole('button', { name: 'Confirm result' })).toHaveCount(0);
+  await expect(region(page)).toBeVisible();
+  await runClock(page, timings.story(2));
   await expect(region(page)).toHaveAttribute('data-story-end', 'done');
   expect(await recorded(page)).toEqual({
     chips: [1, 2],
@@ -100,6 +113,7 @@ test('the story plays chip by chip with a score tick, shoots over the net, ends 
   await expect(page.getByTestId('winner-underline')).toHaveClass(/scale-x-100/);
   await expect(page.getByTestId('shot-ball')).toHaveCount(0);
   expect(await confirms(page)).toBe('0');
+  await page.clock.resume();
   await settled(page, ['ul[aria-label="Games"] li']);
   await expectClean(page, styles);
 });
@@ -122,8 +136,8 @@ test('a tap skips the story without confirming; Confirm → saving → Elo; a ta
 
   await confirm.click();
   await expect(page.getByRole('status').filter({ hasText: 'Saving…' })).toBeVisible();
-  // the loader's minimum (650 ms) and the ball popping away (250 ms); the Elo beat then waits on the clock
-  await page.clock.runFor(1_000);
+  // the loader's minimum and the ball popping away; the Elo beat then waits on the clock
+  await runClock(page, (await summaryTimings(page)).saveToElo);
   const elo = page.getByRole('group', { name: 'Rating change' });
   await expect(elo).toBeVisible();
   await expect(page.getByRole('button', { name: 'Play again' })).toHaveCount(0);
@@ -151,17 +165,25 @@ test('a tap skips the story without confirming; Confirm → saving → Elo; a ta
 test('a refused save keeps the decision: the error, Confirm and Back to scoring; no Elo', async ({
   page,
 }) => {
+  await page.clock.install({ time: T0 });
+  await page.clock.pauseAt(new Date(T0.getTime() + 1_000));
   await openStory(page, 'summary/flow-fails');
   const styles = await styleCount(page);
+  const timings = await summaryTimings(page);
+  await expect(region(page)).toBeVisible();
+  await runClock(page, timings.story(2));
   await expect(region(page)).toHaveAttribute('data-story-end', 'done');
   const confirm = page.getByRole('button', { name: 'Confirm result' });
   await confirm.click();
+  // the refusal shows once the loader's minimum has passed (well within the way to the Elo block)
+  await runClock(page, timings.saveToElo);
   await expect(page.getByRole('alert')).toHaveText(/The result was not saved/);
   await expect(confirm).toBeFocused();
   await expect(page.getByRole('button', { name: 'Back to scoring' })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Rating change' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Play again' })).toHaveCount(0);
   expect(await confirms(page)).toBe('1');
+  await page.clock.resume();
   await settled(page, ['ul[aria-label="Games"] li']);
   await expectClean(page, styles);
 });

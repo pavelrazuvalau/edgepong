@@ -483,7 +483,9 @@ apps/web/
       ├─ offline/                 outbox (IndexedDB), sync engine
       ├─ observability/           traceId per action, breadcrumbs, client error reporter (07 §3)
       ├─ servers/                 per-server-origin storage of keys/sessions/outbox (04 §4.0)
-      ├─ ui/                      design system: tokens.css (@theme: colour, type, radius), fonts.ts (Fira, self-hosted),
+      ├─ ui/                      design system: tokens.css (@theme: colour, type, radius; a stable scrollbar gutter,
+      │                           painted with the table colour while a full-bleed root has `data-surface="table"`),
+      │                           fonts.ts (Fira, self-hosted),
       │                           controls/structure/overlays (one component per file; Sheet, Dialog, Popover on native elements),
       │                           motion/ (MotionProvider, tokens, useReducedMotion, sequence, pause),
       │                           table/ (Court, ServeBall, ScoreDigit, GameChip(s), GameEndOverlay, SavingBall, usePlay)
