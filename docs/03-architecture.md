@@ -460,11 +460,15 @@ apps/web/
    │                              projection, final actions), scoreboard, bracket-view, group-table,
    │                              leaderboard-table, device-list, notification-list
    ├─ features/                   score-match (point, undo, referee, edit: one session holding the decisive
-   │                              point), start-match, record-result,
+   │                              point), start-match (settings: format and rated, rules from the domain's
+   │                              presets; sides and serve with a fair seeded/crypto toss), record-result (the
+   │                              enter-result form judged by the domain's validateResult; useRecordResult gives
+   │                              the summary a confirm that records the result with the MT-7 confirmation),
    │                              take-over-scorer, resolve-scorer-conflict, dispute-result,
    │                              invite-to-league, join-league, create-invite, revoke-device,
    │                              export-recovery, import-recovery, seed-tournament
-   ├─ entities/                   match (+ SummaryInput: scorer → summary), member, league, tournament, device,
+   ├─ entities/                   match (+ SummaryInput: scorer or entered result → summary; projectOutcome folds
+   │                              an entered result with the domain), member, league, tournament, device,
    │                              notification: model + api + ui
    ├─ display/                    scoreboard entry: minimal WS client + widgets/scoreboard
    ├─ catalog/                    component catalog: stories registry, index, single-story view, own catalog.css (app role)

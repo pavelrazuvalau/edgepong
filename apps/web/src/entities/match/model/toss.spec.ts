@@ -36,4 +36,10 @@ describe('drawToss', () => {
     expect(drawToss(fixed(1, 0))).toEqual({ serving: 'right', bounces: 7 });
     expect(drawToss(fixed(3, 5))).toEqual({ serving: 'right', bounces: 11 });
   });
+
+  it('pins the draws the catalog toss stories and e2e/catalog/new-match.spec.ts rely on', () => {
+    const random = seededRandom(1);
+    expect(drawToss(random)).toEqual({ serving: 'right', bounces: 7 });
+    expect(drawToss(random)).toEqual({ serving: 'right', bounces: 11 });
+  });
 });

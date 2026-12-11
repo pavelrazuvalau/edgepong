@@ -59,8 +59,12 @@ function checkPlayable(
   return err(checked.error.details.problem === 'after-decided' ? 'decides-match' : 'invalid-game');
 }
 
-/** The points from `from` to `to` in one game: the trailing side first; on a tie, the side that ends lower. */
-function pointsBetween(from: GameScore, to: GameScore): Side[] {
+/**
+ * The points from `from` to `to` in one game: the trailing side first; on a tie, the side that ends lower. From
+ * `[0, 0]` to a finished game, the winner scores last and nobody leads by two before it, so the game ends exactly
+ * at `to` (also used by `projectOutcome`).
+ */
+export function pointsBetween(from: GameScore, to: GameScore): Side[] {
   const onTie: Side = to[0] < to[1] ? 'A' : 'B';
   let [a, b] = from;
   const sides: Side[] = [];

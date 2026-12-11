@@ -3,9 +3,11 @@ import type { Result, Side } from '@edgepong/domain';
 import type { OverState } from '@edgepong/domain/scoring';
 
 /**
- * What the match summary (the confirmation screen, spec §7.3, MT-7) gets from the scorer when the session holds
- * the event that would end the match. Nothing is stored yet: `confirm` sends the held event, `back` drops it and
- * returns to the same scoring session (the scorer stays mounted meanwhile).
+ * What the match summary (the confirmation screen, spec §7.3, MT-7) gets, from the scorer or from an entered result.
+ * Nothing is stored yet. From the scorer (the session holds the event that would end the match): `confirm` sends
+ * the held event, `back` drops it and returns to the same scoring session (the scorer stays mounted meanwhile).
+ * From an entered result (`useRecordResult` in features/record-result): `confirm` records the result, `back`
+ * returns to the form.
  */
 export interface SummaryInput {
   readonly names: { readonly A: string; readonly B: string };

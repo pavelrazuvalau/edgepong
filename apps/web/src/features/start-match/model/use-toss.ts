@@ -1,0 +1,117 @@
+import type { Side } from '@edgepong/domain';
+import { useEffect, useRef, useState } from 'react';
+import { drawToss, type Toss } from '../../../entities/match';
+import type { RandomSource } from '../../../shared/lib/random';
+import { createSequence, pause, useReducedMotion, type Beat } from '../../../shared/ui/motion';
+import { usePlay } from '../../../shared/ui/table/use-play';
+import { tossFlights, type Flight } from './toss-flights';
+
+/** `done` / `skipped`: how the last random toss ended (a marker for the browser test, like the summary's). */
+export type TossPhase = 'idle' | 'tossing' | 'done' | 'skipped';
+
+export type TossState = {
+  /** The player at the left end. */
+  leftSide: Side;
+  /** Who serves first; null until a half is tapped or a toss lands (and while the ball is in the air). */
+  server: Side | null;
+  phase: TossPhase;
+  /** The toss in the air, or the last one. */
+  toss: Toss | null;
+  /** Counts changes of ends, so the halves can slide past each other. */
+  swaps: number;
+};
+
+/** One flight over the net: the mock-up's 190 ms per bounce (6-11 bounces, 1.1-2.1 s), far under one beat. */
+export const FLIGHT_MS = 190;
+/** How much bigger the ball looks at the top of its hop (the court is seen from above). */
+const HOP_SCALE = 1.8;
+
+const other = (side: Side): Side => (side === 'A' ? 'B' : 'A');
+const sideAt = (end: 'left' | 'right', leftSide: Side): Side =>
+  end === 'left' ? leftSide : other(leftSide);
+
+type Play = ReturnType<typeof usePlay>;
+
+/** One beat per flight: counts it on the ball (`data-flights`) and plays it unless the beat is instant. */
+function flightBeat(ball: HTMLElement, flight: Flight, index: number, play: Play): Beat {
+  return {
+    name: `flight-${index + 1}`,
+    run: async (ctx) => {
+      ball.setAttribute('data-flights', String(index + 1));
+      if (ctx.instant) return;
+      // The ball rests at the centre of the left half; the right half's centre is half the court further.
+      const half = (ball.parentElement?.clientWidth ?? 0) / 2;
+      const x = (end: 'left' | 'right') => (end === 'left' ? 0 : half);
+      const controls = play(
+        ball,
+        { x: [x(flight[0]), half / 2, x(flight[1])], scale: [1, HOP_SCALE, 1] },
+        { duration: FLIGHT_MS / 1000, times: [0, 0.5, 1], ease: 'linear' },
+      );
+      await pause(FLIGHT_MS, ctx);
+      controls?.complete();
+    },
+  };
+}
+
+/**
+ * The sides-and-serve step (spec §7.4 step 3): a tap gives a player the serve, `swap` changes ends, `toss` draws a
+ * fair toss with `drawToss(random)` and flies the ball over the net exactly `bounces` times before the server
+ * shows (reduced motion: at once). A tap while the ball is in the air (`skip`) jumps to where it lands — it never
+ * picks a server itself. The ball element is the one `ball` is attached to while `phase` is `tossing`.
+ */
+export function useToss(random: RandomSource) {
+  const [state, setState] = useState<TossState>({
+    leftSide: 'A',
+    server: null,
+    phase: 'idle',
+    toss: null,
+    swaps: 0,
+  });
+  const ball = useRef<HTMLSpanElement>(null);
+  const skipRef = useRef<() => void>(() => undefined);
+  const reduced = useReducedMotion();
+  const play = usePlay();
+
+  const { phase, toss, leftSide } = state;
+  useEffect(() => {
+    const element = ball.current;
+    if (phase !== 'tossing' || toss === null || element === null) return;
+    let live = true;
+    const beats = tossFlights(toss.bounces).map((f, i) => flightBeat(element, f, i, play));
+    const sequence = createSequence(beats, { instant: reduced });
+    skipRef.current = () => sequence.skip();
+    void sequence.run().then((ended) => {
+      if (!live) return;
+      setState((s) => ({ ...s, phase: ended, server: sideAt(toss.serving, leftSide) }));
+    });
+    return () => {
+      live = false;
+      skipRef.current = () => undefined;
+      sequence.skip();
+    };
+  }, [phase, toss, leftSide, reduced, play]);
+
+  const tossing = phase === 'tossing';
+  return {
+    state,
+    ball,
+    /** A tap on a half: that player serves; while the ball flies, a skip instead. */
+    give: (side: Side) => {
+      if (tossing) skipRef.current();
+      else setState((s) => ({ ...s, server: side }));
+    },
+    swap: () => {
+      if (tossing) return;
+      setState((s) => ({ ...s, leftSide: other(s.leftSide), swaps: s.swaps + 1 }));
+    },
+    /** Random toss; pressed again while the ball flies, a skip. */
+    toss: () => {
+      if (tossing) {
+        skipRef.current();
+        return;
+      }
+      const next = drawToss(random);
+      setState((s) => ({ ...s, phase: 'tossing', toss: next, server: null }));
+    },
+  };
+}

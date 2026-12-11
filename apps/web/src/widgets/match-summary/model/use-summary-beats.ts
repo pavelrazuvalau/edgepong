@@ -1,8 +1,8 @@
 import { useEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from 'react';
-import { createSequence, type Beat } from '../../../shared/ui/motion';
+import { createSequence, type Beat, type BeatCtx } from '../../../shared/ui/motion';
 import type { SummaryFacts } from './summary-facts';
 import { frameAt, type SummaryFrame } from './summary-frame';
-import { eloBeats, storyBeats, type BeatCtx } from './summary-sequence';
+import { eloBeats, storyBeats } from './summary-sequence';
 
 /** The winner shot, started by the story's `shot` beat (see WinnerShot). */
 export type ShotHandle = { shoot: (ctx: BeatCtx) => Promise<void> };

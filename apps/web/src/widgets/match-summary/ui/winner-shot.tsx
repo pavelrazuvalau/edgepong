@@ -1,10 +1,9 @@
 import type { AnimationPlaybackControls } from 'motion/react';
 import { useImperativeHandle, useRef, type Ref, type RefObject } from 'react';
-import { MOTION } from '../../../shared/ui/motion';
+import { MOTION, pause, type BeatCtx } from '../../../shared/ui/motion';
 import { usePlay } from '../../../shared/ui/table/use-play';
 import { shotPath, type ShotPath } from '../model/shot-path';
 import type { Position } from '../model/summary-facts';
-import { pause, type BeatCtx } from '../model/summary-sequence';
 import type { ShotHandle } from '../model/use-summary-beats';
 
 export type WinnerShotProps = {

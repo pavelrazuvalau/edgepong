@@ -176,5 +176,54 @@
       "saved": "Result saved",
       "savedElo": "Result saved. {{left}} {{leftChange}}, {{right}} {{rightChange}}"
     }
+  },
+  "newMatch": {
+    "settings": {
+      "title": "New match",
+      "players": "Players",
+      "versus": "vs",
+      "changePlayer": "{{name}}, change player",
+      "format": "Format",
+      "rated": "Counts for rating",
+      "gameTo": "Game to",
+      "scoreLive": "Score live",
+      "enterResult": "Enter result"
+    },
+    "format": {
+      "1": "1 game",
+      "2": "Bo3",
+      "3": "Bo5",
+      "4": "Bo7"
+    },
+    "points": {
+      "11": "11 points",
+      "21": "21 points"
+    },
+    "toss": {
+      "title": "Sides and serve",
+      "serves": "{{name}} serves first",
+      "tapToServe": "Tap to serve",
+      "servesFirst": "Serves first",
+      "swap": "Swap sides",
+      "random": "Random toss",
+      "hint": "Tap a half to give it the serve, or toss: the ball bounces over the net and stops on one side.",
+      "start": "Start match",
+      "result": "{{name}} serves first"
+    }
+  },
+  "record": {
+    "title": "Enter result",
+    "format": "{{format}} · to {{points}}",
+    "total": "Games won",
+    "game": "Game {{n}}",
+    "field": "{{name}}, game {{n}}",
+    "continue": "Continue",
+    "hint": "Enter every game played; the match must be won.",
+    "error": {
+      "score": "Game {{n}}: enter the points as whole numbers",
+      "incomplete": "Game {{n}} is not finished: the winner needs {{points}} points",
+      "margin": "Game {{n}} cannot end {{a}} : {{b}}: a game ends at {{points}}, or two points clear after {{deuce}} all",
+      "after-decided": "The match was already won before game {{n}}"
+    }
   }
 }

@@ -4,6 +4,7 @@ import { overlaysStories } from './stories/overlays.stories';
 import { tableStories } from './stories/table.stories';
 import { scorerStories } from './stories/scorer.stories';
 import { summaryStories } from './stories/summary.stories';
+import { newMatchStories } from './stories/new-match.stories';
 import { foundationsStories } from './stories/foundations.stories';
 import type { Story } from './story';
 
@@ -45,3 +46,4 @@ registerStories(overlaysStories);
 registerStories(tableStories);
 registerStories(scorerStories);
 registerStories(summaryStories);
+registerStories(newMatchStories);

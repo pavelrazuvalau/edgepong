@@ -125,4 +125,21 @@ describe('ScoreField', () => {
     fireEvent.blur(field());
     expect(field()).toHaveValue('11');
   });
+
+  it('can hide its label visually and keep it as the accessible name', () => {
+    render(<ScoreField label="Ana score" value={null} onChange={vi.fn()} max={99} labelHidden />);
+    expect(screen.getByText('Ana score')).toHaveClass('sr-only');
+    expect(field()).toBeInTheDocument();
+  });
+
+  it('marks itself invalid and points to the message that explains it', () => {
+    render(
+      <>
+        <ScoreField label="Ana score" value={10} onChange={vi.fn()} max={99} errorId="why" />
+        <p id="why">Game 1 is not possible</p>
+      </>,
+    );
+    expect(field()).toHaveAttribute('aria-invalid', 'true');
+    expect(field()).toHaveAccessibleDescription('Game 1 is not possible');
+  });
 });
