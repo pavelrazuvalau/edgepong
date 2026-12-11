@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { usePendingSettled } from './use-pending-settled';
 
@@ -8,7 +8,9 @@ let finish: () => void = () => undefined;
 function Page({ pending }: { pending: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(pending);
-  finish = () => setLoading(false);
+  useEffect(() => {
+    finish = () => setLoading(false);
+  });
   const settled = usePendingSettled(ref);
   return (
     <div ref={ref}>

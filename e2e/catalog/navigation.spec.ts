@@ -106,6 +106,84 @@ test('an unknown group shows the home map with a banner', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'EdgePong catalog' })).toBeVisible();
 });
 
+/** The left tree (a sticky column from 820 px; a "Menu" disclosure above the content below that). */
+const tree = (page: Page) => page.getByRole('navigation', { name: 'Catalog' });
+
+test('scrolling a group page marks the item in view in the tree', async ({ page }) => {
+  await page.goto('/catalog.html?group=table');
+  await groupPageReady(page, 'Table');
+  const link = tree(page).locator('a[href="?group=table#saving-ball"]');
+  await expect(link).not.toHaveAttribute('aria-current', 'location');
+  await page.locator('section#saving-ball').evaluate((el) => {
+    el.scrollIntoView({ block: 'start' });
+  });
+  await expect(link).toHaveAttribute('aria-current', 'location');
+  await expect(tree(page).locator('[aria-current="location"]')).toHaveCount(1);
+  // Score digit follows the tall court: the court's tail still in view must not win over it.
+  await page.locator('section#score-digit').evaluate((el) => {
+    el.scrollIntoView({ block: 'start' });
+  });
+  await expect(tree(page).locator('a[href="?group=table#score-digit"]')).toHaveAttribute(
+    'aria-current',
+    'location',
+  );
+});
+
+test('at desktop the tree is a sticky column with no Menu toggle', async ({ page }) => {
+  await page.goto('/catalog.html?group=table#score-digit');
+  await groupPageReady(page, 'Table');
+  await expect(tree(page).getByText('Menu', { exact: true })).toBeHidden();
+  // Scrolled to the last item, the column is still in view.
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await expect(tree(page).getByRole('link', { name: 'Saving ball' })).toBeInViewport();
+  await expect(tree(page).getByRole('searchbox', { name: 'Search the catalog' })).toBeInViewport();
+});
+
+test('search filters the tree and Enter opens the first match', async ({ page }) => {
+  await page.goto('/catalog.html?group=table');
+  await groupPageReady(page, 'Table');
+  await page.keyboard.press('/');
+  const box = tree(page).getByRole('searchbox', { name: 'Search the catalog' });
+  await expect(box).toBeFocused();
+  await box.fill('stepper');
+  await expect(tree(page).getByRole('link')).toHaveText(['Controls']);
+  await box.fill('zzz');
+  await expect(tree(page).getByRole('status')).toHaveText('No items match');
+  await box.press('Enter');
+  await expect(page).toHaveURL(/\?group=table$/);
+  await box.fill('stepper');
+  await box.press('Enter');
+  await expect(page).toHaveURL(/\/catalog\.html\?group=controls#controls$/);
+  await groupPageReady(page, 'Controls');
+  await expect(page.locator('section#controls')).toBeInViewport();
+});
+
+test.describe('at phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('the Menu disclosure opens the tree and its links work; axe, no overflow', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await recordCspViolations(page);
+    await page.goto('/catalog.html?group=table');
+    await groupPageReady(page, 'Table');
+    const link = tree(page).getByRole('link', { name: 'Saving ball' });
+    await expect(link).toBeHidden();
+    await tree(page).getByText('Menu', { exact: true }).click();
+    await expect(link).toBeVisible();
+    expect.soft(await axeViolations(page), 'axe').toEqual([]);
+    expect.soft(await cspViolations(page), 'CSP').toEqual([]);
+    expect.soft(await pageOverflowPx(page), 'horizontal overflow').toBe(0);
+    await link.click();
+    await expect(page).toHaveURL(/\?group=table#saving-ball$/);
+    // The menu folds again so the chosen item is not pushed down by the open tree.
+    await expect(link).toBeHidden();
+    await expect(itemHeading(page, 'saving-ball')).toBeInViewport();
+    await expect(itemHeading(page, 'saving-ball')).toBeFocused();
+  });
+});
+
 const PAGE_VIEWPORTS = [
   { name: 'phone', width: 390, height: 844 },
   { name: 'desktop', width: 1280, height: 800 },

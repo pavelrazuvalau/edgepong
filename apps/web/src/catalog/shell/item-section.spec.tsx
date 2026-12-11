@@ -66,4 +66,13 @@ describe('ItemSection', () => {
     render(<ItemSection item={resolved} />);
     expect(screen.queryByRole('main')).toBeNull();
   });
+
+  it('keeps the heading for screen readers only when it would repeat the group title', () => {
+    const { resolved } = item();
+    render(<ItemSection item={resolved} headingHidden />);
+    const heading = screen.getByRole('heading', { level: 2, name: 'Court' });
+    expect(heading).toHaveClass('sr-only');
+    expect(heading).toHaveAttribute('tabindex', '-1');
+    expect(screen.getByRole('region', { name: 'Court' })).toHaveAttribute('id', 'court');
+  });
 });

@@ -15,7 +15,11 @@ export function GroupPage({ group, items }: { group: GroupDef; items: readonly R
     <div ref={ref}>
       <h1 className="mt-6 font-display text-display font-semibold">{group.title}</h1>
       {items.map((item) => (
-        <ItemSection key={item.slug} item={item} />
+        <ItemSection
+          key={item.slug}
+          item={item}
+          headingHidden={items.length === 1 && item.title === group.title}
+        />
       ))}
     </div>
   );

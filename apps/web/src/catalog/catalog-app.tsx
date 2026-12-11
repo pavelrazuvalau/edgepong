@@ -1,6 +1,7 @@
 import { parseRoute } from './model/parse-route';
 import { catalog, findStory } from './registry';
 import { CatalogShell } from './shell/catalog-shell';
+import { CatalogTree } from './shell/catalog-tree';
 import { GroupPage } from './shell/group-page';
 import { HomeMap } from './shell/home-map';
 import { StoryView } from './story-view';
@@ -15,8 +16,16 @@ export function CatalogApp({ search, hash }: { search: string; hash: string }) {
 
   if (route.kind === 'group') {
     const items = catalog().groups.find((g) => g.def.slug === route.group.slug)?.items ?? [];
+    const current = {
+      groupSlug: route.group.slug,
+      ...(route.itemSlug === undefined ? {} : { itemSlug: route.itemSlug }),
+    };
     return (
-      <CatalogShell catalog={catalog()} current={{ groupSlug: route.group.slug }}>
+      <CatalogShell
+        catalog={catalog()}
+        current={current}
+        nav={<CatalogTree catalog={catalog()} current={current} />}
+      >
         <GroupPage group={route.group} items={items} />
       </CatalogShell>
     );
