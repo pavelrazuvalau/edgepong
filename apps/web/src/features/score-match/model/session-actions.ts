@@ -59,8 +59,8 @@ export function sessionActions(port: SessionPort): Actions {
     return run;
   };
   /**
-   * Fire-and-forget actions (point, undo, referee) have no caller to tell: a throw goes to the error boundary and
-   * the call resolves. `applyEdit` and `confirm` reject instead, and their caller (the edit form, the summary)
+   * Fire-and-forget actions (point, undo, referee) have no caller to tell: a throw goes to the error boundary (or is
+   * reported when no screen shows the match any more) and the call resolves. `applyEdit` and `confirm` reject instead, and their caller (the edit form, the summary)
    * shows and reports it, so it is reported once and the caller's own failure state stays visible.
    */
   const submit = (event: ScoreEvent) =>
@@ -135,7 +135,8 @@ async function submitEvent(port: SessionPort, event: ScoreEvent): Promise<void> 
 /**
  * The edit form's target as `point.won` batches of at most 100 (`planScoreEdit`). A batch the core refuses
  * stops the edit: the batches before it stay stored (the view shows them), `error` is set and the result says how
- * many points were stored (`EditRefused`).
+ * many points were stored (`EditRefused`). A batch that throws stops it the same way, with the throw in the result
+ * (`EditThrew`) for the caller to report.
  */
 async function applyEdit(
   port: SessionPort,
@@ -152,11 +153,13 @@ async function applyEdit(
     const events = plan.value
       .slice(from, from + MAX_BATCH)
       .map((side): ScoreEvent => ({ type: 'point.won', side }));
-    const r = await append(
-      port,
-      events.map((event) => ({ eventId: port.ids.next(), event })),
-      false,
-    );
+    const batch = events.map((event) => ({ eventId: port.ids.next(), event }));
+    let r: Awaited<ReturnType<typeof append>>;
+    try {
+      r = await append(port, batch, false);
+    } catch (thrown: unknown) {
+      return err({ kind: 'threw', applied: from, total: plan.value.length, thrown });
+    }
     if (!r.ok) {
       port.show.error(r.error);
       return err({ kind: 'rejected', applied: from, total: plan.value.length, error: r.error });

@@ -81,6 +81,7 @@ Only `catalog/`, spec files (`*.spec.ts(x)`) and the spec helpers in `src/test-u
 `@edgepong/app-core/in-memory` (`in-memory-only-catalog`): the app never runs on the in-memory store.
 The import resolves into `packages/app-core/dist/`, so depcruise keeps workspace build output as a dependency target
 (`doNotFollow`, not `exclude`).
+`src/test-utils/` itself is imported only by spec files, `src/test-setup.ts` and `test-utils/` (`test-utils-only-specs`).
 
 ## 3. TypeScript
 

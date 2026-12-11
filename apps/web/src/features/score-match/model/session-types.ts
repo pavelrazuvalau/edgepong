@@ -22,8 +22,19 @@ export interface EditRefused {
   readonly error: AppCoreError;
 }
 
+/**
+ * The core threw on a batch of the edit (a `StorageError`: the device's storage failed): `applied` of the `total`
+ * points were stored before it (the view shows them). `thrown` is not reported yet: the caller reports it.
+ */
+export interface EditThrew {
+  readonly kind: 'threw';
+  readonly applied: number;
+  readonly total: number;
+  readonly thrown: unknown;
+}
+
 /** `not-live`: no match in play to edit (not loaded, over, or a decision held). */
-export type ApplyEditError = ScoreEditError | 'not-live' | EditRefused;
+export type ApplyEditError = ScoreEditError | 'not-live' | EditRefused | EditThrew;
 
 export interface ScorerSession {
   /** The match as the core last returned it; null until it is loaded. */
@@ -41,8 +52,8 @@ export interface ScorerSession {
   undo(): Promise<void>;
   referee(event: ScoreEvent): Promise<void>;
   /**
-   * Appends the edit in batches; a batch refused part-way leaves the earlier ones stored (`EditRefused`). A throw
-   * (a storage failure) rejects: the caller reports and shows it.
+   * Appends the edit in batches; a batch refused part-way leaves the earlier ones stored (`EditRefused`), and so
+   * does a batch that throws (a storage failure: `EditThrew`, which the caller reports and shows).
    */
   applyEdit(target: ScoreEditTarget): Promise<Result<void, ApplyEditError>>;
   /**

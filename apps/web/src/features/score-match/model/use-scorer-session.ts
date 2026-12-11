@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useCore } from '../../../shared/api/core';
 import { openingLog } from './opening-log';
 import { sessionActions, type SessionRefs } from './session-actions';
+import { useFatal } from './use-fatal';
 import type { PendingDecision, ScorerSession } from './session-types';
 
 /** What the session shows, for the match it was loaded for. */
@@ -32,22 +33,6 @@ const nothingFor = (matchId: string): Shown => ({
 });
 
 /**
- * A session's throws, keyed by match like `shown`: the current match's throws during render to the nearest error
- * boundary; one from the previous match's session (a call still in flight) does not end this match's screen and is
- * reported instead (no screen shows that match any more).
- */
-function useFatal(matchId: string) {
-  const [fatal, setFatal] = useState<{ readonly matchId: string; readonly thrown: unknown } | null>(
-    null,
-  );
-  useEffect(() => {
-    if (fatal !== null && fatal.matchId !== matchId) reportError(fatal.thrown);
-  }, [fatal, matchId]);
-  if (fatal !== null && fatal.matchId === matchId) throw fatal.thrown;
-  return setFatal;
-}
-
-/**
  * One scorer's session over a live match (spec §7.1–§7.3, §13): points, undo, referee events and the edit form
  * append through the core, one at a time in call order; the event that would end the match (`wouldFinish`, the
  * domain's fold) is held in `pending` and not sent, so the store keeps the match live at match point until
@@ -65,8 +50,8 @@ function useFatal(matchId: string) {
  * Events stored before the first point (a let, `server.corrected`, `sides.swapped`) are folded into that opening
  * state, so a remounted session cannot see them either (see `openingLog`).
  * A throw from the core (a `StorageError`: the device's storage failed) during point, undo or referee goes to the
- * error boundary too (a throw from the previous match's call is reported instead); `applyEdit()` and `confirm()`
- * reject with it, and their caller (the edit form, the summary) reports and shows it.
+ * error boundary too (one from another match's call, or after the scorer unmounted, is reported instead);
+ * `applyEdit()` and `confirm()` hand it to their caller (the edit form, the summary), which reports and shows it.
  */
 export function useScorerSession(matchId: string): ScorerSession {
   const { core, ctx, ids } = useCore();
@@ -111,9 +96,8 @@ export function useScorerSession(matchId: string): ScorerSession {
         refs.view = r.value;
         setShown({ ...nothingFor(matchId), view: r.value });
       })
-      .catch((thrown: unknown) => {
-        if (active) setFatal({ matchId, thrown });
-      });
+      // A load superseded by another match or by an unmount has no screen to throw on: reported instead.
+      .catch((thrown: unknown) => (active ? setFatal({ matchId, thrown }) : reportError(thrown)));
     return () => {
       active = false;
     };

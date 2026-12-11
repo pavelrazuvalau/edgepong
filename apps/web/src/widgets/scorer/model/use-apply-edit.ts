@@ -8,7 +8,8 @@ import { editMessage } from './edit-message';
 
 /**
  * The edit form's Apply: `busy` while `onApply` runs (cleared however it ends), `error` the line for a failed apply.
- * A rejection (a storage failure) is reported and said like a refusal of nothing stored.
+ * A storage failure part-way (`EditThrew`) is reported and said with how much was stored; a rejection (a throw
+ * outside the batches) is reported and said like a refusal of nothing stored.
  */
 export function useApplyEdit(
   onApply: (target: ScoreEditTarget) => Promise<Result<void, ApplyEditError>>,
@@ -21,8 +22,12 @@ export function useApplyEdit(
     setBusy(true);
     try {
       const r = await onApply(target);
-      if (r.ok) onDone?.();
-      else setError(editMessage(t, r.error));
+      if (r.ok) {
+        onDone?.();
+      } else {
+        if (typeof r.error !== 'string' && r.error.kind === 'threw') reportError(r.error.thrown);
+        setError(editMessage(t, r.error));
+      }
     } catch (thrown: unknown) {
       reportError(thrown);
       setError(t('scorer.edit.error.notSaved', { reason: t('refusal.UNEXPECTED') }));

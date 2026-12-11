@@ -263,6 +263,18 @@ module.exports = {
       from: { path: '(?:^|/)apps/', pathNot: [CATALOG, `${WEB}/test-utils/`, '\\.spec\\.tsx?$'] },
       to: { path: APP_CORE_IN_MEMORY },
     },
+    {
+      name: 'test-utils-only-specs',
+      comment:
+        'The spec helpers in apps/web/src/test-utils/ (which may run on the in-memory store) are imported only by ' +
+        'spec files, the vitest setup (src/test-setup.ts) and test-utils itself; app and catalog code never.',
+      severity: 'error',
+      from: {
+        path: `${WEB}/`,
+        pathNot: [`${WEB}/test-utils/`, `${WEB}/test-setup\\.ts$`, '\\.spec\\.tsx?$'],
+      },
+      to: { path: `${WEB}/test-utils/` },
+    },
   ],
   options: {
     // tools/arch-tests/fixtures hold deliberate violations; never part of the real run.

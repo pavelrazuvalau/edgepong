@@ -1,9 +1,10 @@
 import type { ScoreEvent } from '@edgepong/contracts';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import '../../../shared/i18n';
 import { liveState, points } from '../../../test-utils/live-state';
-import { RefereePanel } from './referee-panel';
+import { RefereePanel, type RefereePanelProps } from './referee-panel';
+import type { RefereeSheetProps } from './referee-sheet';
 
 const names = { A: 'Ann', B: 'Bob' };
 
@@ -11,7 +12,13 @@ function panel(events: readonly ScoreEvent[] = points('A', 1)) {
   const onEvent = vi.fn<(event: ScoreEvent) => void>();
   const onDone = vi.fn();
   render(
-    <RefereePanel state={liveState(events)} names={names} onEvent={onEvent} onDone={onDone} />,
+    <RefereePanel
+      state={liveState(events)}
+      names={names}
+      onEvent={onEvent}
+      onDone={onDone}
+      letCalled={false}
+    />,
   );
   return { onEvent, onDone };
 }
@@ -163,6 +170,13 @@ describe('RefereePanel', () => {
     const dialog = within(screen.getByRole('dialog', { name: 'End the match' }));
     expect(dialog.queryByRole('radio', { name: 'Walkover' })).toBeNull();
     expect(dialog.getByRole('radio', { name: 'Retired' })).toBeInTheDocument();
+  });
+
+  // A host that forgot the prop would offer Walkover after a let (audit D13): it is required, not defaulted.
+  // Checked by `pnpm typecheck` (expectTypeOf does nothing at run time).
+  it('requires letCalled on the panel and on the sheet', () => {
+    expectTypeOf<Pick<RefereePanelProps, 'letCalled'>>().toEqualTypeOf<{ letCalled: boolean }>();
+    expectTypeOf<Pick<RefereeSheetProps, 'letCalled'>>().toEqualTypeOf<{ letCalled: boolean }>();
   });
 
   it('before the first rally the end-match dialog offers Walkover', () => {

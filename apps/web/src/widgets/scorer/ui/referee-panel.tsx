@@ -16,9 +16,9 @@ export type RefereePanelProps = {
   surface?: Surface;
   /**
    * A let the session stored stands (`ScorerSession.letCalled`): a let is a rally (Law 2.5), so End match no longer
-   * offers Walkover even at 0 : 0.
+   * offers Walkover even at 0 : 0. Required: a host that forgot it would offer Walkover after a let.
    */
-  letCalled?: boolean;
+  letCalled: boolean;
 };
 
 /**
@@ -33,7 +33,7 @@ export function RefereePanel({
   onEvent,
   onDone,
   surface = 'page',
-  letCalled = false,
+  letCalled,
 }: RefereePanelProps) {
   return (
     // Two player sections side by side from 22rem of panel width; stacked below (a 320 px phone's sheet).

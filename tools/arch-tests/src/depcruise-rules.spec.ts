@@ -30,6 +30,7 @@ const RULES = [
   'fsd-slice-via-index',
   'catalog-isolated',
   'in-memory-only-catalog',
+  'test-utils-only-specs',
 ] as const;
 
 // Each fixture tree is cruised on its own with baseDir = the tree, so the unanchored rule paths
@@ -185,6 +186,10 @@ const EXPECTED: Record<string, string[]> = {
       'shared/api/core.ts',
       'widgets/scorer/model/session.bench.ts',
     ].map((f) => `${W}/${f}`),
+  ),
+  'test-utils-only-specs': at(
+    'test-utils-only-specs',
+    ...['catalog/main.ts', 'pages/home/probe.ts'].map((f) => `${W}/${f}`),
   ),
 };
 

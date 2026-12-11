@@ -110,6 +110,28 @@ describe('EditScoreForm', () => {
     );
   });
 
+  it.each([
+    [0, "The score was not saved: The device's storage failed. Try again"],
+    [100, "Only 100 of the 140 points were saved: The device's storage failed. Try again"],
+  ])(
+    'a storage failure after %i stored points is reported and says how much was saved',
+    async (applied, message) => {
+      const report = vi.fn();
+      vi.stubGlobal('reportError', report);
+      const thrown = new Error('disk full');
+      const { onDone } = form(points('A', 2), {
+        ok: false,
+        error: { kind: 'threw', applied, total: 140, thrown },
+      });
+      step('Ann', 'Increase', 3);
+      apply();
+      expect(await screen.findByRole('alert')).toHaveTextContent(message);
+      expect(report).toHaveBeenCalledExactlyOnceWith(thrown);
+      expect(onDone).not.toHaveBeenCalled();
+      vi.unstubAllGlobals();
+    },
+  );
+
   it('an apply that throws is reported, said, and leaves the button usable', async () => {
     const report = vi.fn();
     vi.stubGlobal('reportError', report);

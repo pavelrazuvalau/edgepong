@@ -239,8 +239,9 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   (queries recompute, `rating.verify` → `fresh: false`) until the next refresh.
 - **Stores:** `createInMemoryStore()` (in `@edgepong/app-core/testing`, copy-on-write, used by the core's own tests;
   also its own entry `@edgepong/app-core/in-memory`, which loads no test runner, for the web catalog's prototype and
-  web specs and their helpers in `src/test-utils/` — depcruise `in-memory-only-catalog` keeps it out of the app; the
-  rule sees the import resolved into `packages/app-core/dist/`, which the config does not follow but does not exclude)
+  web specs and their helpers in `src/test-utils/` — depcruise `in-memory-only-catalog` keeps it out of the app (the
+  rule sees the import resolved into `packages/app-core/dist/`, which the config does not follow but does not
+  exclude), and `test-utils-only-specs` keeps those helpers out of app and catalog code)
   and `openIndexedDbStore({ name?, factory? })` in `packages/storage-indexeddb` (local mode; database `edgepong`);
   both pass the same `describeStoreContract` suite, journeys and invariants. The testing entry has
   `describeJourneys` (J2, J3, J8, a lost refresh, MT-5 paging, and 4b's J4 tournament and J9 export/import) and
@@ -465,7 +466,9 @@ apps/web/
    │                              leaderboard-table, device-list, notification-list
    ├─ features/                   score-match (point, undo, referee, edit: one session holding the decisive
    │                              point; a throw from point/undo/referee goes to the nearest error boundary,
-   │                              applyEdit/confirm reject to their caller, which reports and shows it),
+   │                              or is reported once no screen shows that match; confirm rejects and
+   │                              applyEdit answers EditThrew with the points stored before it, and their
+   │                              caller reports and shows it),
    │                              start-match (settings: format and rated, rules from the domain's
    │                              presets; sides and serve with a fair seeded/crypto toss), record-result (the
    │                              enter-result form judged by the domain's validateResult; useRecordResult gives

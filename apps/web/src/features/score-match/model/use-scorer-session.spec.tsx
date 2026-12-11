@@ -105,6 +105,7 @@ async function toMatchPoint(session: { current: ReturnType<typeof useScorerSessi
 
 afterEach(() => {
   decisive.blind = false;
+  vi.unstubAllGlobals();
 });
 
 describe('useScorerSession', () => {
@@ -483,6 +484,27 @@ describe('useScorerSession', () => {
     expect((stored?.games[0]?.[0] ?? 0) + (stored?.games[0]?.[1] ?? 0)).toBe(58);
   });
 
+  it('applyEdit that throws part-way says how many points were stored, and does not reject', async () => {
+    const w = await world();
+    const { result } = await openSession(w);
+    // the first batch of 100 is stored, the device's storage fails on the second
+    const real = w.core.matches.appendEvents.bind(w.core.matches);
+    vi.spyOn(w.core.matches, 'appendEvents')
+      .mockImplementationOnce(real)
+      .mockRejectedValueOnce(new Error('disk full'));
+    let edited: Awaited<ReturnType<typeof result.current.applyEdit>> | undefined;
+    await act(async () => {
+      edited = await result.current.applyEdit({ games: [[30, 28]], current: [29, 30] });
+    });
+    expect(edited).toEqual({
+      ok: false,
+      error: { kind: 'threw', applied: 100, total: 117, thrown: new Error('disk full') },
+    });
+    const stored = (await w.stored()).state;
+    expect((stored?.games[0]?.[0] ?? 0) + (stored?.games[0]?.[1] ?? 0)).toBe(58);
+    expect(result.current.view?.state).toEqual(stored); // the view shows what was stored
+  });
+
   it('refuses to resume a match that is not at its start (needs a core query for its events)', async () => {
     const w = await world();
     must(
@@ -549,6 +571,73 @@ describe('useScorerSession', () => {
     vi.unstubAllGlobals();
     expect(hook.result.current.view?.id).toBe(other.id); // still rendering, not thrown
     expect(report).toHaveBeenCalledWith(new Error('disk full')); // but not dropped either
+  });
+
+  it("one screen reused across matches reports a match's throw once and never throws it into a later screen", async () => {
+    const w = await world();
+    const { leagueId, a, b } = await w.stored();
+    const start = async () =>
+      must(await w.core.matches.start(w.ctx, { leagueId, a, b, firstServer: 'B', leftSide: 'B' }));
+    const second = await start();
+    const third = await start();
+    let fail: (thrown: unknown) => void = () => undefined;
+    vi.spyOn(w.core.matches, 'appendEvents').mockImplementationOnce(
+      () => new Promise((_, reject) => (fail = reject)),
+    );
+    const report = vi.fn();
+    vi.stubGlobal('reportError', report);
+    const hook = renderHook(({ id }) => useScorerSession(id), {
+      wrapper: w.wrapper,
+      initialProps: { id: w.matchId },
+    });
+    const showing = async (id: string) => {
+      hook.rerender({ id });
+      await waitFor(() => expect(hook.result.current.view?.id).toBe(id));
+    };
+    await waitFor(() => expect(hook.result.current.view).not.toBeNull());
+    void hook.result.current.point('A'); // in flight on the first match
+    await showing(second.id);
+    await act(async () => {
+      fail(new Error('disk full'));
+      await Promise.resolve();
+    });
+    await showing(third.id);
+    expect(report).toHaveBeenCalledTimes(1); // not again when the screen moves on
+    await showing(w.matchId); // back to the first match: a fresh screen, not its old error
+    vi.unstubAllGlobals();
+    expect(report).toHaveBeenCalledTimes(1);
+    expect(report).toHaveBeenCalledWith(new Error('disk full'));
+  });
+
+  it('a point that throws after the scorer unmounted is reported, not dropped', async () => {
+    const w = await world();
+    let fail: (thrown: unknown) => void = () => undefined;
+    const append = vi
+      .spyOn(w.core.matches, 'appendEvents')
+      .mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)));
+    const hook = await openSession(w);
+    const point = hook.result.current.point('A');
+    await waitFor(() => expect(append).toHaveBeenCalledOnce()); // in flight
+    hook.unmount();
+    const report = vi.fn();
+    vi.stubGlobal('reportError', report);
+    fail(new Error('disk full'));
+    await point; // a point's throw never rejects its call
+    expect(report).toHaveBeenCalledWith(new Error('disk full'));
+  });
+
+  it('a load that throws after the scorer unmounted is reported, not dropped', async () => {
+    const w = await world();
+    let fail: (thrown: unknown) => void = () => undefined;
+    vi.spyOn(w.core.matches, 'get').mockImplementationOnce(
+      () => new Promise((_, reject) => (fail = reject)),
+    );
+    const hook = renderHook(() => useScorerSession(w.matchId), { wrapper: w.wrapper });
+    hook.unmount();
+    const report = vi.fn();
+    vi.stubGlobal('reportError', report);
+    fail(new Error('disk full'));
+    await waitFor(() => expect(report).toHaveBeenCalledWith(new Error('disk full')));
   });
 
   it('surfaces an unknown match as an error', async () => {

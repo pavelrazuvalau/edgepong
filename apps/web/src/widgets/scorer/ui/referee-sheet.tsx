@@ -12,7 +12,7 @@ export type RefereeSheetProps = {
   names: Readonly<Record<Side, string>>;
   onEvent: (event: ScoreEvent) => void;
   /** See `RefereePanelProps.letCalled`. */
-  letCalled?: boolean;
+  letCalled: boolean;
 };
 
 /**
@@ -25,7 +25,7 @@ export function RefereeSheet({
   state,
   names,
   onEvent,
-  letCalled = false,
+  letCalled,
 }: RefereeSheetProps) {
   const { t } = useTranslation();
   return (
