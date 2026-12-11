@@ -129,6 +129,21 @@ test('scrolling a group page marks the item in view in the tree', async ({ page 
   );
 });
 
+test('a group page with no item chosen opens at the top', async ({ page }) => {
+  // The Table page holds a story that focuses its button on mount (the game-end overlay); that must not scroll.
+  await page.goto('/catalog.html?group=table');
+  await groupPageReady(page, 'Table');
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page.getByRole('heading', { level: 1, name: 'Table' })).toBeInViewport();
+  await expect(tree(page).locator('a[href="?group=table#game-end-overlay"]')).not.toHaveAttribute(
+    'aria-current',
+    'location',
+  );
+  expect(
+    await page.evaluate(() => document.querySelector('main')?.contains(document.activeElement)),
+  ).toBe(false);
+});
+
 test('at desktop the tree is a sticky column with no Menu toggle', async ({ page }) => {
   await page.goto('/catalog.html?group=table#score-digit');
   await groupPageReady(page, 'Table');

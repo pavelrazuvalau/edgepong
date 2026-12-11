@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useScrollToHash } from './use-scroll-to-hash';
 
@@ -90,5 +90,48 @@ describe('useScrollToHash', () => {
       await Promise.resolve();
     });
     expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it('without a hash, opens at the top with focus taken off the content', async () => {
+    window.history.replaceState(null, '', '/catalog.html?group=table');
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    render(
+      <>
+        <input aria-label="Search the catalog" />
+        <main>
+          <Page ready />
+          <button type="button">Next game</button>
+        </main>
+      </>,
+    );
+    screen.getByRole('button', { name: 'Next game' }).focus();
+    await act(async () => {
+      resolveFonts();
+      await Promise.resolve();
+    });
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(document.body).toHaveFocus();
+    scrollTo.mockRestore();
+  });
+
+  it('without a hash, leaves focus outside the content alone', async () => {
+    window.history.replaceState(null, '', '/catalog.html?group=table');
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    render(
+      <>
+        <input aria-label="Search the catalog" />
+        <main>
+          <Page ready />
+        </main>
+      </>,
+    );
+    screen.getByRole('textbox', { name: 'Search the catalog' }).focus();
+    await act(async () => {
+      resolveFonts();
+      await Promise.resolve();
+    });
+    expect(screen.getByRole('textbox', { name: 'Search the catalog' })).toHaveFocus();
+    scrollTo.mockRestore();
   });
 });

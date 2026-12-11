@@ -11,16 +11,30 @@ function scrollToHash(): void {
 }
 
 /**
+ * With no item chosen the page opens at the top: a story that focuses something on mount (the game-end overlay)
+ * has scrolled it away, so scroll back and take focus off the content. Focus outside `<main>` (the tree search)
+ * stays where the user put it.
+ */
+function openAtTop(): void {
+  window.scrollTo(0, 0);
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && document.querySelector('main')?.contains(active))
+    active.blur();
+}
+
+/**
  * Scrolls the element named by `location.hash` into view and focuses its heading once the page is `ready` (async
  * content settled) and its fonts are loaded, so the layout above the target no longer moves; later hash changes
- * (a link within the page) do the same.
+ * (a link within the page) do the same. Without a hash the page is put back at the top.
  */
 export function useScrollToHash(ready: boolean): void {
   useEffect(() => {
     if (!ready) return;
     let live = true;
     void document.fonts.ready.then(() => {
-      if (live) scrollToHash();
+      if (!live) return;
+      if (window.location.hash.length > 1) scrollToHash();
+      else openAtTop();
     });
     window.addEventListener('hashchange', scrollToHash);
     return () => {
