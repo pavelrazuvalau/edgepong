@@ -220,8 +220,11 @@ test('enter result: a Cyrillic name, Back keeps the typed games, Confirm records
   await page.clock.pauseAt(new Date(T0.getTime() + 1_000));
   await openStory(page, 'flows/enter-result');
   const timings = await summaryTimings(page);
+  // The decision and its actions wait for the story: none shows before the clock runs (the lower bound).
   const playStory = async () => {
     await expect(region(page)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Back to scoring' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Confirm result' })).toHaveCount(0);
     await runClock(page, timings.story(3));
     await expect(region(page)).toHaveAttribute('data-story-end', 'done');
   };

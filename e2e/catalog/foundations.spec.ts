@@ -64,29 +64,34 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await recordCspViolations(page);
     await openStory(page, 'foundations/motion');
     const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Animation.enable');
-    const buttons = page.getByRole('button', { name: /^Replay/ });
-    const count = await buttons.count();
-    expect(count, 'one replay button per token').toBe(4);
-    for (let i = 0; i < count; i++) {
-      await cdp.send('Animation.setPlaybackRate', { playbackRate: 0 });
-      await buttons.nth(i).click();
-      const ball = page.locator('ul li').nth(i).locator('div div');
-      const frame = await ballAfterTwoFrames(ball);
-      await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 });
-      if (reducedMotion === 'reduce') {
-        expect(frame, `ball ${i} is at its final frame at once, with no animation`).toEqual({
-          x: 240,
-          running: 0,
-        });
-      } else {
-        expect(frame.running, `ball ${i} is animating`).toBe(1);
-        await expect
-          .poll(() => ball.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41), {
-            message: `ball ${i} reaches its final frame`,
-          })
-          .toBe(240);
+    // Detached even when a check fails, so the session does not outlive its test.
+    try {
+      await cdp.send('Animation.enable');
+      const buttons = page.getByRole('button', { name: /^Replay/ });
+      const count = await buttons.count();
+      expect(count, 'one replay button per token').toBe(4);
+      for (let i = 0; i < count; i++) {
+        await cdp.send('Animation.setPlaybackRate', { playbackRate: 0 });
+        await buttons.nth(i).click();
+        const ball = page.locator('ul li').nth(i).locator('div div');
+        const frame = await ballAfterTwoFrames(ball);
+        await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 });
+        if (reducedMotion === 'reduce') {
+          expect(frame, `ball ${i} is at its final frame at once, with no animation`).toEqual({
+            x: 240,
+            running: 0,
+          });
+        } else {
+          expect(frame.running, `ball ${i} is animating`).toBe(1);
+          await expect
+            .poll(() => ball.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41), {
+              message: `ball ${i} reaches its final frame`,
+            })
+            .toBe(240);
+        }
       }
+    } finally {
+      await cdp.detach();
     }
     expect(await cspViolations(page), 'CSP violations while replaying').toEqual([]);
     expect(

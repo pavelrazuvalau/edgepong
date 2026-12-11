@@ -2,11 +2,10 @@ import type { Result } from '@edgepong/domain';
 import { useCallback, useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
 import type { SaveFailure, SummaryInput } from '../../../entities/match';
 import { useCore } from '../../../shared/api/core';
-import { MOTION } from '../../../shared/ui/motion';
 import { readElo, type EloRead } from './read-elo';
 import type { SummaryFacts } from './summary-facts';
 import type { SummaryFrame } from './summary-frame';
-import { SAVE_MIN_MS } from './summary-sequence';
+import { SAVE_MIN_MS, SAVE_POP_MS } from './summary-sequence';
 
 /** `input.confirm()`; a throw instead of an answer (a storage failure) is reported here and shown like a refusal. */
 async function save(input: SummaryInput): Promise<Result<{ matchId: string }, SaveFailure>> {
@@ -79,7 +78,7 @@ export function useSummarySave(
     patch({ saved: true });
     const popped = reduced
       ? Promise.resolve()
-      : new Promise((resolve) => setTimeout(resolve, MOTION.quick));
+      : new Promise((resolve) => setTimeout(resolve, SAVE_POP_MS));
     if (!facts.elo) {
       await popped;
       if (mounted.current) patch({ phase: 'final' });

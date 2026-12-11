@@ -26,10 +26,10 @@ function viewOf(loaded: Loaded, id: string): PlayerView {
 }
 
 /**
- * A new match on the prototype world (spec §6, §7.4, §13), the opponent picker aside (Phase 6): settings →
- * Score live → sides and serve → scorer → summary, or settings → Enter result → form → summary. Play again starts
- * the same players and format at the toss; Back to league returns to the settings. The toss's random source is
- * seeded and lives as long as the flow, so a second toss draws the seed's next result.
+ * A new match on the prototype world (spec §6, §7.4, §13), the opponent picker aside (the story passes the
+ * opponent): settings → Score live → sides and serve → scorer → summary, or settings → Enter result → form →
+ * summary. Play again starts the same players and format at the toss; Back to league returns to the settings. The
+ * toss's random source is seeded and lives as long as the flow, so a second toss draws the seed's next result.
  */
 export function NewMatchFlow({ loaded, opponent, seed }: NewMatchFlowProps) {
   const { world, league } = loaded;

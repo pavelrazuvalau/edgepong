@@ -19,8 +19,8 @@ export type ScorerScreenProps = {
  * Contract with the parent: when the session holds the decisive event, `onFinished(summary)` is called once and
  * nothing is stored as finished. The screen does not unmount itself and must not be remounted: the parent shows
  * the summary while this stays mounted (hide it with `hidden` / `inert`), because the session lives here and a
- * remount cannot resume a started match (Phase 5). `summary.back()` drops the held event and scoring continues in
- * the same session; `summary.confirm()` stores it.
+ * remount cannot resume a started match until a core query for a live match's events exists (see `openingLog`).
+ * `summary.back()` drops the held event and scoring continues in the same session; `summary.confirm()` stores it.
  */
 export function ScorerScreen({ matchId, names, onFinished }: ScorerScreenProps) {
   const session = useScorerSession(matchId);

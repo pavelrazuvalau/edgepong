@@ -257,24 +257,24 @@ module.exports = {
     {
       name: 'in-memory-only-catalog',
       comment:
-        'Only the catalog and spec files may import @edgepong/app-core/in-memory; the app never runs on the in-memory store.',
+        'Only the catalog, spec files and the spec helpers in apps/web/src/test-utils/ may import ' +
+        '@edgepong/app-core/in-memory; the app never runs on the in-memory store.',
       severity: 'error',
-      from: { path: '(?:^|/)apps/', pathNot: [CATALOG, '\\.spec\\.tsx?$'] },
+      from: { path: '(?:^|/)apps/', pathNot: [CATALOG, `${WEB}/test-utils/`, '\\.spec\\.tsx?$'] },
       to: { path: APP_CORE_IN_MEMORY },
     },
   ],
   options: {
-    // tools/arch-tests/fixtures hold deliberate violations; never part of the real run. Only our own build
-    // output (<workspace package>/dist/, apps/web/dist-catalog/) is skipped, not a dist/ inside node_modules:
-    // npm packages such as vitest resolve there, and excluding them would drop the dependency before any rule
-    // sees it.
-    exclude: {
-      path: [
-        '(?:^|/)tools/arch-tests/fixtures/',
-        '^(?:apps|packages|tools|e2e)/[^/]+/dist(?:-catalog)?/',
-      ],
+    // tools/arch-tests/fixtures hold deliberate violations; never part of the real run.
+    exclude: { path: '(?:^|/)tools/arch-tests/fixtures/' },
+    // Our own build output (<workspace package>/dist/, apps/web/dist-catalog/) is kept as a dependency target
+    // but not cruised further. It must not be excluded: a workspace import such as
+    // `@edgepong/app-core/in-memory` resolves into packages/app-core/dist/, and an excluded target drops the
+    // dependency before any rule (in-memory-only-catalog) sees it. The pattern is unanchored so the
+    // arch-test fixtures, cruised with their own baseDir, model it too.
+    doNotFollow: {
+      path: ['(?:^|/)node_modules/', '(?:^|/)(?:apps|packages|tools|e2e)/[^/]+/dist(?:-catalog)?/'],
     },
-    doNotFollow: { path: '(?:^|/)node_modules/' },
     tsPreCompilationDeps: true,
     moduleSystems: ['es6', 'cjs'],
     enhancedResolveOptions: {

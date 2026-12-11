@@ -11,7 +11,10 @@ function takesText(el: Element | null): boolean {
   return el instanceof HTMLElement && el.isContentEditable;
 }
 
-/** "/" anywhere on the page focuses the field behind `ref`, unless focus is in something that takes text. */
+/**
+ * "/" anywhere on the page focuses the field behind `ref` (unfolding a closed `<details>` around it), unless focus
+ * is in something that takes text.
+ */
 export function useSlashFocus(ref: RefObject<HTMLInputElement | null>): void {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -24,6 +27,9 @@ export function useSlashFocus(ref: RefObject<HTMLInputElement | null>): void {
       const field = ref.current;
       if (!field) return;
       e.preventDefault();
+      // The content of a closed <details> cannot take focus: unfold it first (the phone "Menu" around the tree).
+      const folded = field.closest('details');
+      if (folded && !folded.open) folded.open = true;
       field.focus();
     };
     document.addEventListener('keydown', onKeyDown);

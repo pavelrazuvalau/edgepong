@@ -22,9 +22,12 @@ export function Popover({ anchorId, label, children }: PopoverProps) {
 
   useLayoutEffect(() => {
     const anchor = document.getElementById(anchorId);
+    // A typo in the id, or an anchor rendered elsewhere, leaves a popover nothing can open: say so in development.
+    if (!anchor && import.meta.env.DEV)
+      console.warn(`Popover "${label}": no element with id "${anchorId}" to open it`);
     anchor?.setAttribute('popovertarget', id);
     return () => anchor?.removeAttribute('popovertarget');
-  }, [anchorId, id]);
+  }, [anchorId, id, label]);
 
   const place = () => {
     const el = ref.current;

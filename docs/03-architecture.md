@@ -239,7 +239,8 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   (queries recompute, `rating.verify` → `fresh: false`) until the next refresh.
 - **Stores:** `createInMemoryStore()` (in `@edgepong/app-core/testing`, copy-on-write, used by the core's own tests;
   also its own entry `@edgepong/app-core/in-memory`, which loads no test runner, for the web catalog's prototype and
-  web specs — depcruise `in-memory-only-catalog` keeps it out of the app)
+  web specs and their helpers in `src/test-utils/` — depcruise `in-memory-only-catalog` keeps it out of the app; the
+  rule sees the import resolved into `packages/app-core/dist/`, which the config does not follow but does not exclude)
   and `openIndexedDbStore({ name?, factory? })` in `packages/storage-indexeddb` (local mode; database `edgepong`);
   both pass the same `describeStoreContract` suite, journeys and invariants. The testing entry has
   `describeJourneys` (J2, J3, J8, a lost refresh, MT-5 paging, and 4b's J4 tournament and J9 export/import) and
@@ -448,7 +449,8 @@ apps/web/
 ├─ index.html                     main app
 ├─ display.html                   lightweight scoreboard entry (no heavy dependencies)
 ├─ catalog.html                   component catalog entry (separate build `dist-catalog/`, never in the app)
-├─ vite.catalog.config.ts         catalog dev/build/preview (own outDir, CSP headers on preview)
+├─ vite.catalog.config.ts         catalog dev/build (own outDir `dist-catalog/`; the production security headers
+│                                 come from `e2e/catalog/serve.mjs`, which serves the build to the catalog tests)
 ├─ scripts/check-build-output.mjs fails the web build if a catalog chunk lands in `dist/`
 ├─ android/                       Capacitor
 └─ src/

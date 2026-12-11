@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { fireEvent } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Popover } from './popover';
 
 function Harness() {
@@ -64,5 +64,25 @@ describe('Popover', () => {
       ),
     ).not.toThrow();
     fireEvent.click(document.body);
+  });
+
+  it('warns in development when its anchor is missing, since nothing could open it', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    render(
+      <Popover anchorId="no-such-anchor" label="Rating info">
+        <button type="button">Inside action</button>
+      </Popover>,
+    );
+    expect(warn).toHaveBeenCalledWith(
+      'Popover "Rating info": no element with id "no-such-anchor" to open it',
+    );
+    warn.mockRestore();
+  });
+
+  it('does not warn when its anchor is there', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    render(<Harness />);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 });

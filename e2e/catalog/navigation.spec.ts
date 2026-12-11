@@ -102,6 +102,17 @@ test('the Open menu links the story alone and in each viewport frame', async ({ 
   await expect(page.locator('[data-catalog-story]')).toBeVisible();
 });
 
+test('an unknown story or frame is named, with a way back', async ({ page }) => {
+  await page.goto('/catalog.html?story=nope');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Unknown story “nope”');
+  await expect(page.getByRole('link', { name: 'Back to the catalog' })).toBeVisible();
+
+  await page.goto('/catalog.html?story=game-chips%2Fseven&frame=watch');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Unknown frame “watch”');
+  await expect(page.getByRole('link', { name: 'Back to the catalog' })).toBeVisible();
+  await expect(page.locator('[data-catalog-story]')).toHaveCount(0);
+});
+
 test('an unknown group shows the home map with a banner', async ({ page }) => {
   await page.goto('/catalog.html?group=nope');
   await expect(page.getByRole('main').getByRole('status')).toHaveText(
@@ -243,6 +254,16 @@ test.describe('at phone', () => {
     await expect(link).toBeHidden();
     await expect(itemHeading(page, 'saving-ball')).toBeInViewport();
     await expect(itemHeading(page, 'saving-ball')).toBeFocused();
+  });
+
+  test('"/" opens the folded Menu and focuses the search', async ({ page }) => {
+    await page.goto('/catalog.html?group=table');
+    await groupPageReady(page, 'Table');
+    const box = tree(page).getByRole('searchbox', { name: 'Search the catalog' });
+    await expect(box).toBeHidden();
+    await page.keyboard.press('/');
+    await expect(box).toBeVisible();
+    await expect(box).toBeFocused();
   });
 });
 

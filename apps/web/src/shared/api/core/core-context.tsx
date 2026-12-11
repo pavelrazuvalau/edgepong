@@ -11,7 +11,10 @@ export interface CoreServices {
 
 const CoreContext = createContext<CoreServices | null>(null);
 
-/** Gives the app core to the tree: the app wires it over IndexedDB (Phase 6), the catalog over the in-memory store. */
+/**
+ * Gives the app core to the tree: the app wires it over IndexedDB (local mode, LM-1), the catalog over the in-memory
+ * store.
+ */
 export function CoreProvider({ core, ctx, ids, children }: CoreServices & { children: ReactNode }) {
   const value = useMemo(() => ({ core, ctx, ids }), [core, ctx, ids]);
   return <CoreContext.Provider value={value}>{children}</CoreContext.Provider>;

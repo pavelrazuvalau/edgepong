@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# depcruise fixtures model a workspace package's build output on purpose.
+!tools/arch-tests/fixtures/depcruise/**/dist/
 apps/web/dist-catalog/
 build/
 coverage/

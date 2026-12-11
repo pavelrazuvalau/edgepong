@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useRef } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { useSlashFocus } from './use-slash-focus';
 
 function Page() {
@@ -42,5 +42,28 @@ describe('useSlashFocus', () => {
     render(<Page />);
     fireEvent.keyDown(document.body, { key: '/', ctrlKey: true });
     expect(search()).not.toHaveFocus();
+  });
+
+  it('opens a folded disclosure around the search before focusing it (the phone Menu)', () => {
+    function Folded() {
+      const ref = useRef<HTMLInputElement>(null);
+      useSlashFocus(ref);
+      return (
+        <details data-testid="menu">
+          <summary>Menu</summary>
+          <input ref={ref} aria-label="Search the catalog" />
+        </details>
+      );
+    }
+    render(<Folded />);
+    // jsdom does not hide the content of a closed <details>; a browser does, and focus() then does nothing
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    let openWhenFocused: boolean | undefined;
+    focus.mockImplementation(function (this: HTMLElement) {
+      openWhenFocused = screen.getByTestId<HTMLDetailsElement>('menu').open;
+    });
+    fireEvent.keyDown(document.body, { key: '/' });
+    focus.mockRestore();
+    expect(openWhenFocused).toBe(true);
   });
 });

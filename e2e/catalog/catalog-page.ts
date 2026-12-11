@@ -15,24 +15,36 @@ export async function storyIds(page: Page): Promise<string[]> {
 
 /**
  * Opens one story alone (`?story=<id>`) and waits until it is rendered with its fonts. A story that builds its data
- * asynchronously (an in-memory core) shows a `[data-catalog-pending]` element until it is ready.
+ * asynchronously (an in-memory core) shows a `[data-catalog-pending]` element until it is ready. A story that does
+ * not render, or stays pending, fails with the evidence; errors raised after it rendered are read with `storyTrouble`.
  */
 export async function openStory(page: Page, id: string): Promise<void> {
   const trouble = watchTrouble(page);
   trouble.length = 0;
   const start = Date.now();
   await page.goto(`/catalog.html?story=${encodeURIComponent(id)}`);
-  try {
-    await expect(page.locator('[data-catalog-story]')).toBeVisible();
-  } catch (error) {
-    throw new Error(`${id} did not render: ${await diagnose(page, trouble, start)}`, {
-      cause: error,
-    });
-  }
-  await expect(page.locator('[data-catalog-pending]')).toHaveCount(0);
+  const settled = async (what: string, wait: () => Promise<void>) => {
+    try {
+      await wait();
+    } catch (error) {
+      throw new Error(`${id} ${what}: ${await diagnose(page, trouble, start)}`, { cause: error });
+    }
+  };
+  await settled('did not render', () => expect(page.locator('[data-catalog-story]')).toBeVisible());
+  await settled('stayed pending', () =>
+    expect(page.locator('[data-catalog-pending]')).toHaveCount(0),
+  );
   await page.evaluate(async () => {
     await document.fonts.ready;
   });
+}
+
+/**
+ * Failed requests, uncaught page errors and console errors since the last `openStory` on this page, including those
+ * raised after the story rendered (a rejected promise, a `reportError`, an error React logs). A copy.
+ */
+export function storyTrouble(page: Page): string[] {
+  return [...watchTrouble(page)];
 }
 
 /**

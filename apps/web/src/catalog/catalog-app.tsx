@@ -42,16 +42,22 @@ export function CatalogApp({ search, hash }: { search: string; hash: string }) {
   }
 
   const story = findStory(route.id);
-  if (!story) {
-    return (
-      <main className="p-6">
-        <h1 className="text-xl font-semibold">Unknown story “{route.id}”</h1>
-        <a className="inline-flex min-h-12 items-center underline" href="?">
-          Back to the catalog
-        </a>
-      </main>
-    );
-  }
+  if (!story) return <NotFound what="story" name={route.id} />;
   const frame = VIEWPORTS.find((v) => v.name === route.frame);
+  if (route.frame !== undefined && !frame) return <NotFound what="frame" name={route.frame} />;
   return <StoryView story={story} frame={frame} />;
+}
+
+/** A `?story=` link to a story or a viewport frame the catalog does not have (a stale or hand-edited URL). */
+function NotFound({ what, name }: { what: 'story' | 'frame'; name: string }) {
+  return (
+    <main className="p-6">
+      <h1 className="text-xl font-semibold">
+        Unknown {what} “{name}”
+      </h1>
+      <a className="inline-flex min-h-12 items-center underline" href="?">
+        Back to the catalog
+      </a>
+    </main>
+  );
 }

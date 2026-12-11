@@ -9,15 +9,15 @@ import { unplayed } from '../../../entities/match';
  * (`let.called`, `server.corrected`, `sides.swapped`) leave it "at its start" and are not rebuilt: only their effect
  * on the server and left end is, which is all that decides how the match ends — except that a let makes the match
  * played, so Walkover is gone (`ScorerSession.letCalled`). A remounted session does not see them as events (it
- * cannot undo them locally by name, the core still can; it offers Walkover after a let-only start: audit D13); the
- * Phase 6 events query fixes that.
+ * cannot undo them locally by name, the core still can; it offers Walkover after a let-only start: audit D13); a
+ * core query for a live match's events would fix that (planned with the local client, LM-1).
  */
 export function openingLog(view: MatchView): ScoreEvent[] {
   const { state } = view;
   if (state === undefined) return [];
   if (!unplayed(state)) {
     throw new Error(
-      `match ${view.id} is not at its start: resuming a live match needs a core query for its events (Phase 6)`,
+      `match ${view.id} is not at its start: resuming a live match needs a core query for its events (not built yet)`,
     );
   }
   return [{ type: 'match.started', firstServer: state.server, sides: { left: state.leftEnd } }];

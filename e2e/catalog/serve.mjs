@@ -56,12 +56,24 @@ createServer((req, res) => {
   const file = normalize(join(root, pathname));
   if (!file.startsWith(root.endsWith(sep) ? root : root + sep)) return send(res, 404, 'Not found');
   if (!existsSync(file) || !statSync(file).isFile()) return send(res, 404, 'Not found');
-  res.writeHead(200, {
-    ...SECURITY_HEADERS,
-    'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream',
-  });
-  if (req.method === 'HEAD') return res.end();
-  createReadStream(file).pipe(res);
+  const head = () =>
+    res.writeHead(200, {
+      ...SECURITY_HEADERS,
+      'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream',
+    });
+  if (req.method === 'HEAD') return head().end();
+  // A read error must fail this one request visibly, not crash the server mid-suite: the headers wait for the
+  // file to open, so an unreadable file is a 500 naming it; an error after that aborts the response.
+  createReadStream(file)
+    .once('open', function pipeOpened() {
+      head();
+      this.pipe(res);
+    })
+    .once('error', (error) => {
+      console.error(`catalog/serve.mjs: cannot read ${file}: ${error.message}`);
+      if (res.headersSent) res.destroy(error);
+      else send(res, 500, `Cannot read ${pathname}`);
+    });
 }).listen(port, () => {
   console.log(`Catalog served at http://localhost:${port}/catalog.html`);
 });

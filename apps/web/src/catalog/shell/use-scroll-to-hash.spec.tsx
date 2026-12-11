@@ -92,6 +92,50 @@ describe('useScrollToHash', () => {
     expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
+  it('ignores a malformed hash on open: no target, no throw', async () => {
+    window.history.replaceState(null, '', '/catalog.html?group=screens#%E0%A4%A');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const rejections: unknown[] = [];
+    const onRejection = (reason: unknown) => rejections.push(reason);
+    process.on('unhandledRejection', onRejection);
+    render(<Page ready />);
+    await act(async () => {
+      resolveFonts();
+      await Promise.resolve();
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    process.off('unhandledRejection', onRejection);
+    expect(rejections).toEqual([]);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith('catalog: ignoring a malformed hash: #%E0%A4%A');
+    warn.mockRestore();
+  });
+
+  it('ignores a malformed hash change: no target, no throw', async () => {
+    render(<Page ready />);
+    await act(async () => {
+      resolveFonts();
+      await Promise.resolve();
+    });
+    scrollIntoView.mockReset();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const errors: unknown[] = [];
+    const onError = (event: ErrorEvent) => {
+      errors.push(event.error);
+      event.preventDefault();
+    };
+    window.addEventListener('error', onError);
+    act(() => {
+      window.history.replaceState(null, '', '#%E0%A4%A');
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    window.removeEventListener('error', onError);
+    expect(errors).toEqual([]);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith('catalog: ignoring a malformed hash: #%E0%A4%A');
+    warn.mockRestore();
+  });
+
   it('without a hash, opens at the top with focus taken off the content', async () => {
     window.history.replaceState(null, '', '/catalog.html?group=table');
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);

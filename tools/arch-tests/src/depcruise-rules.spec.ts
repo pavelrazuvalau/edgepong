@@ -179,9 +179,12 @@ const EXPECTED: Record<string, string[]> = {
   ),
   'in-memory-only-catalog': at(
     'in-memory-only-catalog',
-    ...['app/core.ts', 'shared/api/core.ts', 'widgets/scorer/model/session.bench.ts'].map(
-      (f) => `${W}/${f}`,
-    ),
+    ...[
+      'app/core.ts',
+      'pages/scorer/resolved.ts',
+      'shared/api/core.ts',
+      'widgets/scorer/model/session.bench.ts',
+    ].map((f) => `${W}/${f}`),
   ),
 };
 

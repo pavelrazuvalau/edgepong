@@ -76,8 +76,11 @@ through its `index.ts` (`fsd-slice-via-index`); slices of the same layer do not 
 (slices through their `index.ts`), and nothing else in `apps/web/src` imports it (`catalog-isolated`); the production
 build must contain no catalog file (checked by the web build). The catalog has its own stylesheet (`catalog/catalog.css`)
 and `app/styles.css` excludes `src/catalog` from Tailwind's scan (`@source not`), so catalog-only utilities never reach the app CSS.
-Colours come only from the tokens in `shared/ui/tokens.css`: no raw hex in `shared/ui/**/*.tsx` (`tokens.spec.ts`). Only `catalog/` and spec files (`*.spec.ts(x)`) may import
+Colours come only from the tokens in `shared/ui/tokens.css`: no raw hex in `shared/ui/**/*.tsx` (`tokens.spec.ts`).
+Only `catalog/`, spec files (`*.spec.ts(x)`) and the spec helpers in `src/test-utils/` may import
 `@edgepong/app-core/in-memory` (`in-memory-only-catalog`): the app never runs on the in-memory store.
+The import resolves into `packages/app-core/dist/`, so depcruise keeps workspace build output as a dependency target
+(`doNotFollow`, not `exclude`).
 
 ## 3. TypeScript
 
@@ -156,7 +159,9 @@ Pipeline: `check` -> `build` -> `e2e` -> `publish`, and `check` -> `catalog` bes
   from `.nvmrc`), builds `@edgepong/web` and its dependencies, then the catalog (`catalog:build` → `dist-catalog/`), and
   runs `pnpm --filter @edgepong/e2e run test:catalog`: every story at every viewport preset gets a visual snapshot, axe
   (WCAG 2.2 AA) and the no-overflow check, served by `e2e/catalog/serve.mjs` with the production security headers; a
-  CSP violation on any story fails. Snapshots are compared only in that container (`CATALOG_IN_CONTAINER`); locally
+  CSP violation on any story fails, and so does any uncaught page error, console error or failed request a story raises,
+  also after it rendered (the error-boundary stories expect React's log of the error they show, and only that).
+  Snapshots are compared only in that container (`CATALOG_IN_CONTAINER`); locally
   `e2e/scripts/catalog-in-container.sh [--update-snapshots]` runs the same image. Outside it the suite skips only the
   pixel comparison. The report is uploaded on failure.
 - `build` (after `check`, all events): one Buildx build of `infra/docker/Dockerfile` (`APP_VERSION` = `X.Y.Z` on tags, else

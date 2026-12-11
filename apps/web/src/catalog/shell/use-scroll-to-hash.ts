@@ -1,8 +1,19 @@
 import { useEffect } from 'react';
 
+/** The id named by the hash, or null when the hash is not valid percent-encoding (a hand-edited URL). */
+function hashId(): string | null {
+  const raw = window.location.hash.slice(1);
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    console.warn(`catalog: ignoring a malformed hash: #${raw}`);
+    return null;
+  }
+}
+
 function scrollToHash(): void {
-  const id = decodeURIComponent(window.location.hash.slice(1));
-  if (id === '') return;
+  const id = hashId();
+  if (id === null || id === '') return;
   const target = document.getElementById(id);
   if (!target) return;
   target.scrollIntoView({ block: 'start' });

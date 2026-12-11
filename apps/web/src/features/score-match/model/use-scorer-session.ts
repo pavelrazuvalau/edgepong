@@ -59,8 +59,9 @@ function useFatal(matchId: string) {
  *
  * The core has no query for a live match's events, so the session folds the log it keeps itself: the start
  * (read back from the match's opening state) plus every event it appended. It therefore opens only a match still
- * at its start, as Phase 5 does (the prototype starts the match, then scores it); any other live match throws to
- * the nearest error boundary. Phase 6 follow-up: a core query for a live match's events, so a scorer can resume.
+ * at its start, as the new-match flow does (it starts the match, then scores it); any other live match throws to
+ * the nearest error boundary. A core query for a live match's events (planned with the local client, LM-1) would
+ * let a scorer resume.
  * Events stored before the first point (a let, `server.corrected`, `sides.swapped`) are folded into that opening
  * state, so a remounted session cannot see them either (see `openingLog`).
  * A throw from the core (a `StorageError`: the device's storage failed) during point, undo or referee goes to the

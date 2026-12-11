@@ -12,6 +12,11 @@ export const UNDERLINE_MS = 320;
 export const SHOT_ARC_MS = 420;
 export const SHOT_FLY_MS = 260;
 
+/** The pause before game `i` (from 0) shows: `storyBeats` waits it, `storyDurationMs` adds it up. */
+const gameDelayMs = (i: number): number => (i === 0 ? FIRST_GAME_MS : NEXT_GAME_MS);
+/** The winner's beats after the games, each as long as its parts: mark (hold + grow), shot (arc + fly), underline. */
+const WINNER_BEATS_MS = [BEFORE_MARK_MS + MARK_MS, SHOT_ARC_MS + SHOT_FLY_MS, UNDERLINE_MS];
+
 export type StoryActs = {
   /** Shows the first `count` game chips (the score ticks with them). */
   reveal: (count: number) => void;
@@ -31,7 +36,7 @@ export function storyBeats(shape: { games: number; winner: boolean }, acts: Stor
   const games: Beat[] = Array.from({ length: shape.games }, (_, i) => ({
     name: `game-${i + 1}`,
     run: async (ctx) => {
-      await pause(i === 0 ? FIRST_GAME_MS : NEXT_GAME_MS, ctx);
+      await pause(gameDelayMs(i), ctx);
       acts.reveal(i + 1);
     },
   }));
@@ -62,9 +67,9 @@ export function storyBeats(shape: { games: number; winner: boolean }, acts: Stor
  * e2e runs the page clock for exactly this long instead of waiting on real time (06 §5).
  */
 export function storyDurationMs(shape: { games: number; winner: boolean }): number {
-  const games = shape.games > 0 ? FIRST_GAME_MS + (shape.games - 1) * NEXT_GAME_MS : 0;
-  if (!shape.winner) return games;
-  return games + BEFORE_MARK_MS + MARK_MS + SHOT_ARC_MS + SHOT_FLY_MS + UNDERLINE_MS;
+  const beats = Array.from({ length: shape.games }, (_, i) => gameDelayMs(i));
+  if (shape.winner) beats.push(...WINNER_BEATS_MS);
+  return beats.reduce((sum, ms) => sum + ms, 0);
 }
 
 /** The Δ counts to its value in this many steps (mock-up: 12 × 30 ms). */
@@ -118,8 +123,10 @@ export const ELO_DURATION_MS = SLIDE_MS + (ELO_STEPS - 1) * STEP_MS + SETTLE_MS;
 
 /** The saving loader stays at least this long (spec §5: one bounce, so the step reads instead of flickering). */
 export const SAVE_MIN_MS = MOTION.move + MOTION.quick;
+/** The saved ball pops away (spec §7.3 step 4) while the Elo is read. */
+export const SAVE_POP_MS = MOTION.quick;
 /**
  * From Confirm to the Elo block with motion, when the save and the Elo read take no time: the loader's minimum,
- * then the ball popping away (`quick`). The catalog e2e runs the page clock for exactly this long.
+ * then the pop. The catalog e2e runs the page clock for exactly this long.
  */
-export const SAVE_TO_ELO_MS = SAVE_MIN_MS + MOTION.quick;
+export const SAVE_TO_ELO_MS = SAVE_MIN_MS + SAVE_POP_MS;

@@ -483,7 +483,7 @@ describe('useScorerSession', () => {
     expect((stored?.games[0]?.[0] ?? 0) + (stored?.games[0]?.[1] ?? 0)).toBe(58);
   });
 
-  it('refuses to resume a match that is not at its start (needs the Phase 6 events query)', async () => {
+  it('refuses to resume a match that is not at its start (needs a core query for its events)', async () => {
     const w = await world();
     must(
       await w.core.matches.appendEvents(w.ctx, {
