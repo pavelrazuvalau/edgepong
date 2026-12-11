@@ -23,7 +23,7 @@ edgepong/
 │  └─ web/                    React + Vite (PWA); Capacitor `android/` arrives in Phase 6, `ios/` later
 ├─ packages/
 │  ├─ domain/                 pure TS: scoring, rating, tournament, shared
-│  ├─ app-core/               framework-free use cases + ports (players, leagues, matches, rating); `/testing` entry
+│  ├─ app-core/               framework-free use cases + ports (players, leagues, matches, rating); `/testing`, `/in-memory` entries
 │  ├─ storage-indexeddb/      the app core's IndexedDB store (local mode)
 │  ├─ contracts/              Zod schemas: REST DTOs, WS protocol, error codes
 │  ├─ auth-protocol/          canonical payloads for signatures, base64url, protocol versions
@@ -49,7 +49,7 @@ graph LR
   web[apps/web] --> contracts
   web --> domain
   web --> authp[auth-protocol]
-  web -. Phase 6 .-> core
+  web --> core
   web -. Phase 6 .-> idb
   server[apps/server] --> contracts
   server --> domain
@@ -68,7 +68,9 @@ graph LR
 `packages/domain` depends on nothing, not even `zod`. The production code of `packages/app-core` uses no browser,
 DOM or Node API and holds no clock or randomness of its own (its spec and bench files may), so the same code runs on the APK, the local web server and (Phase 8) the
 server; only its `src/testing/**` (the `@edgepong/app-core/testing` entry) imports `vitest`, an optional peer
-dependency.
+dependency. The web client depends on the core from Phase 5: its scorer, summary and new-match slices call the use
+cases through `shared/api/core` (`CoreProvider` / `useCore`) and ask `@edgepong/domain` (`foldMatch`) whether an event
+ends the match, never deciding a scoring rule itself; the app wires the core over IndexedDB in Phase 6.
 
 ### 2.1 Application core (`packages/app-core`)
 
@@ -235,7 +237,9 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   retried (the winner may have read an older history); any other error value is a bug, logged `error
   rating.refresh.failed`. The remaining leagues are still refreshed, and the projection stays detectably stale
   (queries recompute, `rating.verify` → `fresh: false`) until the next refresh.
-- **Stores:** `createInMemoryStore()` (in `@edgepong/app-core/testing`, copy-on-write, used by the core's own tests)
+- **Stores:** `createInMemoryStore()` (in `@edgepong/app-core/testing`, copy-on-write, used by the core's own tests;
+  also its own entry `@edgepong/app-core/in-memory`, which loads no test runner, for the web catalog's prototype and
+  web specs — depcruise `in-memory-only-catalog` keeps it out of the app)
   and `openIndexedDbStore({ name?, factory? })` in `packages/storage-indexeddb` (local mode; database `edgepong`);
   both pass the same `describeStoreContract` suite, journeys and invariants. The testing entry has
   `describeJourneys` (J2, J3, J8, a lost refresh, MT-5 paging, and 4b's J4 tournament and J9 export/import) and
@@ -452,7 +456,8 @@ apps/web/
    │                              join, recover, admin-invites, admin-users
    ├─ widgets/                    scoreboard, referee-panel, bracket-view, group-table,
    │                              leaderboard-table, device-list, notification-list
-   ├─ features/                   score-point, undo-event, referee-actions, start-match, record-result,
+   ├─ features/                   score-match (point, undo, referee, edit: one session holding the decisive
+   │                              point), start-match, record-result,
    │                              take-over-scorer, resolve-scorer-conflict, dispute-result,
    │                              invite-to-league, join-league, create-invite, revoke-device,
    │                              export-recovery, import-recovery, seed-tournament
@@ -460,7 +465,8 @@ apps/web/
    ├─ display/                    scoreboard entry: minimal WS client + widgets/scoreboard
    ├─ catalog/                    component catalog: stories registry, index, single-story view, own catalog.css (app role)
    └─ shared/
-      ├─ api/                     HTTP client (types from contracts), WS client (reconnect, subscriptions)
+      ├─ api/                     HTTP client (types from contracts), WS client (reconnect, subscriptions),
+      │                           core/: CoreProvider/useCore (app core, ctx, event ids), systemClock, uuidV7Ids, noopLogger
       ├─ crypto/                  keystore (IndexedDB), signer (WebCrypto), recovery-file
       ├─ offline/                 outbox (IndexedDB), sync engine
       ├─ observability/           traceId per action, breadcrumbs, client error reporter (07 §3)

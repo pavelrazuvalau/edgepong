@@ -1,0 +1,86 @@
+import type { AppCoreError } from '@edgepong/app-core';
+import type { MatchView } from '@edgepong/contracts';
+import { useEffect, useMemo, useState } from 'react';
+import { useCore } from '../../../shared/api/core';
+import { openingLog } from './opening-log';
+import { sessionActions, type SessionRefs } from './session-actions';
+import type { PendingDecision, ScorerSession } from './session-types';
+
+/** What the session shows, for the match it was loaded for. */
+interface Shown {
+  readonly matchId: string;
+  readonly view: MatchView | null;
+  readonly pending: PendingDecision | null;
+  readonly error: AppCoreError | null;
+}
+
+const nothingFor = (matchId: string): Shown => ({
+  matchId,
+  view: null,
+  pending: null,
+  error: null,
+});
+
+/**
+ * One scorer's session over a live match (spec §7.1–§7.3, §13): points, undo, referee events and the edit form
+ * append through the core, one at a time in call order; the event that would end the match (`wouldFinish`, the
+ * domain's fold) is held in `pending` and not sent, so the store keeps the match live at match point until
+ * `confirm()` sends it with the MT-7 confirmation; `backToScoring()` drops it, and the next undo removes the last
+ * stored event. Should the core still ask for a confirmation the session did not foresee
+ * (`CONFIRMATION_REQUIRED`), the event is held the same way. While a decision is held, point, undo, referee and
+ * edit do nothing.
+ *
+ * The core has no query for a live match's events, so the session folds the log it keeps itself: the start
+ * (read back from the match's opening state) plus every event it appended. It therefore opens only a match still
+ * at its start, as Phase 5 does (the prototype starts the match, then scores it); any other live match throws to
+ * the nearest error boundary. Phase 6 follow-up: a core query for a live match's events, so a scorer can resume.
+ * A throw from the core (a `StorageError`: the device's storage failed) goes to the error boundary too;
+ * `confirm()` also rejects with it.
+ */
+export function useScorerSession(matchId: string): ScorerSession {
+  const { core, ctx, ids } = useCore();
+  const [shown, setShown] = useState<Shown>(() => nothingFor(matchId));
+  const [fatal, setFatal] = useState<{ readonly thrown: unknown } | null>(null);
+
+  const actions = useMemo(() => {
+    const refs: SessionRefs = { log: null, view: null, held: null, queue: Promise.resolve() };
+    // Updates from a session of another match (a call still in flight after matchId changed) are dropped.
+    const update = (change: Partial<Omit<Shown, 'matchId'>>) =>
+      setShown((s) => (s.matchId === matchId ? { ...s, ...change } : s));
+    const show = {
+      view: (view: MatchView) => update({ view }),
+      pending: (pending: PendingDecision | null) => update({ pending }),
+      error: (error: AppCoreError | null) => update({ error }),
+      fatal: (thrown: unknown) => setFatal({ thrown }),
+    };
+    return { refs, ...sessionActions({ core, ctx, ids, matchId, refs, show }) };
+  }, [core, ctx, ids, matchId]);
+
+  useEffect(() => {
+    let active = true;
+    const { refs } = actions;
+    core.matches
+      .get(ctx, { matchId })
+      .then((r) => {
+        if (!active) return;
+        if (!r.ok) {
+          setShown({ ...nothingFor(matchId), error: r.error });
+          return;
+        }
+        refs.log = openingLog(r.value);
+        refs.view = r.value;
+        setShown({ ...nothingFor(matchId), view: r.value });
+      })
+      .catch((thrown: unknown) => {
+        if (active) setFatal({ thrown });
+      });
+    return () => {
+      active = false;
+    };
+  }, [actions, core, ctx, matchId]);
+
+  if (fatal !== null) throw fatal.thrown;
+  const { view, pending, error } = shown.matchId === matchId ? shown : nothingFor(matchId);
+  const { point, undo, referee, applyEdit, confirm, backToScoring } = actions;
+  return { view, pending, error, point, undo, referee, applyEdit, confirm, backToScoring };
+}

@@ -315,9 +315,15 @@ importers:
 
   apps/web:
     dependencies:
+      '@edgepong/app-core':
+        specifier: workspace:*
+        version: link:../../packages/app-core
       '@edgepong/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@edgepong/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       '@fontsource/fira-sans':
         specifier: 5.3.1
         version: 5.3.1
