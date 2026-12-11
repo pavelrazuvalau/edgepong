@@ -347,9 +347,14 @@ under the score and no winner shot for `other`.
    to 11 points" (the legacy 21-point preset hides behind it); defaults from the league settings (an office league may
    default to "1 game"). Actions: **Score live** / **Enter result**.
 3. **Sides & serve** (live): the table; tap a half to give it the serve, "Swap sides", **Random toss**. Fair toss: the
-   serving side is drawn 50/50 from the injected random source (crypto-backed in the app, seeded in tests), then a
-   bounce count is drawn uniformly from 6…11 among the counts whose parity lands on that side; the ball bounces over
-   the net that many times. Start emits `match.started {firstServer, sides}` — no core change.
+   end of the lot's winner is drawn 50/50 from the injected random source (crypto-backed in the app, seeded in
+   tests), then a bounce count is drawn uniformly from 6…11 among the counts whose parity lands on that end; the ball
+   bounces over the net that many times and the player standing there wins the lot (reduced motion: at once; a tap
+   skips to the drawn result). Then the choice of Law 2.13.1–2.13.2: the winner chooses **Serve**, **Receive** or
+   **End**; the opponent takes the other choice — the end ("Swap sides") after serve or receive, serve or receive
+   after the end. Start waits until someone serves. The toss may be repeated, or overridden by tapping a half
+   (the manual path, for a lot done at the table), before Start. Start emits `match.started {firstServer, sides}`
+   — no core change.
 4. **Enter result** (after the fact): game rows with numeric keypad, the cursor moves on, the next row appears while
    the match is undecided, the running "2 : 1" is live; errors from `RESULT_INVALID` shown under the field in plain
    words. **Continue** → the summary, which confirms and saves (§7.3). One game → one row.

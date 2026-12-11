@@ -4,6 +4,7 @@ import { drawToss, type Toss } from '../../../entities/match';
 import type { RandomSource } from '../../../shared/lib/random';
 import { createSequence, pause, useReducedMotion, type Beat } from '../../../shared/ui/motion';
 import { usePlay } from '../../../shared/ui/table/use-play';
+import { choose, drawnLot, lotServer, type Lot, type LotChoice } from './lot';
 import { tossFlights, type Flight } from './toss-flights';
 
 /** `done` / `skipped`: how the last random toss ended (a marker for the browser test, like the summary's). */
@@ -12,8 +13,10 @@ export type TossPhase = 'idle' | 'tossing' | 'done' | 'skipped';
 export type TossState = {
   /** The player at the left end. */
   leftSide: Side;
-  /** Who serves first; null until a half is tapped or a toss lands (and while the ball is in the air). */
+  /** Who serves first; null until a half is tapped or the choices after a lot are made. */
   server: Side | null;
+  /** The last random toss's lot and the choices made after it; null on the manual path. */
+  lot: Lot | null;
   phase: TossPhase;
   /** The toss in the air, or the last one. */
   toss: Toss | null;
@@ -27,10 +30,12 @@ export const FLIGHT_MS = 190;
 const HOP_SCALE = 1.8;
 
 const other = (side: Side): Side => (side === 'A' ? 'B' : 'A');
-const sideAt = (end: 'left' | 'right', leftSide: Side): Side =>
-  end === 'left' ? leftSide : other(leftSide);
 
 type Play = ReturnType<typeof usePlay>;
+
+/** The state with `lot`, serving whom the lot's choices give. */
+const withLot = (s: TossState, lot: Lot | null): TossState =>
+  lot === null ? s : { ...s, lot, server: lotServer(lot) };
 
 /** One beat per flight: counts it on the ball (`data-flights`) and plays it unless the beat is instant. */
 function flightBeat(ball: HTMLElement, flight: Flight, index: number, play: Play): Beat {
@@ -55,14 +60,18 @@ function flightBeat(ball: HTMLElement, flight: Flight, index: number, play: Play
 
 /**
  * The sides-and-serve step (spec §7.4 step 3): a tap gives a player the serve, `swap` changes ends, `toss` draws a
- * fair toss with `drawToss(random)` and flies the ball over the net exactly `bounces` times before the server
- * shows (reduced motion: at once). A tap while the ball is in the air (`skip`) jumps to where it lands — it never
- * picks a server itself. The ball element is the one `ball` is attached to while `phase` is `tossing`.
+ * fair lot with `drawToss(random)` and flies the ball over the net exactly `bounces` times; the player at the end
+ * where it lands wins the lot (reduced motion: at once). Then the choices of Law 2.13.1–2.13.2: the winner
+ * `choose`s serve, receive or the end, the opponent takes the other (the end through `swap`, serve or receive
+ * through `answer`). A tap while the ball is in the air (`skip`) jumps to where it lands — it never picks a server
+ * itself; a tap on a half afterwards overrides the lot by hand. The ball element is the one `ball` is attached to
+ * while `phase` is `tossing`.
  */
 export function useToss(random: RandomSource) {
   const [state, setState] = useState<TossState>({
     leftSide: 'A',
     server: null,
+    lot: null,
     phase: 'idle',
     toss: null,
     swaps: 0,
@@ -82,7 +91,7 @@ export function useToss(random: RandomSource) {
     skipRef.current = () => sequence.skip();
     void sequence.run().then((ended) => {
       if (!live) return;
-      setState((s) => ({ ...s, phase: ended, server: sideAt(toss.serving, leftSide) }));
+      setState((s) => ({ ...s, phase: ended, lot: drawnLot(toss.lotEnd, leftSide) }));
     });
     return () => {
       live = false;
@@ -95,10 +104,18 @@ export function useToss(random: RandomSource) {
   return {
     state,
     ball,
-    /** A tap on a half: that player serves; while the ball flies, a skip instead. */
+    /** A tap on a half: that player serves (by hand, the lot dropped); while the ball flies, a skip instead. */
     give: (side: Side) => {
       if (tossing) skipRef.current();
-      else setState((s) => ({ ...s, server: side }));
+      else setState((s) => ({ ...s, server: side, lot: null }));
+    },
+    /** The lot winner's choice. */
+    choose: (choice: LotChoice) => {
+      setState((s) => withLot(s, s.lot && choose(s.lot, choice)));
+    },
+    /** The opponent's choice after the winner chose the end. */
+    answer: (answer: 'serve' | 'receive') => {
+      setState((s) => withLot(s, s.lot?.choice === 'end' ? { ...s.lot, answer } : s.lot));
     },
     swap: () => {
       if (tossing) return;
@@ -111,7 +128,7 @@ export function useToss(random: RandomSource) {
         return;
       }
       const next = drawToss(random);
-      setState((s) => ({ ...s, phase: 'tossing', toss: next, server: null }));
+      setState((s) => ({ ...s, phase: 'tossing', toss: next, server: null, lot: null }));
     },
   };
 }

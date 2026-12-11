@@ -1,77 +1,8 @@
-import { createAppCore, type AppCore, type Ctx } from '@edgepong/app-core';
-import { createInMemoryStore } from '@edgepong/app-core/in-memory';
-import type { MatchView } from '@edgepong/contracts';
-import type { PlayerId } from '@edgepong/domain';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
-import type { SummaryInput } from '../../../entities/match';
-import { CoreProvider, noopLogger, uuidV7Ids } from '../../../shared/api/core';
-import { seededRandom } from '../../../shared/lib/random';
-import { BO3 } from '../../../test-utils/live-state';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { setMediaMatches } from '../../../test-utils/match-media';
+import { half, openSheet, scorer, storedIs, tap } from '../../../test-utils/scorer-harness';
 import { REMOTE_QUERY } from '../model/layout';
-import { ScorerScreen } from './scorer-screen';
-
-const BEFORE_PROFILE: Ctx = { actor: '00000000-0000-7000-8000-000000000000' as PlayerId };
-
-function must<T>(r: { ok: true; value: T } | { ok: false; error: unknown }): T {
-  if (!r.ok) throw new Error(JSON.stringify(r.error));
-  return r.value;
-}
-
-/** "me" (Ann) and Bob in a league, a live best-of-three started with Ann serving from the left; the scorer on it. */
-async function scorer() {
-  const store = createInMemoryStore();
-  const clock = { now: () => 1_767_225_600_000 };
-  const ids = uuidV7Ids(seededRandom(7), clock);
-  const core: AppCore = createAppCore({ store, clock, ids, logger: noopLogger });
-  const me = must(
-    await core.profile.setUp(BEFORE_PROFILE, {
-      displayName: 'Ann',
-      color: '#aa3344',
-      initials: 'A',
-    }),
-  );
-  const ctx: Ctx = { actor: me.actor as PlayerId };
-  const bob = must(
-    await core.players.create(ctx, { displayName: 'Bob', color: '#3355aa', initials: 'B' }),
-  );
-  const league = must(await core.leagues.create(ctx, { name: 'Office', defaultRules: BO3 }));
-  must(await core.leagues.addMember(ctx, { leagueId: league.id, playerId: bob.id }));
-  const match = must(
-    await core.matches.start(ctx, {
-      leagueId: league.id,
-      a: me.actor,
-      b: bob.id,
-      firstServer: 'A',
-      leftSide: 'A',
-    }),
-  );
-  const append = vi.spyOn(core.matches, 'appendEvents');
-  const onFinished = vi.fn<(summary: SummaryInput) => void>();
-  render(
-    <CoreProvider core={core} ctx={ctx} ids={ids}>
-      <ScorerScreen matchId={match.id} names={{ A: 'Ann', B: 'Bob' }} onFinished={onFinished} />
-    </CoreProvider>,
-  );
-  await screen.findByRole('button', { name: 'Point to Ann' });
-  const stored = async (): Promise<MatchView> =>
-    must(await core.matches.get(ctx, { matchId: match.id }));
-  return { onFinished, append, stored, leagueId: league.id, a: me.actor, b: bob.id };
-}
-
-const half = (name: string) => screen.getByRole('button', { name: `Point to ${name}` });
-const tap = (name: string, times = 1) => {
-  for (let i = 0; i < times; i += 1) fireEvent.click(half(name));
-};
-/** Waits until the stored game in play is `score`. */
-const storedIs = async (s: Awaited<ReturnType<typeof scorer>>, score: [number, number]) =>
-  waitFor(async () => expect((await s.stored()).state?.current).toEqual(score));
-
-async function openSheet(name: 'Referee' | 'Edit', title: string) {
-  fireEvent.click(screen.getByRole('button', { name }));
-  return within(await screen.findByRole('dialog', { name: title }));
-}
 
 async function editTo(games: [number, number][], current: [number, number]) {
   const form = await openSheet('Edit', 'Edit score');

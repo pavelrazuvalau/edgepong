@@ -102,6 +102,42 @@ for (const name of ['phone-s', 'phone', 'phone-land'] as const) {
   });
 }
 
+test.describe('scorer referee rules at phone', () => {
+  test.use({ viewport: viewport('phone') });
+  const halves = (page: Page) =>
+    page
+      .getByRole('button', { name: /^Point to/ })
+      .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
+
+  test('Swap ends (Law 2.14.2) swaps the halves; Undo swaps them back', async ({ page }) => {
+    await openStory(page, 'scorer/referee-cards');
+    expect(await halves(page)).toEqual(['Point to Anna', 'Point to Boris']);
+    await page.getByRole('button', { name: 'Referee' }).click();
+    await page
+      .getByRole('dialog', { name: 'Referee' })
+      .getByRole('button', { name: 'Swap ends' })
+      .click();
+    await expect(page.getByRole('dialog', { name: 'Referee' })).toBeHidden();
+    await expect.poll(() => halves(page)).toEqual(['Point to Boris', 'Point to Anna']);
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect.poll(() => halves(page)).toEqual(['Point to Anna', 'Point to Boris']);
+    await expectClean(page);
+  });
+
+  test('after a red card End match defaults to Disqualified, the opponent winning; no Walkover', async ({
+    page,
+  }) => {
+    await openStory(page, 'scorer/red-card');
+    await page.getByRole('button', { name: 'Referee' }).click();
+    await page.getByRole('button', { name: 'Retired / walkover…' }).click();
+    const dialog = page.getByRole('dialog', { name: 'End the match' });
+    await expect(dialog.getByRole('radio', { name: 'Disqualified' })).toBeChecked();
+    await expect(dialog.getByRole('radio', { name: 'Anna' })).toBeChecked();
+    await expect(dialog.getByRole('radio', { name: 'Walkover' })).toHaveCount(0);
+    await expectClean(page);
+  });
+});
+
 for (const name of ['tablet', 'desktop'] as const) {
   test.describe(`scorer at ${name} (remote layout)`, () => {
     test.use({ viewport: viewport(name) });

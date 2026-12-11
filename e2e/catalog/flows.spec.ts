@@ -8,7 +8,8 @@ import { cspViolations, openStory, recordCspViolations } from './catalog-page.js
 // for the test.
 //
 // The toss draws from seededRandom(1) (`?seed=`, default 1): its first toss is the right end after 7 bounces
-// (drawToss; entities/match/model/toss.spec.ts pins the draw). Pavel stands at the left end, so Igor serves.
+// (drawToss; entities/match/model/toss.spec.ts pins the draw). Pavel stands at the left end, so Igor wins the lot
+// and chooses to serve.
 
 const T0 = new Date('2026-01-01T00:00:00Z');
 
@@ -39,7 +40,7 @@ async function points(page: Page, name: string, n: number): Promise<void> {
   for (let i = 0; i < n; i += 1) await half(page, name).click();
 }
 
-/** Settings → Score live → Random toss (Igor serves) → Start match. */
+/** Settings → Score live → Random toss (Igor wins the lot, chooses to serve) → Start match. */
 async function startLive(page: Page): Promise<void> {
   await expect(page.getByRole('radio', { name: 'Bo3' })).toBeChecked();
   await page.getByRole('button', { name: 'Score live' }).click();
@@ -49,6 +50,10 @@ async function startLive(page: Page): Promise<void> {
 async function tossAndStart(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Random toss' }).click();
   await expect(page.getByTestId('toss')).toHaveAttribute('data-toss', 'done');
+  await page
+    .getByRole('group', { name: 'Igor won the toss and chooses' })
+    .getByRole('button', { name: 'Serve' })
+    .click();
   await expect(page.getByRole('button', { name: 'Igor serves first' })).toHaveAttribute(
     'aria-pressed',
     'true',

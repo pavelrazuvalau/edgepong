@@ -13,11 +13,11 @@ describe('drawToss', () => {
     const counts = new Map<number, number>();
     let left = 0;
     for (let i = 0; i < 10_000; i += 1) {
-      const { serving, bounces } = drawToss(random);
-      if (serving === 'left') left += 1;
+      const { lotEnd, bounces } = drawToss(random);
+      if (lotEnd === 'left') left += 1;
       expect(bounces).toBeGreaterThanOrEqual(6);
       expect(bounces).toBeLessThanOrEqual(11);
-      expect(bounces % 2 === 0 ? 'left' : 'right').toBe(serving);
+      expect(bounces % 2 === 0 ? 'left' : 'right').toBe(lotEnd);
       counts.set(bounces, (counts.get(bounces) ?? 0) + 1);
     }
     expect(left / 10_000).toBeGreaterThanOrEqual(0.48);
@@ -31,15 +31,15 @@ describe('drawToss', () => {
   });
 
   it('takes the end from the first draw (even = left) and the bounce count from the second', () => {
-    expect(drawToss(fixed(0, 0))).toEqual({ serving: 'left', bounces: 6 });
-    expect(drawToss(fixed(2, 2))).toEqual({ serving: 'left', bounces: 10 });
-    expect(drawToss(fixed(1, 0))).toEqual({ serving: 'right', bounces: 7 });
-    expect(drawToss(fixed(3, 5))).toEqual({ serving: 'right', bounces: 11 });
+    expect(drawToss(fixed(0, 0))).toEqual({ lotEnd: 'left', bounces: 6 });
+    expect(drawToss(fixed(2, 2))).toEqual({ lotEnd: 'left', bounces: 10 });
+    expect(drawToss(fixed(1, 0))).toEqual({ lotEnd: 'right', bounces: 7 });
+    expect(drawToss(fixed(3, 5))).toEqual({ lotEnd: 'right', bounces: 11 });
   });
 
   it('pins the draws the catalog toss stories and e2e/catalog/new-match.spec.ts rely on', () => {
     const random = seededRandom(1);
-    expect(drawToss(random)).toEqual({ serving: 'right', bounces: 7 });
-    expect(drawToss(random)).toEqual({ serving: 'right', bounces: 11 });
+    expect(drawToss(random)).toEqual({ lotEnd: 'right', bounces: 7 });
+    expect(drawToss(random)).toEqual({ lotEnd: 'right', bounces: 11 });
   });
 });

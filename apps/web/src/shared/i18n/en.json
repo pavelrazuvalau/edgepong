@@ -110,6 +110,7 @@
       "common": "Rally and match",
       "let": "Let",
       "serverIs": "Server is…",
+      "swapEnds": "Swap ends",
       "expedite": "Expedite",
       "expediteOn": "Expedite on",
       "abandon": "Retired / walkover…",
@@ -204,11 +205,21 @@
       "serves": "{{name}} serves first",
       "tapToServe": "Tap to serve",
       "servesFirst": "Serves first",
+      "wonToss": "Won the toss",
       "swap": "Swap sides",
       "random": "Random toss",
-      "hint": "Tap a half to give it the serve, or toss: the ball bounces over the net and stops on one side.",
+      "hint": "Tap a half to give it the serve, or toss: the ball stops on the winner's side, who then chooses.",
       "start": "Start match",
-      "result": "{{name}} serves first"
+      "result": "{{name}} serves first",
+      "lotResult": "{{name}} won the toss",
+      "lot": {
+        "won": "{{name}} won the toss and chooses",
+        "chooses": "{{name}} chooses",
+        "serve": "Serve",
+        "receive": "Receive",
+        "end": "End",
+        "endHint": "{{name}} chooses the end: swap sides if needed."
+      }
     }
   },
   "record": {

@@ -4,10 +4,8 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import '../../../shared/i18n';
 import { Button, type Surface } from '../../../shared/ui';
-import { canStartExpedite, tableOrder } from '../model/referee-rules';
-import { AbandonDialog } from './abandon-dialog';
-import { ExpediteDialog } from './expedite-dialog';
-import { ServerDialog } from './server-dialog';
+import { canStartExpedite } from '../model/referee-rules';
+import { RefereeDialogs, type RefereeDialog } from './referee-dialogs';
 
 export type RefereeCommonProps = {
   state: LiveMatchState;
@@ -17,12 +15,11 @@ export type RefereeCommonProps = {
   onDone?: (() => void) | undefined;
 };
 
-/** The common row: Let, Server is…, Expedite, Retired / walkover… with their dialogs. */
+/** The common row: Let, Server is…, Swap ends, Expedite, Retired / walkover… with their dialogs. */
 export function RefereeCommon({ state, names, surface, onEvent, onDone }: RefereeCommonProps) {
   const { t } = useTranslation();
   const headingId = useId();
-  const [open, setOpen] = useState<'server' | 'expedite' | 'abandon' | null>(null);
-  const order = tableOrder(state);
+  const [open, setOpen] = useState<RefereeDialog | null>(null);
   const suspended = state.suspendedBy !== null;
   const close = () => setOpen(null);
   const finish = (...events: ScoreEvent[]) => {
@@ -30,8 +27,14 @@ export function RefereeCommon({ state, names, surface, onEvent, onDone }: Refere
     for (const event of events) onEvent(event);
     onDone?.();
   };
-  const action = (label: string, onClick: () => void, disabled = suspended) => (
-    <Button variant="secondary" surface={surface} disabled={disabled} onClick={onClick}>
+  const action = (label: string, onClick: () => void, disabled = suspended, className?: string) => (
+    <Button
+      variant="secondary"
+      surface={surface}
+      disabled={disabled}
+      onClick={onClick}
+      className={className}
+    >
       {label}
     </Button>
   );
@@ -43,38 +46,16 @@ export function RefereeCommon({ state, names, surface, onEvent, onDone }: Refere
       <div className="grid grid-cols-2 gap-2">
         {action(t('scorer.ref.let'), () => onEvent({ type: 'let.called' }))}
         {action(t('scorer.ref.serverIs'), () => setOpen('server'))}
+        {/* Law 2.14.2: an ends error is corrected as soon as it is discovered; the domain toggles the ends. */}
+        {action(t('scorer.ref.swapEnds'), () => finish({ type: 'sides.swapped' }))}
         {action(
           state.expedite ? t('scorer.ref.expediteOn') : t('scorer.ref.expedite'),
           () => setOpen('expedite'),
           suspended || !canStartExpedite(state),
         )}
-        {action(t('scorer.ref.abandon'), () => setOpen('abandon'), false)}
+        {action(t('scorer.ref.abandon'), () => setOpen('abandon'), false, 'col-span-2')}
       </div>
-      <ServerDialog
-        open={open === 'server'}
-        onClose={close}
-        order={order}
-        names={names}
-        onServer={(server) => finish({ type: 'server.corrected', server })}
-      />
-      <ExpediteDialog
-        open={open === 'expedite'}
-        onClose={close}
-        onStart={(ballInPlay) =>
-          // An interrupted rally is replayed: the scorer logs its let too (05-live-scoring §1.1).
-          finish(...(ballInPlay ? [{ type: 'let.called' } as const] : []), {
-            type: 'expedite.started',
-            ballInPlay,
-          })
-        }
-      />
-      <AbandonDialog
-        open={open === 'abandon'}
-        onClose={close}
-        order={order}
-        names={names}
-        onAbandon={(event) => finish(event)}
-      />
+      <RefereeDialogs open={open} onClose={close} state={state} names={names} onFinish={finish} />
     </section>
   );
 }

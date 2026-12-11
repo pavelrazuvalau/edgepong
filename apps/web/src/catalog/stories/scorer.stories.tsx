@@ -78,6 +78,15 @@ export const scorerStories: Story[] = [
     current: [5, 4],
     then: [{ type: 'expedite.started', ballInPlay: false }],
   }),
+  scorer('ends-swapped', 'Scorer after Swap ends at 3 : 2 (ends error corrected, Law 2.14.2)', {
+    current: [3, 2],
+    then: [{ type: 'sides.swapped' }],
+  }),
+  scorer('red-card', 'Scorer suspended by a red card (End match defaults to Disqualified)', {
+    games: [[11, 6]],
+    current: [2, 4],
+    then: [{ type: 'card.issued', side: 'B', card: 'red' }],
+  }),
   scorer(
     'long-names',
     'Scorer with 45-character and Cyrillic names',

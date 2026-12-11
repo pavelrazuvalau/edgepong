@@ -120,7 +120,7 @@ describe('RefereePanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retired / walkover…' }));
     let dialog = within(screen.getByRole('dialog', { name: 'End the match' }));
     expect(dialog.getByRole('radio', { name: 'Bob' })).toHaveAttribute('aria-checked', 'true');
-    fireEvent.click(dialog.getByRole('radio', { name: 'Walkover' }));
+    fireEvent.click(dialog.getByRole('radio', { name: 'Disqualified' }));
     fireEvent.click(dialog.getByRole('radio', { name: 'Ann' }));
     fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
     fireEvent.click(screen.getByRole('button', { name: 'Retired / walkover…' }));
@@ -130,7 +130,7 @@ describe('RefereePanel', () => {
   });
 
   it('Retired / walkover… sends match.abandoned with the reason and the winner', () => {
-    const { onEvent } = panel();
+    const { onEvent } = panel([]);
     fireEvent.click(screen.getByRole('button', { name: 'Retired / walkover…' }));
     const dialog = within(screen.getByRole('dialog', { name: 'End the match' }));
     fireEvent.click(dialog.getByRole('radio', { name: 'Walkover' }));
@@ -141,6 +141,69 @@ describe('RefereePanel', () => {
       reason: 'walkover',
       winner: 'B',
     });
+  });
+
+  // Reg 3.7.5.1: a walkover is a match not played; once a rally is played the ending is a retirement.
+  it.each([
+    ['a point', points('B', 1)],
+    ['a card', [{ type: 'card.issued', side: 'A', card: 'yellow' } as const]],
+  ])('after %s the end-match dialog offers no Walkover', (_, events) => {
+    panel(events);
+    fireEvent.click(screen.getByRole('button', { name: 'Retired / walkover…' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'End the match' }));
+    expect(dialog.queryByRole('radio', { name: 'Walkover' })).toBeNull();
+    expect(dialog.getByRole('radio', { name: 'Retired' })).toBeInTheDocument();
+    expect(dialog.getByRole('radio', { name: 'Disqualified' })).toBeInTheDocument();
+  });
+
+  it('before the first rally the end-match dialog offers Walkover', () => {
+    panel([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Retired / walkover…' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'End the match' }));
+    expect(dialog.getByRole('radio', { name: 'Walkover' })).toBeInTheDocument();
+  });
+
+  // Reg 3.5.2.8: a red card suspends play until the referee decides; the default is the disqualification.
+  it('after a red card End match preselects Disqualified with the opponent of the carded player as winner', () => {
+    const { onEvent } = panel([...points('B', 3), { type: 'card.issued', side: 'B', card: 'red' }]);
+    fireEvent.click(screen.getByRole('button', { name: 'Retired / walkover…' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'End the match' }));
+    expect(dialog.getByRole('radio', { name: 'Disqualified' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    expect(dialog.getByRole('radio', { name: 'Ann' })).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(dialog.getByRole('button', { name: 'End match' }));
+    expect(onEvent).toHaveBeenCalledWith({
+      type: 'match.abandoned',
+      reason: 'disqualified',
+      winner: 'A',
+    });
+  });
+
+  it('the red-card default stays editable', () => {
+    const { onEvent } = panel([...points('A', 1), { type: 'card.issued', side: 'A', card: 'red' }]);
+    fireEvent.click(screen.getByRole('button', { name: 'Retired / walkover…' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'End the match' }));
+    expect(dialog.getByRole('radio', { name: 'Bob' })).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(dialog.getByRole('radio', { name: 'Retired' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'End match' }));
+    expect(onEvent).toHaveBeenCalledWith({
+      type: 'match.abandoned',
+      reason: 'retired',
+      winner: 'B',
+    });
+  });
+
+  // Law 2.14.2: players at the wrong ends change as soon as the error is discovered.
+  it('Swap ends sends sides.swapped and closes the sheet; it is off while a red card suspends play', () => {
+    const { onEvent, onDone } = panel();
+    fireEvent.click(screen.getByRole('button', { name: 'Swap ends' }));
+    expect(onEvent).toHaveBeenCalledWith({ type: 'sides.swapped' });
+    expect(onDone).toHaveBeenCalled();
+    cleanup();
+    panel([...points('A', 1), { type: 'card.issued', side: 'A', card: 'red' }]);
+    expect(screen.getByRole('button', { name: 'Swap ends' })).toBeDisabled();
   });
 
   it('reason Other ends the match without a winner', () => {

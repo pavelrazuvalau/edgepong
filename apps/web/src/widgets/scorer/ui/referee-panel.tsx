@@ -18,7 +18,7 @@ export type RefereePanelProps = {
 
 /**
  * The referee's controls (spec §7.2, 05-live-scoring "Scorer UI"): a section per player in table order (timeout,
- * the next card by the rules, Red, received cards as marks) and a common row (Let, Server is…, Expedite,
+ * the next card by the rules, Red, received cards as marks) and a common row (Let, Server is…, Swap ends, Expedite,
  * Retired / walkover…). No point-reason buttons: the expedite return counter on the scorer is the only reason.
  * While a red card suspends play only ending the match is offered (undo resumes it).
  */

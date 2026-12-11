@@ -8,6 +8,11 @@ export type Card = 'yellow' | 'yellow-red' | 'red';
 /**
  * The next card a player can be shown besides Red (05-live-scoring §1.1): Yellow before a warning, then
  * Yellow-red while fewer than two; after two, null (further misbehaviour goes to the referee: Red).
+ *
+ * This restates Reg 3.5.2.2–3.5.2.4 / HMO 17.3.1 as the domain's `card.issued` handler applies them
+ * (packages/domain/src/scoring/handlers/card-issued.ts): @edgepong/domain exposes no "next card" query, and the
+ * referee panel has only the folded state, not the log a trial `foldMatch` would need. It is an affordance only:
+ * the core still rejects an illegal card (`CARD_SEQUENCE_INVALID`).
  */
 export function nextCard(state: LiveMatchState, side: Side): 'yellow' | 'yellow-red' | null {
   const cards = state.cards[side];
@@ -25,6 +30,21 @@ export function marksOf(state: LiveMatchState, side: Side): BadgeKind[] {
     ...(state.timeoutsUsed[side] ? (['timeout'] as const) : []),
   ];
 }
+
+/**
+ * Whether the match is still unplayed, so a walkover can end it (Reg 3.7.5.1: a walkover is a match not played;
+ * after a rally the ending is a retirement): no point or game, no card, no time-out, no expedite in the folded
+ * state. A let before the first point leaves no trace in the state and does not count.
+ */
+export const beforeFirstRally = (state: LiveMatchState): boolean =>
+  state.games.length === 0 &&
+  state.current[0] + state.current[1] === 0 &&
+  !state.expedite &&
+  state.suspendedBy === null &&
+  (['A', 'B'] as const).every(
+    (side) =>
+      !state.cards[side].warned && state.cards[side].yellowReds === 0 && !state.timeoutsUsed[side],
+  );
 
 export const other = (side: Side): Side => (side === 'A' ? 'B' : 'A');
 

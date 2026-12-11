@@ -20,7 +20,7 @@ describe('tossFlights', () => {
       const toss = drawToss(seededRandom(seed));
       const flights = tossFlights(toss.bounces);
       expect(flights).toHaveLength(toss.bounces);
-      expect(flights.at(-1)?.[1]).toBe(toss.serving);
+      expect(flights.at(-1)?.[1]).toBe(toss.lotEnd);
     }
   });
 });

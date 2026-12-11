@@ -3,8 +3,8 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import '../../../shared/i18n';
 import type { RandomSource } from '../../../shared/lib/random';
-import { Button } from '../../../shared/ui';
 import { useToss } from '../model/use-toss';
+import { TossActions } from './toss-actions';
 import { TossCourt } from './toss-court';
 
 export type TossControlProps = {
@@ -17,16 +17,24 @@ export type TossControlProps = {
 /**
  * Sides and serve before a live match (spec §7.4 step 3, mock-up 10): tap a half to give that player the serve,
  * "Swap sides", or "Random toss" — a fair `drawToss` whose ball bounces over the net exactly the drawn number of
- * times (reduced motion: the result at once; a tap on the table skips to it). "Start match" sends the server and
- * the player at the left end (`match.started`). Layout (§4.5): one column; phone landscape two columns, the table
- * left and the actions right; tablet and up a centred column.
+ * times (reduced motion: the result at once; a tap on the table skips to it) and lands on the end of the lot's
+ * winner, who then chooses Serve, Receive or End while the opponent takes the other choice (Law 2.13.1–2.13.2).
+ * "Start match" sends the server and the player at the left end (`match.started`). Layout (§4.5): one column;
+ * phone landscape two columns, the table left and the actions right; tablet and up a centred column.
  */
 export function TossControl({ names, random, onStart }: TossControlProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const toss = useToss(random);
-  const { leftSide, server, phase, swaps } = toss.state;
+  const { leftSide, server, phase, swaps, lot } = toss.state;
   const tossing = phase === 'tossing';
+  const status = tossing
+    ? ''
+    : server !== null
+      ? t('newMatch.toss.result', { name: names[server] })
+      : lot !== null
+        ? t('newMatch.toss.lotResult', { name: names[lot.winner] })
+        : '';
 
   return (
     <section
@@ -42,42 +50,16 @@ export function TossControl({ names, random, onStart }: TossControlProps) {
         names={names}
         leftSide={leftSide}
         server={server}
+        lotWinner={tossing ? null : (lot?.winner ?? null)}
         tossing={tossing}
         bounces={toss.state.toss?.bounces ?? null}
         ball={toss.ball}
         swaps={swaps}
         onHalf={toss.give}
       />
-      <div className="flex min-w-0 flex-col gap-4">
-        <div className="flex gap-2">
-          <Button
-            variant="secondary"
-            surface="table"
-            className="flex-1"
-            disabled={tossing}
-            onClick={toss.swap}
-          >
-            {t('newMatch.toss.swap')}
-          </Button>
-          <Button variant="secondary" surface="table" className="flex-1" onClick={toss.toss}>
-            {t('newMatch.toss.random')}
-          </Button>
-        </div>
-        <p className="text-body">{t('newMatch.toss.hint')}</p>
-        <Button
-          variant="primary"
-          surface="table"
-          className="mt-auto"
-          disabled={server === null || tossing}
-          onClick={() => {
-            if (server !== null) onStart({ firstServer: server, leftSide });
-          }}
-        >
-          {t('newMatch.toss.start')}
-        </Button>
-      </div>
+      <TossActions toss={toss} names={names} onStart={onStart} />
       <p role="status" className="sr-only">
-        {server !== null && !tossing ? t('newMatch.toss.result', { name: names[server] }) : ''}
+        {status}
       </p>
     </section>
   );

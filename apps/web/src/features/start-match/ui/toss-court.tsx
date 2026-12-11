@@ -12,6 +12,8 @@ export type TossCourtProps = {
   names: { A: string; B: string };
   leftSide: Side;
   server: Side | null;
+  /** The winner of the last lot, marked "Won the toss" while nobody serves yet. */
+  lotWinner: Side | null;
   /** While the toss ball flies: it is drawn instead of the serve ball. */
   tossing: boolean;
   bounces: number | null;
@@ -24,11 +26,12 @@ export type TossCourtProps = {
 type HalfProps = {
   name: string;
   serving: boolean;
+  wonToss: boolean;
   halfRef: (element: HTMLButtonElement | null) => void;
   onClick: () => void;
 };
 
-function Half({ name, serving, halfRef, onClick }: HalfProps) {
+function Half({ name, serving, wonToss, halfRef, onClick }: HalfProps) {
   const { t } = useTranslation();
   return (
     <button
@@ -46,8 +49,12 @@ function Half({ name, serving, halfRef, onClick }: HalfProps) {
       <span title={name} className="text-title block max-w-full truncate font-semibold">
         {name}
       </span>
-      <span className={cn('text-body', serving ? 'font-bold' : 'opacity-90')}>
-        {serving ? t('newMatch.toss.servesFirst') : t('newMatch.toss.tapToServe')}
+      <span className={cn('text-body', serving || wonToss ? 'font-bold' : 'opacity-90')}>
+        {serving
+          ? t('newMatch.toss.servesFirst')
+          : wonToss
+            ? t('newMatch.toss.wonToss')
+            : t('newMatch.toss.tapToServe')}
       </span>
     </button>
   );
@@ -88,6 +95,7 @@ export function TossCourt({
   names,
   leftSide,
   server,
+  lotWinner,
   tossing,
   bounces,
   ball,
@@ -102,12 +110,14 @@ export function TossCourt({
       <Half
         name={names[leftSide]}
         serving={server === leftSide}
+        wonToss={server === null && lotWinner === leftSide}
         halfRef={halves.left}
         onClick={() => onHalf(leftSide)}
       />
       <Half
         name={names[rightSide]}
         serving={server === rightSide}
+        wonToss={server === null && lotWinner === rightSide}
         halfRef={halves.right}
         onClick={() => onHalf(rightSide)}
       />

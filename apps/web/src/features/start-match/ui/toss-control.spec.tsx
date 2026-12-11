@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { animateSpy, reducedMotion, resetMotionSpy } from '../../../test-utils/motion-spy';
 
@@ -46,6 +46,11 @@ const swap = () => fireEvent.click(screen.getByRole('button', { name: 'Swap side
 /** The names in table order, left end first. */
 const ends = () =>
   screen.getAllByRole('button', { name: /serves first/ }).map((b) => b.textContent ?? '');
+/** The choice buttons of the player who chooses now ("<name> won the toss and chooses" / "<name> chooses"). */
+const choice = (name: string) =>
+  screen.getByRole('group', { name: new RegExp(`^${name} (won the toss and )?chooses$`) });
+const pick = (group: HTMLElement, label: 'Serve' | 'Receive' | 'End') =>
+  fireEvent.click(within(group).getByRole('button', { name: label }));
 /** The animate calls that moved the toss ball (one per flight over the net). */
 const flights = (ball: Element) => animateSpy.mock.calls.filter(([el]) => el === ball).length;
 
@@ -79,9 +84,9 @@ describe('TossControl', () => {
     expect(onStart).toHaveBeenLastCalledWith({ firstServer: 'A', leftSide: 'A' });
   });
 
-  it('Random toss serves the side drawToss returns after exactly that many bounces', async () => {
+  it('Random toss lands on the drawn end after exactly that many bounces: that player won the lot', async () => {
     const expected = drawToss(seededRandom(1));
-    const onStart = setup(1);
+    setup(1);
     toss();
     const ball = screen.getByTestId('toss-ball');
     expect(ball).toHaveAttribute('data-bounces', String(expected.bounces));
@@ -90,23 +95,80 @@ describe('TossControl', () => {
     expect(screen.queryByTestId('toss-ball')).toBeNull();
     expect(flights(ball)).toBe(expected.bounces);
     expect(ball).toHaveAttribute('data-flights', String(expected.bounces));
-    expect(screen.getByTestId('serve-ball')).toHaveAttribute('data-side', expected.serving);
     expect(screen.getByTestId('toss')).toHaveAttribute('data-toss', 'done');
-    const server = expected.serving === 'left' ? 'A' : 'B';
-    fireEvent.click(start());
-    expect(onStart).toHaveBeenCalledWith({ firstServer: server, leftSide: 'A' });
+    // Anna stands at the left end: the drawn end's player wins the lot; nobody serves before the choice
+    const winner = expected.lotEnd === 'left' ? 'Anna' : 'Igor';
+    expect(screen.getByRole('status')).toHaveTextContent(`${winner} won the toss`);
+    expect(half(winner)).toHaveTextContent('Won the toss');
+    expect(choice(winner)).toBeInTheDocument();
+    expect(screen.queryByTestId('serve-ball')).toBeNull();
+    expect(start()).toBeDisabled();
   });
 
-  it('maps the drawn end to the player standing there after a swap', async () => {
+  it('the winner chooses to serve; the opponent chooses the end (Swap sides); Start sends both', async () => {
+    const onStart = setup(1); // seed 1: Igor wins the lot
+    toss();
+    await advance(5000);
+    pick(choice('Igor'), 'Serve');
+    expect(screen.getByText('Anna chooses the end: swap sides if needed.')).toBeInTheDocument();
+    expect(screen.getByTestId('serve-ball')).toHaveAttribute('data-side', 'right');
+    expect(screen.getByRole('status')).toHaveTextContent('Igor serves first');
+    swap();
+    fireEvent.click(start());
+    expect(onStart).toHaveBeenCalledWith({ firstServer: 'B', leftSide: 'B' });
+  });
+
+  it('the winner chooses to receive: the opponent serves', async () => {
+    const onStart = setup(1);
+    toss();
+    await advance(5000);
+    pick(choice('Igor'), 'Receive');
+    expect(screen.getByText('Anna chooses the end: swap sides if needed.')).toBeInTheDocument();
+    fireEvent.click(start());
+    expect(onStart).toHaveBeenCalledWith({ firstServer: 'A', leftSide: 'A' });
+  });
+
+  it('the winner chooses the end; Start waits until the opponent chooses to serve or to receive', async () => {
+    const onStart = setup(1);
+    toss();
+    await advance(5000);
+    pick(choice('Igor'), 'End');
+    expect(screen.getByText('Igor chooses the end: swap sides if needed.')).toBeInTheDocument();
+    expect(start()).toBeDisabled();
+    swap(); // Igor takes the left end
+    pick(choice('Anna'), 'Receive');
+    fireEvent.click(start());
+    expect(onStart).toHaveBeenCalledWith({ firstServer: 'B', leftSide: 'B' });
+    pick(choice('Anna'), 'Serve');
+    fireEvent.click(start());
+    expect(onStart).toHaveBeenLastCalledWith({ firstServer: 'A', leftSide: 'B' });
+  });
+
+  it('the lot is won by the player standing at the drawn end after a swap', async () => {
     const expected = drawToss(seededRandom(7));
     const onStart = setup(7);
     swap();
     toss();
     await advance(5000);
-    fireEvent.click(start());
     // Igor stands on the left after the swap.
-    const server = expected.serving === 'left' ? 'B' : 'A';
-    expect(onStart).toHaveBeenCalledWith({ firstServer: server, leftSide: 'B' });
+    const winner = expected.lotEnd === 'left' ? 'Igor' : 'Anna';
+    pick(choice(winner), 'Serve');
+    fireEvent.click(start());
+    expect(onStart).toHaveBeenCalledWith({
+      firstServer: winner === 'Igor' ? 'B' : 'A',
+      leftSide: 'B',
+    });
+  });
+
+  it('a tap on a half after the lot overrides it by hand', async () => {
+    const onStart = setup(1);
+    toss();
+    await advance(5000);
+    fireEvent.click(half('Anna'));
+    expect(screen.queryByRole('group', { name: /won the toss/ })).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('Anna serves first');
+    fireEvent.click(start());
+    expect(onStart).toHaveBeenCalledWith({ firstServer: 'A', leftSide: 'A' });
   });
 
   it('each flight hops over the net within one scene beat', async () => {
@@ -127,40 +189,42 @@ describe('TossControl', () => {
     }
   });
 
-  it('a tap during the toss jumps to the result', async () => {
-    const expected = drawToss(seededRandom(1));
-    setup(1);
+  it('a tap during the toss jumps to the drawn lot, never to the tapped half', async () => {
+    setup(1); // seed 1: the right end, Igor
     toss();
     await advance(100);
     expect(screen.getByTestId('toss')).toHaveAttribute('data-toss', 'tossing');
     fireEvent.click(half('Anna'));
     await advance(20);
     expect(screen.getByTestId('toss')).toHaveAttribute('data-toss', 'skipped');
-    expect(screen.getByTestId('serve-ball')).toHaveAttribute('data-side', expected.serving);
-    expect(start()).toBeEnabled();
+    expect(choice('Igor')).toBeInTheDocument();
+    expect(half('Anna')).toHaveAttribute('aria-pressed', 'false');
+    expect(start()).toBeDisabled();
   });
 
-  it('under reduced motion shows the result at once and animates nothing', async () => {
+  it('under reduced motion shows the lot at once and animates nothing', async () => {
     reducedMotion.value = true;
-    const expected = drawToss(seededRandom(1));
     setup(1);
     toss();
     await advance(20);
-    expect(screen.getByTestId('serve-ball')).toHaveAttribute('data-side', expected.serving);
+    expect(choice('Igor')).toBeInTheDocument();
     expect(animateSpy).not.toHaveBeenCalled();
   });
 
-  it('two tosses draw from the same source in turn', async () => {
+  it('a second toss draws the source’s next lot and drops the choices', async () => {
     const source = seededRandom(3);
     const first = drawToss(source);
     const second = drawToss(source);
+    const winner = (end: 'left' | 'right') => (end === 'left' ? 'Anna' : 'Igor');
     setup(3);
     toss();
     await advance(5000);
-    expect(screen.getByTestId('serve-ball')).toHaveAttribute('data-side', first.serving);
+    pick(choice(winner(first.lotEnd)), 'Serve');
+    expect(start()).toBeEnabled();
     toss();
     expect(screen.getByTestId('toss-ball')).toHaveAttribute('data-bounces', String(second.bounces));
     await advance(5000);
-    expect(screen.getByTestId('serve-ball')).toHaveAttribute('data-side', second.serving);
+    expect(choice(winner(second.lotEnd))).toBeInTheDocument();
+    expect(start()).toBeDisabled();
   });
 });

@@ -9,12 +9,14 @@ import { cspViolations, openStory, overflowOf, recordCspViolations } from './cat
 // pauses the page clock so the flights wait for the test.
 //
 // The toss stories draw from seededRandom(1) (apps/web/src/catalog/stories/new-match.stories.tsx): its first toss
-// is the right end after 7 bounces, its second the right end after 11 (drawToss; toss.spec.ts pins the draw).
+// is the right end after 7 bounces, its second the right end after 11 (drawToss; toss.spec.ts pins the draw). The
+// player at the drawn end wins the lot and chooses serve, receive or the end; the opponent takes the other choice
+// (Law 2.13.1–2.13.2).
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 const T0 = new Date('2026-01-01T00:00:00Z');
-const FIRST = { serving: 'right', bounces: 7 };
-const SECOND = { serving: 'right', bounces: 11 };
+const FIRST = { lotEnd: 'right', bounces: 7 };
+const SECOND = { lotEnd: 'right', bounces: 11 };
 
 type Toss = { bounces: string | null; flights: string[]; moved: boolean };
 type RecWindow = Window & { __tosses?: Toss[] };
@@ -52,6 +54,9 @@ const count = (n: number) => Array.from({ length: n }, (_, i) => String(i + 1));
 const toss = (page: Page) => page.getByTestId('toss');
 const half = (page: Page, name: string) =>
   page.getByRole('button', { name: `${name} serves first` });
+/** The choice row of the player who chooses now ("<name> won the toss and chooses" / "<name> chooses"). */
+const choice = (page: Page, name: string) =>
+  page.getByRole('group', { name: new RegExp(`^${name} (won the toss and )?chooses$`) });
 const field = (page: Page, name: string, game: number) =>
   page.getByRole('textbox', { name: `${name}, game ${game}` });
 
@@ -101,7 +106,9 @@ test('settings send the format and the preset rules', async ({ page }) => {
   await expectClean(page, styles);
 });
 
-test('Random toss flies exactly the drawn bounces and serves the drawn end', async ({ page }) => {
+test('Random toss flies exactly the drawn bounces; the drawn end wins the lot and chooses to serve', async ({
+  page,
+}) => {
   await openStory(page, 'new-match/toss');
   const styles = await styleCount(page);
   const start = page.getByRole('button', { name: 'Start match' });
@@ -111,7 +118,13 @@ test('Random toss flies exactly the drawn bounces and serves the drawn end', asy
   expect(await tosses(page)).toEqual([
     { bounces: String(FIRST.bounces), flights: count(FIRST.bounces), moved: true },
   ]);
-  await expect(page.getByTestId('serve-ball')).toHaveAttribute('data-side', FIRST.serving);
+  // Igor stands at the right end: he won the lot; nobody serves before his choice
+  await expect(half(page, 'Igor')).toContainText('Won the toss');
+  await expect(page.getByTestId('serve-ball')).toHaveCount(0);
+  await expect(start).toBeDisabled();
+  await choice(page, 'Igor').getByRole('button', { name: 'Serve' }).click();
+  await expect(page.getByText('Anna chooses the end: swap sides if needed.')).toBeVisible();
+  await expect(page.getByTestId('serve-ball')).toHaveAttribute('data-side', FIRST.lotEnd);
   await expect(half(page, 'Igor')).toHaveAttribute('aria-pressed', 'true');
   await expect(half(page, 'Anna')).toHaveAttribute('aria-pressed', 'false');
   await start.click();
@@ -122,7 +135,7 @@ test('Random toss flies exactly the drawn bounces and serves the drawn end', asy
   await expectClean(page, styles);
 });
 
-test('a tap skips the toss to its result; after Swap sides the drawn end is the other player', async ({
+test('a tap skips the toss to its lot; after Swap sides the other player wins, chooses the end, the opponent receives', async ({
   page,
 }) => {
   // timers wait for the test: the toss cannot land on its own before the tap
@@ -134,8 +147,9 @@ test('a tap skips the toss to its result; after Swap sides the drawn end is the 
   await expect(toss(page)).toHaveAttribute('data-toss', 'tossing');
   await half(page, 'Anna').click();
   await expect(toss(page)).toHaveAttribute('data-toss', 'skipped');
-  // the skip settles every flight at once and serves the drawn end, never the tapped half
-  await expect(half(page, 'Igor')).toHaveAttribute('aria-pressed', 'true');
+  // the skip settles every flight at once and shows the drawn lot, never the tapped half
+  await expect(choice(page, 'Igor')).toBeVisible();
+  await expect(half(page, 'Anna')).toHaveAttribute('aria-pressed', 'false');
   expect((await tosses(page))[0]?.flights.at(-1)).toBe(String(FIRST.bounces));
   await expect(page.locator('[data-start]')).toHaveAttribute('data-start', '');
 
@@ -148,8 +162,12 @@ test('a tap skips the toss to its result; after Swap sides the drawn end is the 
     flights: count(SECOND.bounces),
     moved: true,
   });
-  // Anna stands on the right after the swap
-  await expect(page.getByTestId('serve-ball')).toHaveAttribute('data-side', SECOND.serving);
+  // Anna stands on the right after the swap: she wins the lot and chooses the end she is at
+  await choice(page, 'Anna').getByRole('button', { name: 'End' }).click();
+  await expect(page.getByText('Anna chooses the end: swap sides if needed.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start match' })).toBeDisabled();
+  await choice(page, 'Igor').getByRole('button', { name: 'Receive' }).click();
+  await expect(page.getByTestId('serve-ball')).toHaveAttribute('data-side', SECOND.lotEnd);
   await expect(half(page, 'Anna')).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Start match' }).click();
   await expect(page.locator('[data-start]')).toHaveAttribute(
