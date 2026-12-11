@@ -8,7 +8,10 @@ const link = 'inline-flex min-h-12 min-w-12 items-center justify-center px-2 und
 
 function groupsOf(stories: readonly Story[]): Map<string, Story[]> {
   const groups = new Map<string, Story[]>();
-  for (const story of stories) groups.set(story.group, [...(groups.get(story.group) ?? []), story]);
+  for (const story of stories) {
+    const group = story.group ?? story.id.split('/')[0] ?? '';
+    groups.set(group, [...(groups.get(group) ?? []), story]);
+  }
   return groups;
 }
 

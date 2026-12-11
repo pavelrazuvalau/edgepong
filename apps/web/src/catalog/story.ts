@@ -8,7 +8,10 @@ import type { ReactNode } from 'react';
 export type Story = {
   id: string;
   title: string;
-  group: string;
+  /** Removed in the catalog-navigation plan's Task 2, once files are grouped by folder. */
+  group?: string;
   surface: 'page' | 'table';
+  /** `'screen'` stories open overlays or lock scroll and are shown only on their own page. Default `'inline'`. */
+  layout?: 'inline' | 'screen';
   render: () => ReactNode;
 };
