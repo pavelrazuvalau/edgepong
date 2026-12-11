@@ -1,14 +1,11 @@
 import type { PlayerView } from '@edgepong/contracts';
-import { scoringPresets, type MatchOutcome, type MatchRules } from '@edgepong/domain/scoring';
-import { useEffect, useState, type ReactNode } from 'react';
-import { EnterResultForm, useRecordResult } from '../../features/record-result';
+import { scoringPresets, type MatchRules } from '@edgepong/domain/scoring';
+import { useState, type ReactNode } from 'react';
+import { EnterResultForm } from '../../features/record-result';
 import { MatchSettings, TossControl, type Settings } from '../../features/start-match';
-import { CoreProvider } from '../../shared/api/core';
 import '../../shared/i18n';
 import { seededRandom } from '../../shared/lib/random';
-import { MatchSummary } from '../../widgets/match-summary';
 import type { Story } from '../story';
-import { newMatchWorld, type NewMatchWorld } from './new-match-world';
 
 const rulesOf = (preset: 'ittf-11' | 'legacy-21', gamesToWin: 1 | 2 | 3 | 4): MatchRules => {
   const found = scoringPresets.get(preset);
@@ -91,66 +88,6 @@ function EnterStory({ names, rules }: { names: typeof NAMES; rules: MatchRules }
   );
 }
 
-function EnteredSummary(props: { world: NewMatchWorld; outcome: MatchOutcome; back: () => void }) {
-  const { world, outcome, back } = props;
-  const input = useRecordResult({
-    leagueId: world.leagueId,
-    players: world.players,
-    names: NAMES,
-    rules: rulesOf('ittf-11', 2),
-    rated: true,
-    outcome,
-    back,
-  });
-  return (
-    <div className="bg-table-deep text-line min-h-dvh">
-      <MatchSummary input={input} onPlayAgain={() => undefined} onBackToLeague={() => undefined} />
-    </div>
-  );
-}
-
-/**
- * Enter result → summary over a real in-memory core. The form stays mounted (hidden) while the summary shows, so
- * Back keeps the typed values; Confirm records the result.
- */
-function EnteredFlowStory() {
-  const [world, setWorld] = useState<NewMatchWorld | null>(null);
-  const [failed, setFailed] = useState<string | null>(null);
-  const [outcome, setOutcome] = useState<MatchOutcome | null>(null);
-  useEffect(() => {
-    let live = true;
-    newMatchWorld().then(
-      (w) => {
-        if (live) setWorld(w);
-      },
-      (error: unknown) => {
-        if (live) setFailed(error instanceof Error ? error.message : String(error));
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, []);
-  if (failed !== null) {
-    return (
-      <p role="alert" className="p-4">
-        {`catalog: the new-match world was not built: ${failed}`}
-      </p>
-    );
-  }
-  if (world === null) return <div data-catalog-pending className="h-dvh" />;
-  return (
-    <CoreProvider core={world.core} ctx={world.ctx} ids={world.ids}>
-      <div className="grid min-h-dvh" hidden={outcome !== null}>
-        <EnterResultForm rules={rulesOf('ittf-11', 2)} names={NAMES} onContinue={setOutcome} />
-      </div>
-      {outcome === null ? null : (
-        <EnteredSummary world={world} outcome={outcome} back={() => setOutcome(null)} />
-      )}
-    </CoreProvider>
-  );
-}
-
 const story = (
   id: string,
   title: string,
@@ -185,8 +122,5 @@ export const newMatchStories: Story[] = [
   )),
   story('enter-result-bo7', 'Enter result: Bo7 to 21, long names', 'page', () => (
     <EnterStory names={LONG} rules={rulesOf('legacy-21', 4)} />
-  )),
-  story('entered-flow', 'Enter result → summary → Confirm (in-memory core)', 'page', () => (
-    <EnteredFlowStory />
   )),
 ];

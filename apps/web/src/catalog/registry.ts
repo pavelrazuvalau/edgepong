@@ -6,6 +6,7 @@ import { scorerStories } from './stories/scorer.stories';
 import { summaryStories } from './stories/summary.stories';
 import { newMatchStories } from './stories/new-match.stories';
 import { foundationsStories } from './stories/foundations.stories';
+import { flowStories } from './flows/flows.stories';
 import type { Story } from './story';
 
 export type { Story } from './story';
@@ -47,3 +48,4 @@ registerStories(tableStories);
 registerStories(scorerStories);
 registerStories(summaryStories);
 registerStories(newMatchStories);
+registerStories(flowStories);

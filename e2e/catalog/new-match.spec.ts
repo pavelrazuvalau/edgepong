@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { cspViolations, openStory, overflowOf, recordCspViolations } from './catalog-page.js';
 
 // The new-match screens in a real browser WITH motion (no reduced-motion emulation): settings, the fair toss and
-// the enter-result form, then an entered result through the summary into the in-memory core. Nothing races real
+// the enter-result form (the entered result through the summary into the core: flows.spec.ts). Nothing races real
 // time: the toss marks how it ended (`data-toss`: 'done' | 'skipped'), a MutationObserver installed before the page
 // runs records every flight the toss ball counts (`data-flights`) and whether Motion moved it, and the skip test
 // pauses the page clock so the flights wait for the test.
@@ -246,39 +246,4 @@ test.describe('at 320 px', () => {
     await expect(page.getByRole('button', { name: 'Continue' })).toBeEnabled();
     await expectClean(page, styles);
   });
-});
-
-test('an entered result: Continue → summary, Back keeps the typed games, Confirm records it', async ({
-  page,
-}) => {
-  await openStory(page, 'new-match/entered-flow');
-  const styles = await styleCount(page);
-  const scores = [
-    ['11', '7'],
-    ['9', '11'],
-    ['11', '5'],
-  ];
-  for (const [i, [a = '', b = '']] of scores.entries()) {
-    await field(page, 'Anna', i + 1).fill(a);
-    await field(page, 'Igor', i + 1).fill(b);
-  }
-  await page.getByRole('button', { name: 'Continue' }).click();
-  const summary = page.getByRole('region', { name: 'Match result' });
-  await expect(summary).toHaveAttribute('data-story-end', 'done');
-  await expect(page.getByRole('list', { name: 'Games' }).getByRole('listitem')).toHaveCount(3);
-
-  await page.getByRole('button', { name: 'Back to scoring' }).click();
-  await expect(summary).toHaveCount(0);
-  await expect(field(page, 'Anna', 3)).toHaveValue('11');
-  await expect(field(page, 'Igor', 3)).toHaveValue('5');
-  await expect(page.getByTestId('result-total')).toHaveText('2 : 1');
-
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(summary).toHaveAttribute('data-story-end', 'done');
-  await page.getByRole('button', { name: 'Confirm result' }).click();
-  const elo = page.getByRole('group', { name: 'Rating change' });
-  await expect(elo).toBeVisible();
-  await expect(elo).toContainText('1500 →');
-  await expect(page.getByRole('button', { name: 'Play again' })).toBeVisible();
-  await expectClean(page, styles);
 });
