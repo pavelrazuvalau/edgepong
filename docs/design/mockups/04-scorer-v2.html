@@ -279,8 +279,8 @@
 </style>
 
 <div class="S">
-<h2>Шаг 3, версия 2: судейская шторка и итог матча</h2>
-<p class="subtitle">Причины очка убраны с панели. Игроки — отдельными секциями: тайм-аут и карточки у каждого свои. Победитель выделен.</p>
+<h2>Step 3, version 2: the referee sheet and the match summary</h2>
+<p class="subtitle">Point reasons are removed from the panel. Players get separate sections: each has their own time-out and cards. The winner is highlighted.</p>
 
 <div class="grid">
   <div>
@@ -300,7 +300,7 @@
         <div class="row"><span>Let</span><span>Server is…</span><span>Expedite</span><span>Retired / walkover…</span></div>
       </div>
     </div>
-    <div class="cap"><b>Судейская шторка, v2</b>Секция на каждого игрока, порядок = как стоят у стола. Тайм-аут после использования гаснет (один на матч). Карточка — следующая по правилам: после жёлтой у Анны вместо «Yellow» уже «Yellow-red»; полученные карточки — значками у имени.</div>
+    <div class="cap"><b>Referee sheet, v2</b>One section per player, in the order they stand at the table. The time-out greys out once used (one per match). The card is the next one by the rules: after Anna's yellow it shows "Yellow-red" instead of "Yellow"; cards received appear as badges by the name.</div>
   </div>
 
   <div>
@@ -315,16 +315,16 @@
       <div class="elo"><div>Anna<b class="up">+12</b>→ 1612</div><div>Igor<b class="dn">−12</b>→ 1532</div></div>
       <div class="acts"><span class="pri">Confirm result</span><span>Edit result</span><span>Back to league</span></div>
     </div>
-    <div class="cap"><b>Итог матча, v2</b>Тот же стол: половина победителя «загорается» синим от сетки, на неё падает оранжевый мяч; проигравший приглушён. Имя победителя — крупно. Выигранные геймы подсвечены. <span class="replay" onclick="replay()">▶ повторить анимацию</span></div>
+    <div class="cap"><b>Match summary, v2</b>The same table: the winner's half "lights up" blue from the net and an orange ball drops onto it; the loser is muted. The winner's name is large. Won games are highlighted. <span class="replay" onclick="replay()">▶ replay the animation</span></div>
   </div>
 </div>
 
-<h3 style="margin-top:26px">Что я нашёл про судейские пульты</h3>
+<h3 style="margin-top:26px">What I found about referee consoles</h3>
 <ul style="font-size:13px; line-height:1.6; max-width:900px">
-  <li>Официальный бланк счёта ITTF фиксирует только очки, тайм-ауты и карточки по каждому игроку — <b>причин очка там нет</b>. Это совпадает с твоей интуицией: судья просто отдаёт очко стороне.</li>
-  <li>Готовые электронные табло (TT Pro Scorer, T.T. Digital Score, smartscore) — тоже «очко левому / правому + назад», тайм-аут иногда долгим нажатием. Карточек у них нет вовсе.</li>
-  <li>На GitHub заметных проектов судейского пульта нет — в основном простые табло на 1–25 звёзд. Брать там нечего, кроме подтверждения: «две большие кнопки + undo» — стандарт.</li>
-  <li>Единственная причина очка, которая влияет на игру, — 13 возвратов в режиме expedite. Её даст отдельная кнопка-счётчик ответных ударов, появляющаяся только при включённом expedite. Ядро менять не нужно (причина в событии и так необязательная).</li>
+  <li>The official ITTF score sheet records only points, time-outs and cards per player - <b>there are no point reasons on it</b>. This matches your intuition: the referee simply gives the point to a side.</li>
+  <li>Ready-made electronic scoreboards (TT Pro Scorer, T.T. Digital Score, smartscore) are also "point to left / right + back", with a time-out sometimes on a long press. They have no cards at all.</li>
+  <li>There are no notable referee-console projects on GitHub - mostly simple scoreboards with 1-25 stars. Nothing to borrow except confirmation: "two big buttons + undo" is the standard.</li>
+  <li>The only point reason that affects play is 13 returns in expedite mode. A separate counter button for returns will cover it, appearing only when expedite is on. The core needs no change (the reason in the event is optional anyway).</li>
 </ul>
 </div>
 

@@ -270,7 +270,7 @@
 </style>
 
 <div class="S">
-<h2>Доработки: график Elo, навигация по сетке, розыгрыш на первом экране</h2>
+<h2>Refinements: Elo chart, bracket navigation, a rally on the first screen</h2>
 
 <div class="grid">
   <!-- 1. Chart -->
@@ -283,9 +283,9 @@
         <div class="tip" id="tip"></div>
       </div>
       <div class="addm" onclick="addMatch()">Simulate: Anna wins another match</div>
-      <div class="cap" style="padding:0 12px">Касание/наведение на точку — матч и Δ.</div>
+      <div class="cap" style="padding:0 12px">Tap/hover on a point - the match and the delta.</div>
     </div>
-    <div class="cap" style="max-width:260px"><b>1. Анимированный график Elo</b>При открытии линия прорисовывается слева направо, под ней проявляется лёгкая заливка, последняя точка (оранжевая) «приземляется» с отскоком. Новый матч — линия плавно дорастает на один шаг, ось пересчитывается, число Elo досчитывает. <span class="replay" onclick="drawChart(true)">▶ повторить</span></div>
+    <div class="cap" style="max-width:260px"><b>1. Animated Elo chart</b>On opening the line is drawn left to right, a light fill appears under it, and the last point (orange) "lands" with a bounce. A new match - the line grows by one step, the axis is recomputed, the Elo number counts up. <span class="replay" onclick="drawChart(true)">▶ replay</span></div>
   </div>
 
   <!-- 2. Bracket -->
@@ -299,7 +299,7 @@
         <div class="ctl"><span onclick="zoomBy(1.25)">+</span><span onclick="zoomBy(0.8)">−</span><span onclick="fit()" title="Fit">⤢</span></div>
       </div>
     </div>
-    <div class="cap" style="max-width:260px"><b>2. Сетка: масштаб и перемещение</b>Сетка не сжимается — это «холст». Тянуть пальцем/мышью; щипок или колесо — масштаб вокруг точки; двойное касание — приблизить раунд. Кнопки: +, −, «вписать всё». Быстрые переходы «Live» и «My match» плавно подлетают к матчу. Мини-карта показывает, где ты.</div>
+    <div class="cap" style="max-width:260px"><b>2. Bracket: zoom and pan</b>The bracket does not shrink - it is a "canvas". Drag with a finger/mouse; pinch or wheel zooms around a point; a double tap zooms into a round. Buttons: +, -, "fit all". The quick jumps "Live" and "My match" fly smoothly to the match. A mini-map shows where you are.</div>
   </div>
 
   <!-- 3. Rally -->
@@ -311,11 +311,11 @@
       <div class="inp">Your name: <b>Pavel</b></div>
       <div class="go">Start</div>
     </div>
-    <div class="cap" style="max-width:260px"><b>3. Розыгрыш на первом экране</b>Стол сверху. Каждый удар — новая траектория: случайные скорость, высота, точка отскока и боковое вращение (дуга). Высота мяча видна по тени и размеру; на каждой стороне — один отскок с тающей отметкой; над сеткой мяч всегда выше неё. Розыгрыш бесконечный: каждый удар начинается там, где закончился прошлый, — мяч не «прыгает».</div>
+    <div class="cap" style="max-width:260px"><b>3. A rally on the first screen</b>The table is on top. Every shot is a new trajectory: random speed, height, bounce point and side spin (an arc). The ball's height shows in its shadow and size; there is one bounce on each side with a fading mark; over the net the ball is always above it. The rally is endless: each shot starts where the last one ended - the ball never "jumps".</div>
   </div>
 </div>
 
-<h3 style="margin-top:26px">Розыгрыш крупнее (для оценки физики)</h3>
+<h3 style="margin-top:26px">A larger rally (to judge the physics)</h3>
 <div class="wide"><canvas id="rally2" style="width:100%;height:100%;display:block"></canvas></div>
 </div>
 

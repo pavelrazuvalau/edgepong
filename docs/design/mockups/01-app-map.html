@@ -240,8 +240,8 @@
   .chip { font-size:11px; background:#262626; border-radius:6px; padding:3px 7px; }
 </style>
 
-<h2>Шаг 1. Карта приложения (локальный режим) и навигация</h2>
-<p class="subtitle">Экраны выведены из операций ядра (app-core). Синие — пилот (фаза 6), пунктир — онлайн-фазы, сейчас только отмечены. Подписи в UI — на английском (MVP).</p>
+<h2>Step 1. App map (local mode) and navigation</h2>
+<p class="subtitle">Screens are derived from the core operations (app-core). Blue = pilot (phase 6), dashed = online phases, only marked for now. UI labels are in English (MVP).</p>
 
 <div class="map">
   <div class="node core"><b>First run</b>Welcome → mode: Local<br>Your name (profile = «me»)<br>Storage notice (LM-4)<br><small>set-up-profile</small></div>
@@ -265,7 +265,7 @@
   <div class="node later"><b>Public tournament page</b>online</div>
 </div>
 
-<h3>Как устроить навигацию? Рейтинг живёт только внутри лиги — это главный вопрос.</h3>
+<h3>How should navigation work? Rating lives only inside a league - that is the key question.</h3>
 <div class="cards">
   <div class="card" data-choice="a" onclick="toggleSelect(this)">
     <div class="card-image">
@@ -281,9 +281,9 @@
       </div>
     </div>
     <div class="card-body">
-      <h3>A. Список лиг → внутрь лиги</h3>
-      <p>Классическая иерархия: главная = лиги, внутри лиги свои вкладки.</p>
-      <p>➕ Просто, понятно. ➖ Лишний шаг до «New match» каждый раз; две разные панели вкладок.</p>
+      <h3>A. League list → inside a league</h3>
+      <p>Classic hierarchy: home = leagues, each league has its own tabs.</p>
+      <p>➕ Simple and clear. ➖ An extra step to "New match" every time; two different tab bars.</p>
     </div>
   </div>
 
@@ -301,9 +301,9 @@
       </div>
     </div>
     <div class="card-body">
-      <h3>B. Переключатель лиги сверху + вкладки (рекомендую)</h3>
-      <p>Как «рабочие пространства»: открывается последняя лига, переключение — по названию сверху.</p>
-      <p>➕ Рейтинг и «+ Match» сразу на экране; одна панель вкладок; на планшете/ПК вкладки → боковая панель. ➖ Нужно аккуратно показывать, в какой ты лиге.</p>
+      <h3>B. League switcher on top + tabs (recommended)</h3>
+      <p>Like "workspaces": the last league opens, and you switch by the name at the top.</p>
+      <p>➕ Rating and "+ Match" are right on screen; one tab bar; on tablet/desktop the tabs become a side panel. ➖ It must be clear which league you are in.</p>
     </div>
   </div>
 
@@ -321,13 +321,13 @@
       </div>
     </div>
     <div class="card-body">
-      <h3>C. «Сначала действие»</h3>
-      <p>Главная — большая кнопка матча, текущий live-матч, недавнее.</p>
-      <p>➕ Самый быстрый путь в обеденный перерыв. ➖ Лига на втором плане, хотя рейтинг — её; турниры прячутся.</p>
+      <h3>C. "Action first"</h3>
+      <p>Home is a big match button, the current live match, recent items.</p>
+      <p>➕ Fastest path during a lunch break. ➖ The league moves to the background although the rating belongs to it; tournaments are hidden.</p>
     </div>
   </div>
 </div>
-<p class="subtitle">Кликните вариант, который ближе; комментарии — в терминале. Если в карте чего-то не хватает — тоже скажите.</p>
+<p class="subtitle">Click the variant you prefer; comments go in the terminal. If the map is missing something, say so too.</p>
 
 </div></div>
 </body>

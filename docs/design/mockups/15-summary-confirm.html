@@ -271,21 +271,21 @@
 </style>
 
 <div class="S">
-<h2>Итог матча = экран подтверждения (шрифт Fira)</h2>
-<p class="subtitle">История геймов и удар → кнопки <b>Confirm result</b> / <b>Back to scoring</b> → нажмите Confirm: сохранение с анимацией → такт Elo → финальные действия.</p>
+<h2>Match summary = confirmation screen (Fira font)</h2>
+<p class="subtitle">Game history and the shot → the buttons <b>Confirm result</b> / <b>Back to scoring</b> → press Confirm: saving with animation → the Elo beat → the final actions.</p>
 <div class="grid">
-  <div><div class="ph" id="L"></div><div class="cap"><b>Победитель слева</b><span class="replay" onclick="play('L')">▶ сначала</span></div></div>
-  <div><div class="ph" id="R"></div><div class="cap"><b>Победитель справа</b><span class="replay" onclick="play('R')">▶ сначала</span></div></div>
+  <div><div class="ph" id="L"></div><div class="cap"><b>Winner on the left</b><span class="replay" onclick="play('L')">▶ from the start</span></div></div>
+  <div><div class="ph" id="R"></div><div class="cap"><b>Winner on the right</b><span class="replay" onclick="play('R')">▶ from the start</span></div></div>
   <div style="max-width:420px;font-size:13px;line-height:1.6">
-    <h3 style="margin-top:0">Порядок</h3>
+    <h3 style="margin-top:0">Order</h3>
     <ol style="padding-left:18px">
-      <li>Геймы по одному со счётом → удар через сетку → черта у победителя.</li>
-      <li>Появляются кнопки: <b>Confirm result</b> (сохранить) и <b>Back to scoring</b> (отменить решающее очко и вернуться на пульт). До подтверждения матч не записан.</li>
-      <li>Confirm → кнопки уступают место загрузке: мяч подпрыгивает на линии, как перед подачей, «Saving…». Показывается, пока идёт сохранение, но не меньше ~0.5 с — чтобы шаг читался, а не мигал.</li>
-      <li>Мяч «ловится», выезжает Elo: Δ досчитывает, затем «1600 → 1612».</li>
-      <li>Финальные действия: <b>Play again</b> (те же игроки и формат → жеребьёвка) и <b>Back to league</b>.</li>
+      <li>Games one by one with the score → the shot over the net → the line by the winner.</li>
+      <li>The buttons appear: <b>Confirm result</b> (save) and <b>Back to scoring</b> (undo the deciding point and return to the remote). Until confirmed, the match is not recorded.</li>
+      <li>Confirm → the buttons give way to loading: the ball bounces on the line as before a serve, "Saving...". Shown while the save runs, but for at least ~0.5 s - so the step reads instead of flickering.</li>
+      <li>The ball is "caught", Elo slides in: the delta counts up, then "1600 → 1612".</li>
+      <li>Final actions: <b>Play again</b> (the same players and format → toss) and <b>Back to league</b>.</li>
     </ol>
-    <p>Касание до кнопок пропускает историю к кнопкам; после Confirm — пропускает Elo к финалу. «Уменьшить движение» — кадры без движения, загрузка — текстом.</p>
+    <p>A tap before the buttons skips the history to the buttons; after Confirm it skips Elo to the end. "Reduce motion" - frames without movement, loading shown as text.</p>
   </div>
 </div>
 </div>

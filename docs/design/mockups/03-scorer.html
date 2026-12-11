@@ -289,8 +289,8 @@
 </style>
 
 <div class="S">
-<h2>Шаг 3. Экран счёта и его состояния (направление A)</h2>
-<p class="subtitle">Экран — это стол, как его видит человек у сетки. Левая половина = игрок слева у настоящего стола. <b>Первый макет живой:</b> доведите гейм до 11 — увидите конец гейма и смену сторон.</p>
+<h2>Step 3. The scoring screen and its states (direction A)</h2>
+<p class="subtitle">The screen is the table as seen by a person standing at the net. The left half = the player on the left at a real table. <b>The first mock-up is live:</b> play a game to 11 and you will see the game end and the sides switch.</p>
 
 <div class="grid">
   <div>
@@ -303,7 +303,7 @@
       <div class="ft"><span class="main" onclick="undo()">↶ Undo</span><span>Referee</span><span>Edit</span></div>
       <div class="ov" id="ov"><div class="t" id="ovt">Game to Anna</div><div class="s" id="ovs">11 : 8 · games 1 : 0</div><div class="s">Change ends</div><div class="btn" onclick="nextGame()">Next game</div></div>
     </div>
-    <div class="cap"><b>1. Кнопки (по умолчанию)</b>Вся половина — кнопка «+1». Undo — самая заметная из нижних, большая и под большим пальцем. Мяч показывает подачу и переезжает по правилам (каждые 2 очка, при 10:10 — каждое).</div>
+    <div class="cap"><b>1. Buttons (default)</b>The whole half is a "+1" button. Undo is the most prominent of the bottom controls, large and under the thumb. The ball shows the serve and moves by the rules (every 2 points, every point at 10:10).</div>
   </div>
 
   <div>
@@ -321,7 +321,7 @@
         <div class="chips"><span>Expedite</span><span>Retired / walkover…</span></div>
       </div>
     </div>
-    <div class="cap"><b>2. Судейская панель</b>Шторка снизу поверх стола (LV-9). Всё редкое — здесь, чтобы обычный счёт оставался «одно касание». Карты сразу добавляют штрафные очки по правилам.</div>
+    <div class="cap"><b>2. Referee panel</b>A sheet from the bottom over the table (LV-9). Everything rare lives here so that normal scoring stays "one touch". Cards add penalty points straight away, by the rules.</div>
   </div>
 
   <div>
@@ -330,10 +330,10 @@
       <div class="er"><span class="g">Game 1</span><span class="v">11</span>:<span class="v">8</span><span style="margin-left:auto;opacity:.6">Anna</span></div>
       <div class="er"><span class="g">Game 2</span><span class="v">9</span>:<span class="v">11</span><span style="margin-left:auto;opacity:.6">Igor</span></div>
       <div class="er cur"><span class="g">Game 3</span><span class="st">−</span><span class="v">5</span><span class="st">+</span>:<span class="st">−</span><span class="v">3</span><span class="st">+</span></div>
-      <div class="note">Начали записывать поздно? Внесите сыгранные геймы и текущий счёт — приложение добавит очки само, подачу посчитает по правилам. Кто подавал первым — спросит один раз.</div>
+      <div class="note">Started recording late? Enter the games already played and the current score - the app adds the points itself and works out the serve by the rules. It asks once who served first.</div>
       <div class="apply">Apply score</div>
     </div>
-    <div class="cap"><b>3. Правка счёта</b>Для позднего старта и исправлений. Под капотом — пачка обычных событий-очков (ядро уже это умеет); законченные геймы до конца матча правятся откатом, после — исправлением результата.</div>
+    <div class="cap"><b>3. Edit score</b>For a late start and corrections. Under the hood it is a batch of ordinary point events (the core already supports this); finished games are fixed by undo until the end of the match, and afterwards by correcting the result.</div>
   </div>
 
   <div>
@@ -347,11 +347,11 @@
       </div>
       <div class="acts"><span class="pri">Confirm result</span><span>Edit result</span><span>Back to league</span></div>
     </div>
-    <div class="cap"><b>4. Итог матча</b>Матч завершается сам. Здесь — счёт, геймы, изменение Elo. «Confirm result» — подтверждение (в ядре уже обязательно, MT-7); позже рядом появятся «Dispute» и подтверждение соперником с его устройства.</div>
+    <div class="cap"><b>4. Match summary</b>The match finishes by itself. Here: the score, games, the Elo change. "Confirm result" is the confirmation (already mandatory in the core, MT-7); later "Dispute" and confirmation by the opponent from their device will appear next to it.</div>
   </div>
 </div>
 
-<h3 style="margin-top:28px">Пульт на планшете / ПК (landscape)</h3>
+<h3 style="margin-top:28px">Remote on a tablet / desktop (landscape)</h3>
 <div class="grid">
   <div>
     <div class="tab">
@@ -362,10 +362,10 @@
       </div>
       <div class="side"><span class="h">Referee</span><span>Let</span><span>Point reason…</span><span>Timeout</span><span>Cards…</span><span>Expedite</span><span>Server is…</span><span>Retired / walkover…</span></div>
     </div>
-    <div class="cap" style="max-width:520px"><b>5. Режим пульта</b>Тот же стол, судейская панель всегда открыта сбоку — для третьего человека, который ведёт матч целиком. Переключается сам по ширине экрана.</div>
+    <div class="cap" style="max-width:520px"><b>5. Remote mode</b>The same table, with the referee panel always open at the side - for a third person who runs the whole match. It switches by itself based on screen width.</div>
   </div>
 </div>
-<p class="subtitle" style="margin-top:20px">Что поправить? Особенно: расположение Undo, судейская шторка vs отдельный экран, и состав итогового экрана.</p>
+<p class="subtitle" style="margin-top:20px">What to change? Especially: the Undo position, the referee sheet vs a separate screen, and the contents of the summary screen.</p>
 </div>
 
 <script>

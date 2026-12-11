@@ -293,10 +293,10 @@
 </style>
 
 <div class="S">
-<h2>Табло (display) и новый матч</h2>
+<h2>Scoreboard (display) and new match</h2>
 
-<h3>1. Табло — в стиле трансляции</h3>
-<p class="subtitle">Только главное: кто подаёт, имена, прошлые геймы (мелко), выигранные геймы, текущий счёт (крупно). Нажимайте кнопки «пульта» под ТВ — так табло получает события.</p>
+<h3>1. Scoreboard - broadcast style</h3>
+<p class="subtitle">Only the essentials: who serves, names, past games (small), games won, the current score (large). Press the "remote" buttons under the TV - that is how the scoreboard receives events.</p>
 <div class="tv" id="tv">
   <div class="meta"><span>Office · Bo5</span><span id="gno">Game 4</span></div>
   <div class="rows">
@@ -313,11 +313,11 @@
 <div class="remote">
   <button onclick="tvPt(0)">+1 Anna</button><button onclick="tvPt(1)">+1 Igor</button><button onclick="tvUndo()">Undo</button><button onclick="tvIdle()">Show «next match»</button>
 </div>
-<div class="cap"><b>Как ведёт себя табло</b>
-Очко — цифра «подпрыгивает», как на пульте; мяч-подача переходит к другому игроку. Конец гейма — снизу выезжает светлая плашка «Game to …», прошлый гейм уходит в мелкую историю, счёт обнуляется. Конец матча — та же история «удар через сетку», что на итоге матча, только крупно. Без матча — заставка «Next match» или название лиги. Жёлтая карточка и «T» (тайм-аут) — маленькими значками у имени. Строки на табло не меняются местами при смене сторон: зрителю важнее стабильность, чем стороны стола.
+<div class="cap"><b>How the scoreboard behaves</b>
+A point: the digit "bounces" as on the remote; the serve ball moves to the other player. End of a game: a light strip "Game to ..." slides up from the bottom, the past game moves into the small history, the score resets. End of the match: the same "shot over the net" story as on the match summary, only large. With no match: a "Next match" splash or the league name. A yellow card and "T" (time-out) are small badges by the name. The rows on the scoreboard do not swap when the sides change: stability matters more to the viewer than the sides of the table.
 </div>
 
-<h3 style="margin-top:34px">2. Новый матч</h3>
+<h3 style="margin-top:34px">2. New match</h3>
 <div class="grid">
   <div>
     <div class="ph light">
@@ -331,7 +331,7 @@
       <div class="tog"><span>Counts for rating</span><i class="sw"></i></div>
       <div class="two"><span class="pri">Score live</span><span class="sec2">Enter result</span></div>
     </div>
-    <div class="cap" style="max-width:240px"><b>Шаг 1. Кто и как</b>Первый игрок — ты (можно сменить: в локальном режиме ты ведёшь и чужие матчи). Сверху — недавние соперники. Формат по умолчанию из настроек лиги. Две кнопки — два пути.</div>
+    <div class="cap" style="max-width:240px"><b>Step 1. Who and how</b>The first player is you (can be changed: in local mode you also run other people's matches). Recent opponents are on top. The default format comes from the league settings. Two buttons - two paths.</div>
   </div>
 
   <div>
@@ -342,11 +342,11 @@
         <div class="h" id="tL" onclick="serve(0)"><b id="tnL">Pavel</b><small>tap to serve</small></div>
         <div class="h" id="tR" onclick="serve(1)"><b id="tnR">Igor</b><small>tap to serve</small></div>
       </div>
-      <div class="hint">Поставь имена так, как игроки стоят у стола, и отметь, кто подаёт первым (после жеребьёвки).</div>
+      <div class="hint">Put the names as the players stand at the table and mark who serves first (after the toss).</div>
       <div class="swap" onclick="swapSides()">⇄ Swap sides</div>
       <div class="two"><span class="pri">Start match</span></div>
     </div>
-    <div class="cap" style="max-width:240px"><b>Шаг 2. Стороны и подача</b>Тот же стол, что на пульте. Касание половины — подача (мяч переезжает), «Swap sides» — игроки плавно меняются местами. Это ровно данные события <code>match.started</code>: кто подаёт и кто слева.</div>
+    <div class="cap" style="max-width:240px"><b>Step 2. Sides and serve</b>The same table as on the remote. Tapping a half sets the serve (the ball moves), "Swap sides" - the players smoothly trade places. This is exactly the data of the <code>match.started</code> event: who serves and who is on the left.</div>
   </div>
 
   <div>
@@ -360,7 +360,7 @@
       <div class="err">Game 4: a game ends at 11, or by 2 after 10 : 10.</div>
       <div class="two"><span class="pri">Save result</span></div>
     </div>
-    <div class="cap" style="max-width:240px"><b>Шаг 2'. Результат задним числом</b>Ввод по геймам цифровой клавиатурой; курсор сам переходит к следующему полю, следующий гейм появляется, пока матч не решён. Итог «2 : 1» считается на лету. Ошибки — человеческим языком прямо под полем (из кода <code>RESULT_INVALID</code> ядра). После сохранения — тот же экран итога с ударом через сетку.</div>
+    <div class="cap" style="max-width:240px"><b>Step 2'. Result after the fact</b>Entry by game with a numeric keypad; the cursor moves to the next field by itself, the next game appears until the match is decided. The "2 : 1" summary is computed on the fly. Errors in plain language right under the field (from the core's <code>RESULT_INVALID</code> code). After saving - the same summary screen with the shot over the net.</div>
   </div>
 </div>
 </div>

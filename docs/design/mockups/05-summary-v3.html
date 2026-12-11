@@ -275,8 +275,8 @@
 </style>
 
 <div class="S">
-<h2>Итог матча, версия 3: исходная раскладка + момент победы</h2>
-<p class="subtitle">Раскладка как в первой версии, без надписи сверху. Анимация — один короткий сюжет (~1.5 с): геймы загораются по порядку, счёт «дощёлкивает» до 3 : 1, затем — эффект победителя и Elo. Кнопки появляются последними. Два варианта эффекта:</p>
+<h2>Match summary, version 3: the original layout + the winning moment</h2>
+<p class="subtitle">The layout is as in the first version, with no caption on top. The animation is one short story (~1.5 s): games light up in order, the score ticks up to 3 : 1, then the winner effect and Elo. The buttons appear last. Two effect variants:</p>
 
 <div class="grid">
   <div class="option" data-choice="underline" onclick="toggleSelect(this)" style="display:block; padding:0; border:none; background:none">
@@ -290,7 +290,7 @@
       </div>
       <div class="acts"><span class="pri">Confirm result</span><span>Edit result</span><span>Back to league</span></div>
     </div>
-    <div class="cap"><b>1. Оранжевая черта</b>Имя победителя чуть вырастает, под ним «прочерчивается» оранжевая линия — цвет мяча; проигравший приглушается. Спокойно, читается издалека. <span class="replay" onclick="event.stopPropagation(); run('v1')">▶ повторить</span></div>
+    <div class="cap"><b>1. Orange line</b>The winner's name grows slightly and an orange line is drawn under it - the colour of the ball; the loser is muted. Calm, readable from afar. <span class="replay" onclick="event.stopPropagation(); run('v1')">▶ replay</span></div>
   </div>
 
   <div class="option" data-choice="ball" onclick="toggleSelect(this)" style="display:block; padding:0; border:none; background:none">
@@ -305,10 +305,10 @@
       </div>
       <div class="acts"><span class="pri">Confirm result</span><span>Edit result</span><span>Back to league</span></div>
     </div>
-    <div class="cap"><b>2. Мяч прилетает к победителю</b>Оранжевый мяч влетает сбоку, отскакивает два раза, как от стола, и замирает у имени победителя; вокруг имени — мягкое тёплое свечение. Игривее, но короче секунды. <span class="replay" onclick="event.stopPropagation(); run('v2')">▶ повторить</span></div>
+    <div class="cap"><b>2. The ball flies to the winner</b>An orange ball flies in from the side, bounces twice as if off the table and settles by the winner's name; a soft warm glow surrounds the name. Playful, but under a second. <span class="replay" onclick="event.stopPropagation(); run('v2')">▶ replay</span></div>
   </div>
 </div>
-<p class="subtitle" style="margin-top:18px">Кликните вариант; можно и сочетать (например, черта + мяч).</p>
+<p class="subtitle" style="margin-top:18px">Click a variant; they can also be combined (for example, line + ball).</p>
 </div>
 
 <script>
