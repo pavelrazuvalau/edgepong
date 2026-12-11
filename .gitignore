@@ -1,5 +1,8 @@
 node_modules/
 dist/
+# depcruise fixtures model a workspace package's build output on purpose.
+!tools/arch-tests/fixtures/depcruise/**/dist/
+apps/web/dist-catalog/
 build/
 coverage/
 .turbo/
@@ -29,3 +32,6 @@ infra/dev/certs/
 
 # Playwright MCP snapshots/screenshots
 .playwright-mcp/
+
+# Superpowers working files (brainstorm mockups, SDD ledgers)
+.superpowers/

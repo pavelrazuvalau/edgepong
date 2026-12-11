@@ -23,7 +23,7 @@ edgepong/
 │  └─ web/                    React + Vite (PWA); Capacitor `android/` arrives in Phase 6, `ios/` later
 ├─ packages/
 │  ├─ domain/                 pure TS: scoring, rating, tournament, shared
-│  ├─ app-core/               framework-free use cases + ports (players, leagues, matches, rating); `/testing` entry
+│  ├─ app-core/               framework-free use cases + ports (players, leagues, matches, rating); `/testing`, `/in-memory` entries
 │  ├─ storage-indexeddb/      the app core's IndexedDB store (local mode)
 │  ├─ contracts/              Zod schemas: REST DTOs, WS protocol, error codes
 │  ├─ auth-protocol/          canonical payloads for signatures, base64url, protocol versions
@@ -49,7 +49,7 @@ graph LR
   web[apps/web] --> contracts
   web --> domain
   web --> authp[auth-protocol]
-  web -. Phase 6 .-> core
+  web --> core
   web -. Phase 6 .-> idb
   server[apps/server] --> contracts
   server --> domain
@@ -68,7 +68,9 @@ graph LR
 `packages/domain` depends on nothing, not even `zod`. The production code of `packages/app-core` uses no browser,
 DOM or Node API and holds no clock or randomness of its own (its spec and bench files may), so the same code runs on the APK, the local web server and (Phase 8) the
 server; only its `src/testing/**` (the `@edgepong/app-core/testing` entry) imports `vitest`, an optional peer
-dependency.
+dependency. The web client depends on the core from Phase 5: its scorer, summary and new-match slices call the use
+cases through `shared/api/core` (`CoreProvider` / `useCore`) and ask `@edgepong/domain` (`foldMatch`) whether an event
+ends the match, never deciding a scoring rule itself; the app wires the core over IndexedDB in Phase 6.
 
 ### 2.1 Application core (`packages/app-core`)
 
@@ -235,7 +237,11 @@ design: [Phase 4a spec](specs/2026-12-04-app-core-4a-design.md)).
   retried (the winner may have read an older history); any other error value is a bug, logged `error
   rating.refresh.failed`. The remaining leagues are still refreshed, and the projection stays detectably stale
   (queries recompute, `rating.verify` → `fresh: false`) until the next refresh.
-- **Stores:** `createInMemoryStore()` (in `@edgepong/app-core/testing`, copy-on-write, used by the core's own tests)
+- **Stores:** `createInMemoryStore()` (in `@edgepong/app-core/testing`, copy-on-write, used by the core's own tests;
+  also its own entry `@edgepong/app-core/in-memory`, which loads no test runner, for the web catalog's prototype and
+  web specs and their helpers in `src/test-utils/` — depcruise `in-memory-only-catalog` keeps it out of the app (the
+  rule sees the import resolved into `packages/app-core/dist/`, which the config does not follow but does not
+  exclude), and `test-utils-only-specs` keeps those helpers out of app and catalog code)
   and `openIndexedDbStore({ name?, factory? })` in `packages/storage-indexeddb` (local mode; database `edgepong`);
   both pass the same `describeStoreContract` suite, journeys and invariants. The testing entry has
   `describeJourneys` (J2, J3, J8, a lost refresh, MT-5 paging, and 4b's J4 tournament and J9 export/import) and
@@ -443,27 +449,67 @@ read-only access to public scoreboard data and can be revoked.
 apps/web/
 ├─ index.html                     main app
 ├─ display.html                   lightweight scoreboard entry (no heavy dependencies)
+├─ catalog.html                   component catalog entry (separate build `dist-catalog/`, never in the app)
+├─ vite.catalog.config.ts         catalog dev/build (own outDir `dist-catalog/`; the production security headers
+│                                 come from `e2e/catalog/serve.mjs`, which serves the build to the catalog tests)
+├─ scripts/check-build-output.mjs fails the web build if a catalog chunk lands in `dist/`
 ├─ android/                       Capacitor
 └─ src/
    ├─ app/                        providers (Query, Router, i18n), auth bootstrap, routes, styles
    ├─ pages/                      league-home, league-catalog, leaderboard, match-scorer, match-view,
    │                              tournament, notifications, settings-profile, settings-devices,
    │                              join, recover, admin-invites, admin-users
-   ├─ widgets/                    scoreboard, referee-panel, bracket-view, group-table,
+   ├─ widgets/                    scorer (court, referee sheet or remote column, edit form, expedite counter;
+   │                              stays mounted while the summary shows), match-summary (the confirmation
+   │                              screen: story, Confirm / Back to scoring, saving, Elo from the rating
+   │                              projection, final actions), scoreboard, bracket-view, group-table,
    │                              leaderboard-table, device-list, notification-list
-   ├─ features/                   score-point, undo-event, referee-actions, start-match, record-result,
+   ├─ features/                   score-match (point, undo, referee, edit: one session holding the decisive
+   │                              point; a throw from point/undo/referee goes to the nearest error boundary,
+   │                              or is reported once no screen shows that match; confirm rejects and
+   │                              applyEdit answers EditThrew with the points stored before it, and their
+   │                              caller reports and shows it),
+   │                              start-match (settings: format and rated, rules from the domain's
+   │                              presets; sides and serve with a fair seeded/crypto toss), record-result (the
+   │                              enter-result form judged by the domain's validateResult; useRecordResult gives
+   │                              the summary a confirm that records the result with the MT-7 confirmation),
    │                              take-over-scorer, resolve-scorer-conflict, dispute-result,
    │                              invite-to-league, join-league, create-invite, revoke-device,
    │                              export-recovery, import-recovery, seed-tournament
-   ├─ entities/                   match, member, league, tournament, device, notification: model + api + ui
+   ├─ entities/                   match (+ SummaryInput: scorer or entered result → summary; projectOutcome folds
+   │                              an entered result with the domain; refusal: a core error code → message and
+   │                              whether a retry can succeed, for the scorer and the summary), member, league,
+   │                              tournament, device, notification: model + api + ui
    ├─ display/                    scoreboard entry: minimal WS client + widgets/scoreboard
+   ├─ catalog/                    component catalog (app role, imported by nothing): registry.ts (import.meta.glob of
+   │                              stories/<group>/<item>.stories.tsx, one file per item), model/ (catalog build, groups,
+   │                              search, routes), shell/ (home map of every group and item; group pages: one section
+   │                              per item, `id` = item slug, inline states as tiles, `layout: 'screen'` states as
+   │                              cards, an Open menu per state; deep links `?group=<g>#<item>` scroll once async
+   │                              content and fonts are ready; on the home map and every group page a left tree:
+   │                              groups as disclosures, the current one open; search over titles, keywords and
+   │                              story ids: `/` focuses it, Enter opens the first match, Escape clears; a scroll spy
+   │                              marks the item in view; below 820 px a Menu disclosure above the content),
+   │                              single-story view `?story=<id>`,
+   │                              viewport frame, own catalog.css, flows/ (prototype world on the in-memory app core:
+   │                              new-match, live-match, enter-result)
    └─ shared/
-      ├─ api/                     HTTP client (types from contracts), WS client (reconnect, subscriptions)
+      ├─ api/                     HTTP client (types from contracts), WS client (reconnect, subscriptions),
+      │                           core/: CoreProvider/useCore (app core, ctx, event ids), systemClock, uuidV7Ids, noopLogger
       ├─ crypto/                  keystore (IndexedDB), signer (WebCrypto), recovery-file
       ├─ offline/                 outbox (IndexedDB), sync engine
       ├─ observability/           traceId per action, breadcrumbs, client error reporter (07 §3)
       ├─ servers/                 per-server-origin storage of keys/sessions/outbox (04 §4.0)
-      ├─ ui/                      design system (shadcn/ui)
+      ├─ ui/                      design system: tokens.css (@theme: colour, type, radius; a stable scrollbar gutter,
+      │                           painted with the table colour while a full-bleed root has `data-surface="table"`),
+      │                           fonts.ts (Fira, self-hosted),
+      │                           controls, structure parts and overlays as flat files in ui/ itself (one component
+      │                           per file, no subfolders; Sheet, Dialog, Popover on native elements;
+      │                           ErrorBoundary: a render that throws shows its error in words with Try again, which
+      │                           remounts; every app route mounts one around its screen (Phase 6 routes; in the
+      │                           catalog, FlowGate),
+      │                           motion/ (MotionProvider, tokens, useReducedMotion, sequence, pause),
+      │                           table/ (Court, ServeBall, ScoreDigit, GameChip(s), GameEndOverlay, SavingBall, usePlay)
       ├─ i18n/ · config/ · lib/
 ```
 

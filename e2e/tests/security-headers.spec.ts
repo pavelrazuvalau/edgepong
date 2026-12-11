@@ -1,7 +1,5 @@
 import { expect, test } from '@playwright/test';
-
-const CSP =
-  "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; require-trusted-types-for 'script'; trusted-types edgepong";
+import { CSP } from '../support/csp.js';
 
 test('root response carries the security headers', async ({ request }) => {
   const res = await request.get('/');

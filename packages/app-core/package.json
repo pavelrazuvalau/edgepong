@@ -11,6 +11,10 @@
     "./testing": {
       "types": "./dist/testing/index.d.ts",
       "default": "./dist/testing/index.js"
+    },
+    "./in-memory": {
+      "types": "./dist/testing/in-memory-store.d.ts",
+      "default": "./dist/testing/in-memory-store.js"
     }
   },
   "files": [

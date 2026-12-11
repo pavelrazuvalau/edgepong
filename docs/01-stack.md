@@ -105,9 +105,13 @@ The scoreboard is built as a separate lightweight Vite entry (`display.html`) fo
 | **Total** | **≈4.6** | ≈3.6 | ≈2.9 | ≈3.0 |
 
 The most widely used React combination today; components are copied into `shared/ui`, so there is no
-library lock-in or version upgrade treadmill. **Known caveat:** Radix scroll-lock (dialogs, sheets)
-injects a `<style>` element, which `style-src 'self'` blocks. Decided when the first such component
-lands (the first UI: Phase 5 prototype or Phase 6 local client): a per-response style nonce or `style-src 'self' 'unsafe-inline'` (CSS-only risk).
+library lock-in or version upgrade treadmill. **Caveat resolved by [ADR-0013](adr/0013-client-ui-native-overlays-and-motion.md):**
+Radix scroll-lock injects a `<style>` element, which `style-src 'self'` blocks, so overlays (dialogs, sheets, popovers)
+use the native `<dialog>` and the Popover API, and a Radix primitive is used only where it injects no `<style>`.
+The CSP stays strict (no nonce, no `'unsafe-inline'`).
+
+**Styles are plain CSS plus Tailwind 4 utilities; no Sass, Less or Stylus** (Tailwind 4 is not built for
+preprocessors). Tokens live in `@theme`; component CSS beyond utilities uses native nesting, `@layer` and container queries.
 
 ## 4. Database
 
@@ -152,19 +156,21 @@ Pub/sub is in-memory behind an `EventBus` port; a Redis adapter only if multiple
 | Logging | `nestjs-pino` | JSON logs |
 | Rate limiting | `@nestjs/throttler` | for `/api/auth/*` and invites |
 | Crypto (server) | `node:crypto` (Ed25519, ECDSA P-256, SHA-256) | no third-party libraries |
-| Client | React + Vite | |
+| Client | React 19 + Vite 8 | versions as installed in `apps/web/package.json` |
 | Routing | React Router (SPA mode) | |
 | Server state | TanStack Query | |
 | Local state | Zustand | UI and scorer state only |
 | Forms | react-hook-form + Zod | schemas from `@edgepong/contracts` |
-| UI | Tailwind CSS + shadcn/ui (Radix) | components live in the repo |
+| UI | Tailwind CSS 4 + shadcn/ui style components (Radix as needed) | components live in the repo; overlays on native `<dialog>`/Popover ([ADR-0013](adr/0013-client-ui-native-overlays-and-motion.md)); plain CSS, no preprocessor |
+| Animation | Motion 15 (`motion`) | React client only; the display page uses the Web Animations API; `AnimatePresence mode="popLayout"` is forbidden (ADR-0013) |
+| Fonts | `@fontsource/fira-sans` (400, 600), `@fontsource/fira-sans-condensed` (600, 700, 800) | self-hosted, latin + cyrillic subsets, no CDN |
 | PWA | `vite-plugin-pwa` (Workbox) | |
 | IndexedDB | `idb` | keys, offline outbox; the app core's store (`storage-indexeddb`) uses the raw API, tested on `fake-indexeddb` |
 | Recovery file KDF | Argon2id via `hash-wasm` | AES-GCM via WebCrypto |
 | Native shells | Capacitor | Android now, iOS later |
 | i18n | i18next | English only in MVP |
 | QR codes | `qrcode` (generate); `BarcodeDetector` with a `zxing` fallback on Web, Capacitor ML Kit barcode plugin on Android (scan) | invites, add-device |
-| Testing | Vitest (everywhere), Testing Library, Playwright | Nest + Vitest via SWC |
+| Testing | Vitest (everywhere), Testing Library, Playwright 1.65 (e2e and the component catalog, snapshots in the pinned container), axe-core | Nest + Vitest via SWC |
 | Quality | ESLint (flat) + typescript-eslint, Prettier, dependency-cruiser | |
 | Deployment | Docker (single image) behind the operator's proxy; nginx example, optional Caddy profile | `infra/`, [ADR-0010](adr/0010-tls-at-operator-proxy.md) |
 | Dev TLS | `mkcert` (LAN devices), Caddy `tls internal` (e2e) | localhost needs none |

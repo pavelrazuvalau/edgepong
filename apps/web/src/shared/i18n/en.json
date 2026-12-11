@@ -7,5 +7,253 @@
       "ok": "Server OK · {{version}}",
       "unreachable": "Server unreachable"
     }
+  },
+  "controls": {
+    "search": {
+      "label": "Search",
+      "clear": "Clear search"
+    },
+    "stepper": {
+      "decrease": "Decrease",
+      "increase": "Increase"
+    }
+  },
+  "structure": {
+    "delta": {
+      "up": "up {{value}}",
+      "down": "down {{value}}",
+      "none": "no change"
+    },
+    "badge": {
+      "you": "You",
+      "lot": "Lot",
+      "yellow": "Yellow card",
+      "yellow-red": "Yellow-red card",
+      "red": "Red card",
+      "timeout": "Timeout"
+    },
+    "nav": {
+      "main": "Main",
+      "league": "League",
+      "switchLeague": "Switch league",
+      "noLeagues": "No leagues found",
+      "searchLeagues": "Search leagues"
+    },
+    "list": {
+      "loading": "Loading",
+      "scroll": "List",
+      "retry": "Try again"
+    }
+  },
+  "overlays": {
+    "close": "Close"
+  },
+  "table": {
+    "point": "Point to {{name}}",
+    "serving": "Serving",
+    "score_one": "Score {{points}}, {{count}} game won",
+    "gamesWon": "Games {{count}}",
+    "games": "Games",
+    "chipWon": "won by the winner",
+    "chipLost": "winner lost the game",
+    "score_other": "Score {{points}}, {{count}} games won"
+  },
+  "scorer": {
+    "format_one": "1 game",
+    "format_other": "Best of {{count}}",
+    "game": "Game {{n}}",
+    "undo": "Undo",
+    "referee": "Referee",
+    "edit": {
+      "title": "Edit score",
+      "finished": "Finished games",
+      "game": "Game {{n}}",
+      "inPlay": "Game {{n}}, in play",
+      "gameFinished": "Game finished",
+      "remove": "Remove game {{n}}",
+      "removeShort": "Remove",
+      "apply": "Apply score",
+      "hint": "Points are added to reach this score; remove points with Undo.",
+      "error": {
+        "lower-than-current": "Use undo to remove points",
+        "decides-match": "Finish with the last point, or use Enter result",
+        "finished-game-changed": "A finished game cannot be changed here",
+        "invalid-game": "That score is not a possible game",
+        "not-live": "The match is not in play",
+        "notSaved": "The score was not saved: {{reason}}",
+        "partial": "Only {{applied}} of the {{total}} points were saved: {{reason}}"
+      }
+    },
+    "controls": "Scoring",
+    "nextGame": "Next game",
+    "gameTo": "Game to {{name}}",
+    "gameDetail": "{{left}} : {{right}} · games {{gamesLeft}} : {{gamesRight}}",
+    "changeEnds": "Change ends",
+    "suspended": "Play suspended: red card to {{name}}. Undo the card or end the match.",
+    "error": {
+      "other": "That was not saved ({{code}})"
+    },
+    "ref": {
+      "timeout": "Timeout",
+      "card": {
+        "yellow": "Yellow",
+        "yellow-red": "Yellow-red",
+        "red": "Red"
+      },
+      "common": "Rally and match",
+      "let": "Let",
+      "serverIs": "Server is…",
+      "swapEnds": "Swap ends",
+      "expedite": "Expedite",
+      "expediteOn": "Expedite on",
+      "abandon": "Retired / walkover…",
+      "cancel": "Cancel",
+      "server": {
+        "title": "Who serves next?",
+        "hint": "Points already played stand."
+      },
+      "expediteDialog": {
+        "title": "Start expedite",
+        "hint": "Was the ball in play when time ran out?",
+        "inPlay": "Ball in play",
+        "between": "Between rallies"
+      },
+      "end": {
+        "title": "End the match",
+        "reason": "Reason",
+        "winner": "Winner",
+        "retired": "Retired",
+        "walkover": "Walkover",
+        "disqualified": "Disqualified",
+        "other": "Other",
+        "otherHint": "The match ends without a result.",
+        "confirm": "End match"
+      }
+    },
+    "expedite": {
+      "by": "Returns by {{name}}:",
+      "count": "{{count}} of 13",
+      "return": "Return",
+      "returnBy": "Return by {{name}}",
+      "reset": "Reset",
+      "resetLabel": "Reset returns"
+    },
+    "loading": "Loading the match",
+    "notLive": "This match is not in play",
+    "editButton": "Edit",
+    "loadFailed": "The match could not be opened ({{code}})"
+  },
+  "summary": {
+    "title": "Match result",
+    "confirm": "Confirm result",
+    "back": "Back to scoring",
+    "saving": "Saving…",
+    "saveFailed": "The result was not saved.",
+    "playAgain": "Play again",
+    "backToLeague": "Back to league",
+    "elo": {
+      "title": "Rating change",
+      "change": "{{before}} → {{after}}"
+    },
+    "note": {
+      "unrated": "Friendly match: not rated",
+      "notPlayedOut": "Not rated: the match was not played to the end",
+      "eloMissing": "The rating change will show in the league table",
+      "eloFailed": "The rating change could not be read"
+    },
+    "reason": {
+      "retired": "{{name}} retired",
+      "disqualified": "{{name}} disqualified",
+      "walkover": "Walkover: {{name}} wins",
+      "other": "Ended without a result"
+    },
+    "announce": {
+      "decision": "Check the result, then confirm it or go back to scoring",
+      "saved": "Result saved",
+      "savedElo": "Result saved. {{left}} {{leftChange}}, {{right}} {{rightChange}}"
+    },
+    "saveFailedCode": "The result was not saved ({{code}})"
+  },
+  "refusal": {
+    "TIMEOUT_NOT_ALLOWED": "A timeout is allowed only after the first rally of a game",
+    "TIMEOUT_ALREADY_TAKEN": "This player has already taken their timeout",
+    "EXPEDITE_NOT_ALLOWED": "Expedite can no longer start in this game",
+    "MATCH_SUSPENDED": "Play is suspended by a red card: undo the card or end the match",
+    "CARD_SEQUENCE_INVALID": "That card does not follow the cards already given; refer it to the referee",
+    "NOTHING_TO_UNDO": "Nothing to undo",
+    "WINNER_REQUIRED": "Choose the winner",
+    "CONCURRENT_MODIFICATION": "The match changed meanwhile. Try again",
+    "UNEXPECTED": "The device's storage failed. Try again",
+    "MATCH_NOT_LIVE": "The match is no longer in play: it was ended or voided elsewhere",
+    "MATCH_DELETED": "The match was deleted",
+    "MATCH_NOT_FOUND": "The match does not exist",
+    "NOT_A_MEMBER": "A player is no longer a member of the league",
+    "PLAYER_NOT_FOUND": "A player no longer exists",
+    "LEAGUE_NOT_FOUND": "The league no longer exists",
+    "RESULT_INVALID": "The result does not fit the match's rules. Go back and correct it",
+    "CONFIRMATION_REQUIRED": "The stored match and this screen disagree on whether the match is over, so nothing was saved. Please report it"
+  },
+  "newMatch": {
+    "settings": {
+      "title": "New match",
+      "players": "Players",
+      "versus": "vs",
+      "changePlayer": "{{name}}, change player",
+      "format": "Format",
+      "rated": "Counts for rating",
+      "gameTo": "Game to",
+      "scoreLive": "Score live",
+      "enterResult": "Enter result"
+    },
+    "format": {
+      "1": "1 game",
+      "2": "Bo3",
+      "3": "Bo5",
+      "4": "Bo7"
+    },
+    "points": {
+      "11": "11 points",
+      "21": "21 points"
+    },
+    "toss": {
+      "title": "Sides and serve",
+      "serves": "{{name}} serves first",
+      "tapToServe": "Tap to serve",
+      "servesFirst": "Serves first",
+      "wonToss": "Won the toss",
+      "swap": "Swap sides",
+      "random": "Random toss",
+      "hint": "Tap a half to give it the serve, or toss: the ball stops on the winner's side, who then chooses.",
+      "start": "Start match",
+      "result": "{{name}} serves first",
+      "lotResult": "{{name}} won the toss",
+      "lot": {
+        "won": "{{name}} won the toss and chooses",
+        "chooses": "{{name}} chooses",
+        "serve": "Serve",
+        "receive": "Receive",
+        "end": "End",
+        "endHint": "{{name}} chooses the end: swap sides if needed."
+      }
+    }
+  },
+  "record": {
+    "title": "Enter result",
+    "format": "{{format}} · to {{points}}",
+    "total": "Games won",
+    "game": "Game {{n}}",
+    "field": "{{name}}, game {{n}}",
+    "continue": "Continue",
+    "hint": "Enter every game played; the match must be won.",
+    "error": {
+      "score": "Game {{n}}: enter the points as whole numbers",
+      "incomplete": "Game {{n}} is not finished: the winner needs {{points}} points",
+      "margin": "Game {{n}} cannot end {{a}} : {{b}}: a game ends at {{points}}, or two points clear after {{deuce}} all",
+      "after-decided": "The match was already won before game {{n}}"
+    }
+  },
+  "errorBoundary": {
+    "storage": "This device could not read or save its data ({{code}}).",
+    "other": "Something went wrong: {{message}}"
   }
 }

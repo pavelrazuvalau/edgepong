@@ -56,9 +56,9 @@ guarantee of correctness.
   suspension: the state keeps `suspendedBy` and every event except `match.abandoned` and `event.undone` is
   rejected with `MATCH_SUSPENDED`; the referee either ends the match with
   `match.abandoned {reason: 'disqualified', winner}` or resumes play by undoing the red card. Cards to coaches or advisers (Reg 3.5.2.7) are not modelled: only player cards are recorded.
-- **Timeouts.** One per player per match, only between rallies after the start of a game (HMO 13.1.1): a rally, i.e. a scored point or a let, must have been played in the current game (penalty points are not rallies); the scorer shows a 1-minute countdown; no score change.
-- **Expedite.** Started by the scorer (the scorer suggests it when a game is unfinished after 10
-  minutes); not introduced once 18 points in total have been scored in the game (Law 2.15.2; for
+- **Timeouts.** One per player per match, only between rallies after the start of a game (HMO 13.1.1): a rally, i.e. a scored point or a let, must have been played in the current game (penalty points are not rallies); no score change. The scorer does not time the time-out yet: a 1-minute countdown is a Phase 6 follow-up (02 §7).
+- **Expedite.** Started by hand from the scorer (the scorer has no game clock yet: suggesting it when a game is
+  unfinished after 10 minutes is a Phase 6 follow-up, 02 §7); not introduced once 18 points in total have been scored in the game (Law 2.15.2; for
   legacy 21-point games the project's own extension 2 × (21 − 2) = 38), else `EXPEDITE_NOT_ALLOWED`; starting it twice is rejected too. The next server
   (Law 2.15.3, HMO 15.2.1) is the server of the interrupted rally when `ballInPlay` is true (the scorer
   also logs `let.called` for that rally), else the receiver of the preceding rally in the game — a scored
@@ -73,9 +73,28 @@ guarantee of correctness.
   match.
 - **Wrong server.** `server.corrected` sets the correct server from the next point; points already played stand.
 
-**Scorer UI:** the main screen keeps only big `+1` buttons and undo (casual play). Referee actions —
-let, point reason, timeout, cards, expedite, server correction — sit in a "Referee" panel, so a casual
-match never needs them and an officiated match logs everything. The scoreboard shows timeouts,
+**Sides and serve (before `match.started`, Law 2.13.1–2.13.2).** The players set the ends ("Swap sides") and the
+first server by hand (tap a half), or use the random toss: a fair 50/50 lot from an injected random source
+(`drawToss`) whose ball lands at one end; the player standing there wins the lot and chooses **Serve**, **Receive**
+or **End**. After Serve or Receive the opponent chooses the end (with "Swap sides"); after End the winner sets the
+end and the opponent chooses Serve or Receive, and Start stays disabled until they do. The toss may be repeated,
+and a tap on a half overrides it by hand, until Start; Start sends `match.started {firstServer, sides.left}` either
+way.
+
+**Scorer UI:** the main screen keeps the big `+1` halves, Undo, Referee and Edit (casual play). Referee actions sit
+in the Referee bottom sheet over the table: per-player time-out, next card and Red, Let, Server is…, Swap ends,
+Expedite, and Retired/walkover, so a casual match never needs them and an officiated match logs everything.
+**Swap ends** sends `sides.swapped` (Law 2.14.2: players who did not change ends, or changed wrongly), so the
+`+1` halves name the right players again; it is undoable and disabled while a red card suspends play. **Retired /
+walkover…** offers Walkover only while the match is unplayed (Reg 3.7.5.1): no point, game, card, time-out or
+expedite in the folded state, and no let the scoring session stored and did not undo (a let is a rally, Law 2.5,
+but leaves no trace in the folded state, so the session tracks it from its own log). A let stored before the
+session opened is folded into its opening state and not seen, so a reopened session still offers Walkover after a
+let-only start (audit D13). Afterwards the reasons are Retired, Disqualified and Other. While a red card suspends
+play it opens with Disqualified and the opponent of the carded player as winner (Reg 3.5.2.8), still editable.
+There are **no point-reason buttons**: the ITTF scoresheet records only points, time-outs and cards, so
+`point.won` from the scorer UI carries the default reason; the one exception is the expedite return counter, which awards the receiver's point
+with `expedite-13-returns`. The scoreboard shows timeouts,
 cards and expedite status; the match history lists every logged event.
 
 ## 2. Scorer lease — one scorer per match

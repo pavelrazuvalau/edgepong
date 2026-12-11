@@ -1,0 +1,169 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { cspViolations, openStory, overflowOf, recordCspViolations } from './catalog-page.js';
+import { VIEWPORTS } from './viewports.js';
+
+const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
+
+/** Counts <style> elements anywhere; the CSP forbids injected ones, so the count must not move. */
+const styleCount = (page: Page) => page.evaluate(() => document.querySelectorAll('style').length);
+
+async function expectClean(page: Page): Promise<void> {
+  const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  expect(await overflowOf(page)).toEqual({ pageOverflowPx: 0, overflowingElements: [] });
+  expect(await cspViolations(page)).toEqual([]);
+}
+
+/** The accessible name of the focused element (aria-label, else its text). */
+const focusedName = (page: Page) =>
+  page.evaluate(() => {
+    const el = document.activeElement;
+    return el?.getAttribute('aria-label') ?? el?.textContent?.trim() ?? '';
+  });
+
+const viewport = (name: string) => {
+  const v = VIEWPORTS.find((x) => x.name === name);
+  if (!v) throw new Error(`no viewport ${name}`);
+  return { width: v.width, height: v.height };
+};
+
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await recordCspViolations(page);
+});
+
+for (const name of ['phone-s', 'phone', 'phone-land'] as const) {
+  test.describe(`scorer at ${name}`, () => {
+    test.use({ viewport: viewport(name) });
+
+    test('focus order: the halves, then Undo, Referee, Edit', async ({ page }) => {
+      await openStory(page, 'scorer/fresh');
+      const order: string[] = [];
+      for (let i = 0; i < 5; i += 1) {
+        await page.keyboard.press('Tab');
+        order.push(await focusedName(page));
+      }
+      expect(order).toEqual(['Point to Anna', 'Point to Boris', '↶Undo', 'Referee', 'Edit']);
+    });
+
+    test('referee sheet: opens with cards and marks; axe, overflow, CSP; Escape returns focus', async ({
+      page,
+    }) => {
+      await openStory(page, 'scorer/referee-cards');
+      const styles = await styleCount(page);
+      const opener = page.getByRole('button', { name: 'Referee' });
+      await opener.click();
+      const sheet = page.getByRole('dialog', { name: 'Referee' });
+      await expect(sheet).toBeVisible();
+      const anna = sheet.getByRole('region', { name: 'Anna' });
+      await expect(anna.getByRole('button', { name: 'Yellow-red' })).toBeVisible();
+      await expect(anna.getByText('Yellow-red card')).toBeVisible();
+      await expect(
+        sheet.getByRole('region', { name: 'Boris' }).getByRole('button', { name: 'Timeout' }),
+      ).toBeDisabled();
+      await expect(page).toHaveScreenshot(`scorer/referee-open--${name}.png`);
+      await expectClean(page);
+      expect(await styleCount(page)).toBe(styles);
+
+      await page.keyboard.press('Escape');
+      await expect(sheet).toBeHidden();
+      await expect(opener).toBeFocused();
+    });
+
+    test('edit form: opens, refuses a lower score with the undo message', async ({ page }) => {
+      await openStory(page, 'scorer/ten-all');
+      await page.getByRole('button', { name: 'Edit' }).click();
+      const sheet = page.getByRole('dialog', { name: 'Edit score' });
+      await expect(sheet).toBeVisible();
+      await expect(sheet.getByRole('list', { name: 'Finished games' })).toContainText('11 : 7');
+      await sheet
+        .getByRole('group', { name: 'Anna', exact: true })
+        .getByRole('button', { name: 'Decrease' })
+        .click();
+      await sheet.getByRole('button', { name: 'Apply score' }).click();
+      await expect(sheet.getByRole('alert')).toHaveText('Use undo to remove points');
+      await expect(page).toHaveScreenshot(`scorer/edit-open--${name}.png`);
+      await expectClean(page);
+    });
+
+    test('game end: the court is inert under the card; Next game returns focus to the halves', async ({
+      page,
+    }) => {
+      await openStory(page, 'scorer/game-end');
+      const next = page.getByRole('button', { name: 'Next game' });
+      await expect(next).toBeFocused();
+      await page.keyboard.press('Tab');
+      expect(await focusedName(page)).not.toMatch(/^Point to/);
+      await next.click();
+      await expect(page.getByRole('button', { name: 'Point to Boris' })).toBeFocused();
+      await expectClean(page);
+    });
+  });
+}
+
+test.describe('scorer referee rules at phone', () => {
+  test.use({ viewport: viewport('phone') });
+  const halves = (page: Page) =>
+    page
+      .getByRole('button', { name: /^Point to/ })
+      .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
+
+  test('Swap ends (Law 2.14.2) swaps the halves; Undo swaps them back', async ({ page }) => {
+    await openStory(page, 'scorer/referee-cards');
+    expect(await halves(page)).toEqual(['Point to Anna', 'Point to Boris']);
+    await page.getByRole('button', { name: 'Referee' }).click();
+    await page
+      .getByRole('dialog', { name: 'Referee' })
+      .getByRole('button', { name: 'Swap ends' })
+      .click();
+    await expect(page.getByRole('dialog', { name: 'Referee' })).toBeHidden();
+    await expect.poll(() => halves(page)).toEqual(['Point to Boris', 'Point to Anna']);
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect.poll(() => halves(page)).toEqual(['Point to Anna', 'Point to Boris']);
+    await expectClean(page);
+  });
+
+  test('after a red card End match defaults to Disqualified, the opponent winning; no Walkover', async ({
+    page,
+  }) => {
+    await openStory(page, 'scorer/red-card');
+    await page.getByRole('button', { name: 'Referee' }).click();
+    await page.getByRole('button', { name: 'Retired / walkover…' }).click();
+    const dialog = page.getByRole('dialog', { name: 'End the match' });
+    await expect(dialog.getByRole('radio', { name: 'Disqualified' })).toBeChecked();
+    await expect(dialog.getByRole('radio', { name: 'Anna' })).toBeChecked();
+    await expect(dialog.getByRole('radio', { name: 'Walkover' })).toHaveCount(0);
+    await expectClean(page);
+  });
+});
+
+for (const name of ['tablet', 'desktop'] as const) {
+  test.describe(`scorer at ${name} (remote layout)`, () => {
+    test.use({ viewport: viewport(name) });
+
+    test('the referee is a permanent column, no Referee button; axe, overflow, CSP', async ({
+      page,
+    }) => {
+      await openStory(page, 'scorer/referee-cards');
+      const column = page.getByRole('complementary', { name: 'Referee' });
+      await expect(column).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Referee' })).toHaveCount(0);
+      await expect(
+        column.getByRole('region', { name: 'Anna' }).getByRole('button', { name: 'Yellow-red' }),
+      ).toBeVisible();
+      await expectClean(page);
+    });
+
+    test('Server is… opens a dialog over the column', async ({ page }) => {
+      await openStory(page, 'scorer/referee-cards');
+      await page.getByRole('button', { name: 'Server is…' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Who serves next?' });
+      await expect(dialog).toBeVisible();
+      await expect(page).toHaveScreenshot(`scorer/server-dialog--${name}.png`);
+      await expectClean(page);
+      await dialog.getByRole('button', { name: 'Boris' }).click();
+      await expect(dialog).toBeHidden();
+    });
+  });
+}

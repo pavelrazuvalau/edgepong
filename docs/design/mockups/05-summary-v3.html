@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EdgePong mock-up 05-summary-v3</title>
+<style>
+@font-face { font-family: 'Saira'; font-style: normal; font-display: swap; font-weight: 400; src: url('fonts/saira-latin-400-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Saira'; font-style: normal; font-display: swap; font-weight: 600; src: url('fonts/saira-latin-600-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Saira'; font-style: normal; font-display: swap; font-weight: 700; src: url('fonts/saira-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Saira Condensed'; font-style: normal; font-display: swap; font-weight: 500; src: url('fonts/saira-condensed-latin-500-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Saira Condensed'; font-style: normal; font-display: swap; font-weight: 700; src: url('fonts/saira-condensed-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Saira Condensed'; font-style: normal; font-display: swap; font-weight: 800; src: url('fonts/saira-condensed-latin-800-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-display: swap; font-weight: 400; src: url('fonts/fira-sans-latin-400-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-display: swap; font-weight: 400; src: url('fonts/fira-sans-cyrillic-400-normal.woff2') format('woff2'); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-display: swap; font-weight: 600; src: url('fonts/fira-sans-latin-600-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-display: swap; font-weight: 600; src: url('fonts/fira-sans-cyrillic-600-normal.woff2') format('woff2'); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-display: swap; font-weight: 700; src: url('fonts/fira-sans-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-display: swap; font-weight: 700; src: url('fonts/fira-sans-cyrillic-700-normal.woff2') format('woff2'); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+@font-face { font-family: 'Fira Sans Condensed'; font-style: normal; font-display: swap; font-weight: 600; src: url('fonts/fira-sans-condensed-latin-600-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Fira Sans Condensed'; font-style: normal; font-display: swap; font-weight: 600; src: url('fonts/fira-sans-condensed-cyrillic-600-normal.woff2') format('woff2'); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+@font-face { font-family: 'Fira Sans Condensed'; font-style: normal; font-display: swap; font-weight: 700; src: url('fonts/fira-sans-condensed-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Fira Sans Condensed'; font-style: normal; font-display: swap; font-weight: 700; src: url('fonts/fira-sans-condensed-cyrillic-700-normal.woff2') format('woff2'); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+@font-face { font-family: 'Fira Sans Condensed'; font-style: normal; font-display: swap; font-weight: 800; src: url('fonts/fira-sans-condensed-latin-800-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Fira Sans Condensed'; font-style: normal; font-display: swap; font-weight: 800; src: url('fonts/fira-sans-condensed-cyrillic-800-normal.woff2') format('woff2'); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+</style>
+<style>
+    /*
+     * BRAINSTORM COMPANION FRAME TEMPLATE
+     *
+     * This template provides a consistent frame with:
+     * - OS-aware light/dark theming
+     * - Header branding and connection status
+     * - Scrollable main content area
+     * - CSS helpers for common UI patterns
+     *
+     * Content is injected via placeholder comment in #frame-content.
+     */
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; }
+
+    /* ===== THEME VARIABLES ===== */
+    :root {
+      --bg-primary: #f5f5f7;
+      --bg-secondary: #ffffff;
+      --bg-tertiary: #e5e5e7;
+      --border: #d1d1d6;
+      --text-primary: #1d1d1f;
+      --text-secondary: #86868b;
+      --text-tertiary: #aeaeb2;
+      --accent: #0071e3;
+      --accent-hover: #0077ed;
+      --success: #34c759;
+      --warning: #ff9f0a;
+      --error: #ff3b30;
+      --selected-bg: #e8f4fd;
+      --selected-border: #0071e3;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #1d1d1f;
+        --bg-secondary: #2d2d2f;
+        --bg-tertiary: #3d3d3f;
+        --border: #424245;
+        --text-primary: #f5f5f7;
+        --text-secondary: #86868b;
+        --text-tertiary: #636366;
+        --accent: #0a84ff;
+        --accent-hover: #409cff;
+        --selected-bg: rgba(10, 132, 255, 0.15);
+        --selected-border: #0a84ff;
+      }
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+    }
+
+    /* ===== FRAME STRUCTURE ===== */
+    .brand { display: flex; align-items: center; min-width: 0; overflow: hidden; color: var(--text-secondary); line-height: 1; }
+    .brand a { color: inherit; text-decoration: none; display: flex; align-items: center; gap: 0.5rem; min-width: 0; max-width: 100%; line-height: 1; }
+    .brand-copy { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1; transform: translateY(-1px); }
+    .brand-logo { display: block; height: 1em; width: auto; max-width: 180px; flex-shrink: 0; filter: invert(1); }
+    @media (prefers-color-scheme: dark) {
+      .brand-logo { filter: none; }
+    }
+    .status { font-size: 0.7rem; color: var(--status-color, var(--success)); display: flex; align-items: center; gap: 0.4rem; justify-self: end; white-space: nowrap; line-height: 1; }
+    .status::before { content: ''; width: 6px; height: 6px; background: var(--status-color, var(--success)); border-radius: 50%; }
+
+    .main { flex: 1; overflow-y: auto; }
+    #frame-content { padding: 2rem; min-height: 100%; }
+
+    .header {
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+      padding: 0.5rem 1.5rem;
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 1rem;
+      min-height: 42px;
+    }
+    .header .brand { justify-self: start; width: 100%; font-size: 0.75rem; line-height: 1; }
+    .header .status { grid-column: 2; line-height: 1; }
+    .header span {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+    .header .selected-text {
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    /* ===== TYPOGRAPHY ===== */
+    h2 { font-size: 1.5rem; font-weight: 600; margin-bottom: 0.5rem; }
+    h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
+    .subtitle { color: var(--text-secondary); margin-bottom: 1.5rem; }
+    .section { margin-bottom: 2rem; }
+    .label { font-size: 0.7rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem; }
+
+    /* ===== OPTIONS (for A/B/C choices) ===== */
+    .options { display: flex; flex-direction: column; gap: 0.75rem; }
+    .option {
+      background: var(--bg-secondary);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+    .option:hover { border-color: var(--accent); }
+    .option.selected { background: var(--selected-bg); border-color: var(--selected-border); }
+    .option .letter {
+      background: var(--bg-tertiary);
+      color: var(--text-secondary);
+      width: 1.75rem; height: 1.75rem;
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 600; font-size: 0.85rem; flex-shrink: 0;
+    }
+    .option.selected .letter { background: var(--accent); color: white; }
+    .option .content { flex: 1; }
+    .option .content h3 { font-size: 0.95rem; margin-bottom: 0.15rem; }
+    .option .content p { color: var(--text-secondary); font-size: 0.85rem; margin: 0; }
+
+    /* ===== CARDS (for showing designs/mockups) ===== */
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+    .card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .card.selected { border-color: var(--selected-border); border-width: 2px; }
+    .card-image { background: var(--bg-tertiary); aspect-ratio: 16/10; display: flex; align-items: center; justify-content: center; }
+    .card-body { padding: 1rem; }
+    .card-body h3 { margin-bottom: 0.25rem; }
+    .card-body p { color: var(--text-secondary); font-size: 0.85rem; }
+
+    /* ===== MOCKUP CONTAINER ===== */
+    .mockup {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+    .mockup-header {
+      background: var(--bg-tertiary);
+      padding: 0.5rem 1rem;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border);
+    }
+    .mockup-body { padding: 1.5rem; }
+
+    /* ===== SPLIT VIEW (side-by-side comparison) ===== */
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 700px) { .split { grid-template-columns: 1fr; } }
+
+    /* ===== PROS/CONS ===== */
+    .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0; }
+    .pros, .cons { background: var(--bg-secondary); border-radius: 8px; padding: 1rem; }
+    .pros h4 { color: var(--success); font-size: 0.85rem; margin-bottom: 0.5rem; }
+    .cons h4 { color: var(--error); font-size: 0.85rem; margin-bottom: 0.5rem; }
+    .pros ul, .cons ul { margin-left: 1.25rem; font-size: 0.85rem; color: var(--text-secondary); }
+    .pros li, .cons li { margin-bottom: 0.25rem; }
+
+    /* ===== PLACEHOLDER (for mockup areas) ===== */
+    .placeholder {
+      background: var(--bg-tertiary);
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      padding: 2rem;
+      text-align: center;
+      color: var(--text-tertiary);
+    }
+
+    /* ===== INLINE MOCKUP ELEMENTS ===== */
+    .mock-nav { background: var(--accent); color: white; padding: 0.75rem 1rem; display: flex; gap: 1.5rem; font-size: 0.9rem; }
+    .mock-sidebar { background: var(--bg-tertiary); padding: 1rem; min-width: 180px; }
+    .mock-content { padding: 1.5rem; flex: 1; }
+    .mock-button { background: var(--accent); color: white; border: none; padding: 0.5rem 1rem; border-radius: 6px; font-size: 0.85rem; }
+    .mock-input { background: var(--bg-primary); border: 1px solid var(--border); border-radius: 6px; padding: 0.5rem; width: 100%; }
+  </style>
+</head>
+<body>
+<script>function toggleSelect(el) { /* no-op: the companion's selection helper */ }</script>
+<div class="main"><div id="frame-content">
+<style>
+  .S { --blue:#1F4E8C; --deep:#16375F; --line:#F5F7FA; --ball:#FF8A1F; --ink:#13243A; font-family:'Saira',sans-serif; }
+  .S .grid { display:flex; flex-wrap:wrap; gap:30px; align-items:flex-start; }
+  .S .cap { font-size:12px; margin-top:8px; max-width:250px; line-height:1.45; opacity:.85; }
+  .S .cap b { display:block; font-size:13px; }
+  .S .ph { width:250px; height:460px; border-radius:24px; overflow:hidden; box-shadow:0 0 0 2px #444; display:flex; flex-direction:column; background:var(--deep); color:var(--line); position:relative; }
+  .S .sum { padding:26px 16px 8px; text-align:center; }
+  .S .nms { display:flex; justify-content:space-between; align-items:flex-end; padding:0 4px; height:44px; }
+  .S .pn { position:relative; font-weight:600; font-size:14px; transition: transform .45s cubic-bezier(.2,.8,.2,1), opacity .45s, font-size .45s; transform-origin:center bottom; }
+  .S .pn.win { transform:scale(1.35); font-weight:700; }
+  .S .pn.lose { opacity:.5; }
+  .S .big { font-family:'Saira Condensed'; font-weight:800; font-size:62px; line-height:1; margin-top:4px; font-variant-numeric:tabular-nums; }
+  .S .big .tk { display:inline-block; }
+  .S .big .tk.pop { animation: pop .25s cubic-bezier(.2,.8,.2,1); }
+  @keyframes pop { from { transform:translateY(8px); opacity:.2 } to { transform:none; opacity:1 } }
+  .S .games { display:flex; justify-content:center; gap:6px; margin:12px 0 6px; font-family:'Saira Condensed'; font-size:15px; }
+  .S .games span { border:1px solid rgba(245,247,250,.25); border-radius:3px; padding:2px 6px; opacity:.35; transition: opacity .2s, border-color .2s, background .2s; }
+  .S .games span.on { opacity:1; border-color:rgba(245,247,250,.5); }
+  .S .games span.on.w { border-color:var(--ball); }
+  .S .elo { display:flex; justify-content:space-around; font-size:12px; margin:10px 0; }
+  .S .elo b { font-family:'Saira Condensed'; font-size:21px; display:block; font-variant-numeric:tabular-nums; }
+  .S .up { color:#7CDB9F; } .S .dn { color:#FF9C8F; }
+  .S .acts { margin-top:auto; padding:12px; display:flex; flex-direction:column; gap:7px; opacity:0; transform:translateY(8px); transition: opacity .35s, transform .35s; }
+  .S .done .acts { opacity:1; transform:none; }
+  .S .acts span { text-align:center; padding:9px; border-radius:4px; font-size:12px; border:1px solid rgba(245,247,250,.45); }
+  .S .acts .pri { background:var(--ball); color:#1a1205; border:none; font-weight:600; }
+  .S .replay { font-size:11px; text-decoration:underline; cursor:pointer; display:inline-block; margin-top:6px; }
+
+  /* Variant 1: underline stroke drawn under the winner, like a highlighter */
+  .S .v1 .pn .ul { position:absolute; left:-4px; right:-4px; bottom:-6px; height:4px; border-radius:2px; background:var(--ball); transform:scaleX(0); transform-origin:left; transition: transform .45s .15s cubic-bezier(.2,.8,.2,1); }
+  .S .v1 .pn.win .ul { transform:scaleX(1); }
+  .S .v1 .crown { font-size:11px; color:var(--ball); height:14px; opacity:0; transition:opacity .3s .4s; }
+  .S .v1.done .crown { opacity:1; }
+
+  /* Variant 2: a ball bounces in from the edge and lands next to the winner */
+  .S .v2 .ballx { position:absolute; width:12px; height:12px; border-radius:50%; background:var(--ball); top:0; left:0; opacity:0; pointer-events:none; }
+  .S .v2.bounce .ballx { animation: bx .9s linear forwards, by .9s forwards; }
+  @keyframes bx { from { left:110%; opacity:1 } to { left:var(--tx); opacity:1 } }
+  @keyframes by {
+    0%   { top:-60px; animation-timing-function: cubic-bezier(.5,0,1,.5) }
+    35%  { top:var(--ty); animation-timing-function: cubic-bezier(0,.5,.5,1) }
+    55%  { top:calc(var(--ty) - 22px); animation-timing-function: cubic-bezier(.5,0,1,.5) }
+    75%  { top:var(--ty); animation-timing-function: cubic-bezier(0,.5,.5,1) }
+    87%  { top:calc(var(--ty) - 7px); animation-timing-function: cubic-bezier(.5,0,1,.5) }
+    100% { top:var(--ty) }
+  }
+  .S .v2 .glow { position:absolute; inset:-10px -16px; border-radius:30px; background: radial-gradient(closest-side, rgba(255,138,31,.32), transparent); opacity:0; transition: opacity .5s; z-index:-1; }
+  .S .v2 .pn.win .glow { opacity:1; }
+  .S .v2 .wins { font-size:11px; opacity:0; transition:opacity .3s; height:14px; color:var(--ball); }
+  .S .v2.done .wins { opacity:1; }
+  @media (prefers-reduced-motion: reduce) { .S * { transition:none !important; animation:none !important; } }
+</style>
+
+<div class="S">
+<h2>Match summary, version 3: the original layout + the winning moment</h2>
+<p class="subtitle">The layout is as in the first version, with no caption on top. The animation is one short story (~1.5 s): games light up in order, the score ticks up to 3 : 1, then the winner effect and Elo. The buttons appear last. Two effect variants:</p>
+
+<div class="grid">
+  <div class="option" data-choice="underline" onclick="toggleSelect(this)" style="display:block; padding:0; border:none; background:none">
+    <div class="ph v1" id="v1">
+      <div class="sum">
+        <div class="crown">Winner</div>
+        <div class="nms"><span class="pn" data-p="0">Anna<i class="ul"></i></span><span class="pn" data-p="1">Igor<i class="ul"></i></span></div>
+        <div class="big"><span class="tk" data-s="0">0</span> : <span class="tk" data-s="1">0</span></div>
+        <div class="games"><span>11-8</span><span>9-11</span><span>11-7</span><span>11-9</span></div>
+        <div class="elo"><div>Anna<b class="up" data-e="12">+0</b>→ 1612</div><div>Igor<b class="dn" data-e="-12">−0</b>→ 1532</div></div>
+      </div>
+      <div class="acts"><span class="pri">Confirm result</span><span>Edit result</span><span>Back to league</span></div>
+    </div>
+    <div class="cap"><b>1. Orange line</b>The winner's name grows slightly and an orange line is drawn under it - the colour of the ball; the loser is muted. Calm, readable from afar. <span class="replay" onclick="event.stopPropagation(); run('v1')">▶ replay</span></div>
+  </div>
+
+  <div class="option" data-choice="ball" onclick="toggleSelect(this)" style="display:block; padding:0; border:none; background:none">
+    <div class="ph v2" id="v2">
+      <span class="ballx"></span>
+      <div class="sum">
+        <div class="wins">wins</div>
+        <div class="nms"><span class="pn" data-p="0"><i class="glow"></i>Anna</span><span class="pn" data-p="1"><i class="glow"></i>Igor</span></div>
+        <div class="big"><span class="tk" data-s="0">0</span> : <span class="tk" data-s="1">0</span></div>
+        <div class="games"><span>11-8</span><span>9-11</span><span>11-7</span><span>11-9</span></div>
+        <div class="elo"><div>Anna<b class="up" data-e="12">+0</b>→ 1612</div><div>Igor<b class="dn" data-e="-12">−0</b>→ 1532</div></div>
+      </div>
+      <div class="acts"><span class="pri">Confirm result</span><span>Edit result</span><span>Back to league</span></div>
+    </div>
+    <div class="cap"><b>2. The ball flies to the winner</b>An orange ball flies in from the side, bounces twice as if off the table and settles by the winner's name; a soft warm glow surrounds the name. Playful, but under a second. <span class="replay" onclick="event.stopPropagation(); run('v2')">▶ replay</span></div>
+  </div>
+</div>
+<p class="subtitle" style="margin-top:18px">Click a variant; they can also be combined (for example, line + ball).</p>
+</div>
+
+<script>
+(() => {
+  const games = [[11,8],[9,11],[11,7],[11,9]];
+  const winner = 0;
+  const T = [];
+  function later(ms, f) { T.push(setTimeout(f, ms)); }
+  window.run = id => {
+    const r = document.getElementById(id);
+    r.classList.remove('done','bounce');
+    r.querySelectorAll('.pn').forEach(p => p.classList.remove('win','lose'));
+    r.querySelectorAll('.games span').forEach(s => s.classList.remove('on','w'));
+    const tk = r.querySelectorAll('.tk'); tk[0].textContent = '0'; tk[1].textContent = '0';
+    r.querySelectorAll('[data-e]').forEach(e => e.textContent = (+e.dataset.e > 0 ? '+0' : '−0'));
+    let s = [0,0];
+    games.forEach((g, i) => later(250 + i * 230, () => {
+      const w = g[0] > g[1] ? 0 : 1; s[w]++;
+      const chip = r.querySelectorAll('.games span')[i]; chip.classList.add('on'); if (w === winner) chip.classList.add('w');
+      tk[w].textContent = s[w]; tk[w].classList.remove('pop'); void tk[w].offsetWidth; tk[w].classList.add('pop');
+    }));
+    const t0 = 250 + games.length * 230 + 80;
+    later(t0, () => {
+      const pns = r.querySelectorAll('.pn');
+      pns[winner].classList.add('win'); pns[1 - winner].classList.add('lose');
+      if (id === 'v2') {
+        const b = r.querySelector('.ballx'), pr = r.getBoundingClientRect(), nr = pns[winner].getBoundingClientRect();
+        r.style.setProperty('--tx', (nr.left - pr.left - 18) + 'px');
+        r.style.setProperty('--ty', (nr.top - pr.top + nr.height / 2 - 6) + 'px');
+        void b.offsetWidth; r.classList.add('bounce');
+      }
+      r.querySelectorAll('[data-e]').forEach(e => {
+        const target = +e.dataset.e; let k = 0;
+        const step = () => { k++; const v = Math.round(target * k / 12); e.textContent = (v > 0 ? '+' : v < 0 ? '−' : (target > 0 ? '+' : '−')) + Math.abs(v); if (k < 12) T.push(setTimeout(step, 30)); };
+        step();
+      });
+    });
+    later(t0 + 600, () => r.classList.add('done'));
+  };
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  ['v1','v2'].forEach(id => run(id));
+})();
+</script>
+
+</div></div>
+</body>
+</html>

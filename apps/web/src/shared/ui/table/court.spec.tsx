@@ -1,0 +1,153 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { animateSpy, reducedMotion, resetMotionSpy } from '../../../test-utils/motion-spy';
+
+vi.mock(
+  '../motion/use-reduced-motion',
+  async () => (await import('../../../test-utils/motion-spy')).reducedMotionModule,
+);
+vi.mock('motion/react', async (importOriginal) =>
+  (await import('../../../test-utils/motion-spy')).withAnimateSpy(
+    await importOriginal<typeof import('motion/react')>(),
+  ),
+);
+
+import '../../i18n';
+import { Court, type CourtProps } from './court';
+
+afterEach(resetMotionSpy);
+
+const base: CourtProps = {
+  left: { name: 'Anna', points: 10, gamesWon: 1 },
+  right: { name: 'Boris', points: 10, gamesWon: 0 },
+  server: 'left',
+  swapKey: 0,
+};
+
+describe('Court', () => {
+  it('has one button per half, named with the player, left first', () => {
+    render(<Court {...base} />);
+    const buttons = screen.getAllByRole('button');
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0]).toHaveAccessibleName('Point to Anna');
+    expect(buttons[1]).toHaveAccessibleName('Point to Boris');
+  });
+
+  it('draws the focus ring inside the half (the court clips an outside ring)', () => {
+    render(<Court {...base} />);
+    const cls = screen.getAllByRole('button')[0]?.className ?? '';
+    expect(cls).toContain('focus-visible:-outline-offset-4');
+    expect(cls).not.toContain('focus-visible:outline-offset-2');
+  });
+
+  it('reports the tapped side', () => {
+    const onPoint = vi.fn();
+    render(<Court {...base} onPoint={onPoint} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Point to Anna' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Point to Boris' }));
+    expect(onPoint.mock.calls).toEqual([['left'], ['right']]);
+  });
+
+  it('truncates a 45-character name on one line and keeps the full name in title', () => {
+    const name = 'Alexandrovich-Konstantinopolsky Ivan Petrovich'.slice(0, 45);
+    expect(name).toHaveLength(45);
+    render(<Court {...base} left={{ name, points: 0, gamesWon: 0 }} />);
+    const label = screen.getByTitle(name);
+    expect(label.className).toContain('truncate');
+    expect(screen.getByRole('button', { name: `Point to ${name}` })).toBeInTheDocument();
+  });
+
+  it('shows two-digit scores in fixed slots (23 : 21)', () => {
+    render(
+      <Court
+        {...base}
+        left={{ name: 'Anna', points: 23, gamesWon: 0 }}
+        right={{ name: 'Boris', points: 21, gamesWon: 0 }}
+      />,
+    );
+    expect(screen.getByText('23').className).toContain('min-w-[2ch]');
+    expect(screen.getByText('21').className).toContain('min-w-[2ch]');
+  });
+
+  it('describes score, games and serve to assistive technology', () => {
+    render(<Court {...base} />);
+    expect(screen.getByRole('button', { name: 'Point to Anna' })).toHaveAccessibleDescription(
+      'Score 10, 1 game won Serving',
+    );
+    expect(screen.getByRole('button', { name: 'Point to Boris' })).toHaveAccessibleDescription(
+      'Score 10, 0 games won',
+    );
+  });
+
+  it('renders marks as badges with text', () => {
+    render(<Court {...base} left={{ ...base.left, marks: ['yellow'] }} />);
+    expect(screen.getByText('Yellow card')).toBeInTheDocument();
+  });
+
+  it('draws no serve ball without a server', () => {
+    render(<Court {...base} server={null} />);
+    expect(screen.queryByTestId('serve-ball')).not.toBeInTheDocument();
+  });
+
+  it('the serve ball follows the server', () => {
+    const { rerender } = render(<Court {...base} />);
+    expect(screen.getByTestId('serve-ball')).toHaveAttribute('data-side', 'left');
+    rerender(<Court {...base} server="right" />);
+    expect(screen.getByTestId('serve-ball')).toHaveAttribute('data-side', 'right');
+    expect(screen.getByRole('button', { name: 'Point to Boris' })).toHaveAccessibleDescription(
+      'Score 10, 0 games won Serving',
+    );
+  });
+
+  it('swaps on swapKey without remounting the buttons or losing focus', () => {
+    const { rerender } = render(<Court {...base} />);
+    const [leftBtn, rightBtn] = screen.getAllByRole('button');
+    leftBtn?.focus();
+    animateSpy.mockClear();
+    rerender(<Court {...base} left={base.right} right={base.left} server="right" swapKey={1} />);
+    const after = screen.getAllByRole('button');
+    expect(after[0]).toBe(leftBtn);
+    expect(after[1]).toBe(rightBtn);
+    expect(document.activeElement).toBe(leftBtn);
+    expect(after[0]).toHaveAccessibleName('Point to Boris');
+    // both halves and the ball slide, with the move duration and ease-in-out
+    const slides = animateSpy.mock.calls.filter((c) => c[0] === after[0] || c[0] === after[1]);
+    expect(slides).toHaveLength(2);
+    for (const call of slides) {
+      expect(call[2]).toMatchObject({ duration: 0.4, ease: [0.65, 0, 0.35, 1] });
+    }
+  });
+
+  it('does not swap-animate when swapKey is unchanged', () => {
+    const { rerender } = render(<Court {...base} />);
+    rerender(<Court {...base} left={{ ...base.left, points: 11 }} />);
+    expect(animateSpy).toHaveBeenCalledTimes(1); // only the digit pop
+    expect(animateSpy.mock.calls[0]?.[2]).toMatchObject({ duration: 0.25 });
+  });
+
+  it('starts no animation under reduced motion: not the swap, not the ball, not the digit', () => {
+    reducedMotion.value = true;
+    const elementAnimate = vi.fn();
+    Object.defineProperty(Element.prototype, 'animate', {
+      configurable: true,
+      value: elementAnimate,
+    });
+    try {
+      const { rerender } = render(<Court {...base} />);
+      rerender(
+        <Court
+          {...base}
+          left={{ ...base.right, points: 11 }}
+          right={base.left}
+          server="right"
+          swapKey={1}
+        />,
+      );
+      expect(screen.getAllByRole('button')[0]).toHaveAccessibleName('Point to Boris');
+      expect(animateSpy).not.toHaveBeenCalled();
+      expect(elementAnimate).not.toHaveBeenCalled();
+    } finally {
+      Reflect.deleteProperty(Element.prototype, 'animate');
+    }
+  });
+});

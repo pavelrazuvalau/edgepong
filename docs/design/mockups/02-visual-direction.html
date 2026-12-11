@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EdgePong mock-up 02-visual-direction</title>
+<style>
+@font-face { font-family: 'Saira'; font-style: normal; font-display: swap; font-weight: 400; src: url('fonts/saira-latin-400-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Saira'; font-style: normal; font-display: swap; font-weight: 600; src: url('fonts/saira-latin-600-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Saira'; font-style: normal; font-display: swap; font-weight: 700; src: url('fonts/saira-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Saira Condensed'; font-style: normal; font-display: swap; font-weight: 500; src: url('fonts/saira-condensed-latin-500-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Saira Condensed'; font-style: normal; font-display: swap; font-weight: 700; src: url('fonts/saira-condensed-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Saira Condensed'; font-style: normal; font-display: swap; font-weight: 800; src: url('fonts/saira-condensed-latin-800-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-display: swap; font-weight: 400; src: url('fonts/fira-sans-latin-400-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-display: swap; font-weight: 400; src: url('fonts/fira-sans-cyrillic-400-normal.woff2') format('woff2'); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-display: swap; font-weight: 600; src: url('fonts/fira-sans-latin-600-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-display: swap; font-weight: 600; src: url('fonts/fira-sans-cyrillic-600-normal.woff2') format('woff2'); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-display: swap; font-weight: 700; src: url('fonts/fira-sans-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-display: swap; font-weight: 700; src: url('fonts/fira-sans-cyrillic-700-normal.woff2') format('woff2'); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+@font-face { font-family: 'Fira Sans Condensed'; font-style: normal; font-display: swap; font-weight: 600; src: url('fonts/fira-sans-condensed-latin-600-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Fira Sans Condensed'; font-style: normal; font-display: swap; font-weight: 600; src: url('fonts/fira-sans-condensed-cyrillic-600-normal.woff2') format('woff2'); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+@font-face { font-family: 'Fira Sans Condensed'; font-style: normal; font-display: swap; font-weight: 700; src: url('fonts/fira-sans-condensed-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Fira Sans Condensed'; font-style: normal; font-display: swap; font-weight: 700; src: url('fonts/fira-sans-condensed-cyrillic-700-normal.woff2') format('woff2'); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+@font-face { font-family: 'Fira Sans Condensed'; font-style: normal; font-display: swap; font-weight: 800; src: url('fonts/fira-sans-condensed-latin-800-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Fira Sans Condensed'; font-style: normal; font-display: swap; font-weight: 800; src: url('fonts/fira-sans-condensed-cyrillic-800-normal.woff2') format('woff2'); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+</style>
+<style>
+    /*
+     * BRAINSTORM COMPANION FRAME TEMPLATE
+     *
+     * This template provides a consistent frame with:
+     * - OS-aware light/dark theming
+     * - Header branding and connection status
+     * - Scrollable main content area
+     * - CSS helpers for common UI patterns
+     *
+     * Content is injected via placeholder comment in #frame-content.
+     */
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; }
+
+    /* ===== THEME VARIABLES ===== */
+    :root {
+      --bg-primary: #f5f5f7;
+      --bg-secondary: #ffffff;
+      --bg-tertiary: #e5e5e7;
+      --border: #d1d1d6;
+      --text-primary: #1d1d1f;
+      --text-secondary: #86868b;
+      --text-tertiary: #aeaeb2;
+      --accent: #0071e3;
+      --accent-hover: #0077ed;
+      --success: #34c759;
+      --warning: #ff9f0a;
+      --error: #ff3b30;
+      --selected-bg: #e8f4fd;
+      --selected-border: #0071e3;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #1d1d1f;
+        --bg-secondary: #2d2d2f;
+        --bg-tertiary: #3d3d3f;
+        --border: #424245;
+        --text-primary: #f5f5f7;
+        --text-secondary: #86868b;
+        --text-tertiary: #636366;
+        --accent: #0a84ff;
+        --accent-hover: #409cff;
+        --selected-bg: rgba(10, 132, 255, 0.15);
+        --selected-border: #0a84ff;
+      }
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+    }
+
+    /* ===== FRAME STRUCTURE ===== */
+    .brand { display: flex; align-items: center; min-width: 0; overflow: hidden; color: var(--text-secondary); line-height: 1; }
+    .brand a { color: inherit; text-decoration: none; display: flex; align-items: center; gap: 0.5rem; min-width: 0; max-width: 100%; line-height: 1; }
+    .brand-copy { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1; transform: translateY(-1px); }
+    .brand-logo { display: block; height: 1em; width: auto; max-width: 180px; flex-shrink: 0; filter: invert(1); }
+    @media (prefers-color-scheme: dark) {
+      .brand-logo { filter: none; }
+    }
+    .status { font-size: 0.7rem; color: var(--status-color, var(--success)); display: flex; align-items: center; gap: 0.4rem; justify-self: end; white-space: nowrap; line-height: 1; }
+    .status::before { content: ''; width: 6px; height: 6px; background: var(--status-color, var(--success)); border-radius: 50%; }
+
+    .main { flex: 1; overflow-y: auto; }
+    #frame-content { padding: 2rem; min-height: 100%; }
+
+    .header {
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+      padding: 0.5rem 1.5rem;
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 1rem;
+      min-height: 42px;
+    }
+    .header .brand { justify-self: start; width: 100%; font-size: 0.75rem; line-height: 1; }
+    .header .status { grid-column: 2; line-height: 1; }
+    .header span {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+    .header .selected-text {
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    /* ===== TYPOGRAPHY ===== */
+    h2 { font-size: 1.5rem; font-weight: 600; margin-bottom: 0.5rem; }
+    h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
+    .subtitle { color: var(--text-secondary); margin-bottom: 1.5rem; }
+    .section { margin-bottom: 2rem; }
+    .label { font-size: 0.7rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem; }
+
+    /* ===== OPTIONS (for A/B/C choices) ===== */
+    .options { display: flex; flex-direction: column; gap: 0.75rem; }
+    .option {
+      background: var(--bg-secondary);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+    .option:hover { border-color: var(--accent); }
+    .option.selected { background: var(--selected-bg); border-color: var(--selected-border); }
+    .option .letter {
+      background: var(--bg-tertiary);
+      color: var(--text-secondary);
+      width: 1.75rem; height: 1.75rem;
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 600; font-size: 0.85rem; flex-shrink: 0;
+    }
+    .option.selected .letter { background: var(--accent); color: white; }
+    .option .content { flex: 1; }
+    .option .content h3 { font-size: 0.95rem; margin-bottom: 0.15rem; }
+    .option .content p { color: var(--text-secondary); font-size: 0.85rem; margin: 0; }
+
+    /* ===== CARDS (for showing designs/mockups) ===== */
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+    .card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .card.selected { border-color: var(--selected-border); border-width: 2px; }
+    .card-image { background: var(--bg-tertiary); aspect-ratio: 16/10; display: flex; align-items: center; justify-content: center; }
+    .card-body { padding: 1rem; }
+    .card-body h3 { margin-bottom: 0.25rem; }
+    .card-body p { color: var(--text-secondary); font-size: 0.85rem; }
+
+    /* ===== MOCKUP CONTAINER ===== */
+    .mockup {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+    .mockup-header {
+      background: var(--bg-tertiary);
+      padding: 0.5rem 1rem;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border);
+    }
+    .mockup-body { padding: 1.5rem; }
+
+    /* ===== SPLIT VIEW (side-by-side comparison) ===== */
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 700px) { .split { grid-template-columns: 1fr; } }
+
+    /* ===== PROS/CONS ===== */
+    .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0; }
+    .pros, .cons { background: var(--bg-secondary); border-radius: 8px; padding: 1rem; }
+    .pros h4 { color: var(--success); font-size: 0.85rem; margin-bottom: 0.5rem; }
+    .cons h4 { color: var(--error); font-size: 0.85rem; margin-bottom: 0.5rem; }
+    .pros ul, .cons ul { margin-left: 1.25rem; font-size: 0.85rem; color: var(--text-secondary); }
+    .pros li, .cons li { margin-bottom: 0.25rem; }
+
+    /* ===== PLACEHOLDER (for mockup areas) ===== */
+    .placeholder {
+      background: var(--bg-tertiary);
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      padding: 2rem;
+      text-align: center;
+      color: var(--text-tertiary);
+    }
+
+    /* ===== INLINE MOCKUP ELEMENTS ===== */
+    .mock-nav { background: var(--accent); color: white; padding: 0.75rem 1rem; display: flex; gap: 1.5rem; font-size: 0.9rem; }
+    .mock-sidebar { background: var(--bg-tertiary); padding: 1rem; min-width: 180px; }
+    .mock-content { padding: 1.5rem; flex: 1; }
+    .mock-button { background: var(--accent); color: white; border: none; padding: 0.5rem 1rem; border-radius: 6px; font-size: 0.85rem; }
+    .mock-input { background: var(--bg-primary); border: 1px solid var(--border); border-radius: 6px; padding: 0.5rem; width: 100%; }
+  </style>
+</head>
+<body>
+<script>function toggleSelect(el) { /* no-op: the companion's selection helper */ }</script>
+<div class="main"><div id="frame-content">
+<style>
+  .dir { margin: 8px 0 36px; }
+  .dir h3 { margin-bottom: 2px; }
+  .dir .why { font-size: 13px; opacity: .8; max-width: 900px; margin: 0 0 12px; line-height: 1.5; }
+  .row3 { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+  .ph { width: 200px; height: 380px; border-radius: 22px; overflow: hidden; position: relative; display: flex; flex-direction: column; box-shadow: 0 0 0 2px #444; }
+  .tv { width: 420px; height: 236px; border-radius: 6px; overflow: hidden; position: relative; box-shadow: 0 0 0 6px #222; }
+  .cap { font-size: 11px; opacity: .6; margin-top: 6px; text-align: center; }
+  .tap { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+  @media (prefers-reduced-motion: reduce) { .dir * { animation: none !important; transition: none !important; } }
+
+  /* ---------- A: Table ---------- */
+  .A { --blue:#1F4E8C; --deep:#16375F; --line:#F5F7FA; --ball:#FF8A1F; --mist:#E8EEF6; font-family: 'Saira', sans-serif; }
+  .A .ph.sc { background: var(--deep); color: var(--line); }
+  .A .sc .hd { padding: 10px 12px 6px; display:flex; justify-content:space-between; font-size: 11px; opacity:.85; }
+  .A .sc .court { flex:1; display:flex; margin: 0 10px; border: 2px solid var(--line); border-radius: 4px; position: relative; background: var(--blue); }
+  .A .sc .court::after { content:''; position:absolute; left:50%; top:0; bottom:0; border-left: 3px solid var(--line); }
+  .A .sc .half { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; }
+  .A .sc .nm { font-size: 13px; font-weight:600; }
+  .A .sc .pts { font-family:'Saira Condensed'; font-weight:800; font-size: 74px; line-height: .9; font-variant-numeric: tabular-nums; }
+  .A .sc .gw { font-size: 11px; opacity: .8; }
+  .A .sc .srv { width: 10px; height: 10px; border-radius: 50%; background: var(--ball); transition: transform .35s cubic-bezier(.2,.8,.2,1); position:absolute; top: 12px; left: calc(25% - 5px); }
+  .A .sc .ft { display:flex; gap:8px; padding: 10px; }
+  .A .sc .ft span { flex:1; text-align:center; font-size:11px; padding:8px 0; border:1px solid rgba(245,247,250,.4); border-radius: 4px; }
+  .A .pop { animation: Apop .28s cubic-bezier(.2,.8,.2,1); }
+  @keyframes Apop { from { transform: translateY(6px); opacity:.2 } to { transform:none; opacity:1 } }
+  .A .ph.lb { background: var(--mist); color: #13243A; }
+  .A .lb .hd { background: var(--deep); color: var(--line); padding: 12px; font-weight:600; font-size: 14px; }
+  .A .lb .it { display:flex; align-items:center; gap:8px; padding: 9px 12px; border-bottom: 1px solid #CBD6E4; font-size: 13px; }
+  .A .lb .it b { font-family:'Saira Condensed'; font-size: 18px; width: 18px; color: var(--blue); }
+  .A .lb .it .e { margin-left:auto; font-family:'Saira Condensed'; font-size: 17px; font-weight:700; }
+  .A .lb .up { color:#1B7F4B; font-size: 11px; } .A .lb .dn { color:#B4372B; font-size: 11px; }
+  .A .lb .fab { margin: auto 12px 12px auto; background: var(--ball); color:#1a1205; font-weight:600; padding: 9px 14px; border-radius: 4px; font-size: 13px; }
+  .A .tv { background: var(--deep); color: var(--line); display:grid; grid-template-columns: 1fr auto auto; align-content:center; row-gap: 10px; padding: 0 26px; font-family:'Saira Condensed'; }
+  .A .tv .n { font-size: 34px; font-weight:700; display:flex; align-items:center; gap:10px; }
+  .A .tv .n i { width: 12px; height: 12px; border-radius:50%; background: var(--ball); display:inline-block; }
+  .A .tv .g { font-size: 34px; width: 54px; text-align:center; opacity:.7; }
+  .A .tv .p { font-size: 58px; font-weight:800; width: 92px; text-align:center; background: var(--blue); border: 2px solid var(--line); border-radius: 4px; }
+
+  /* ---------- B: Flip ---------- */
+  .B { --plate:#2A2E33; --card:#3A3F45; --ink:#F2F2EE; --a:#E8483B; --b:#2E9BD6; --floor:#D9DCDF; font-family:'Public Sans', sans-serif; }
+  .B .ph.sc { background: var(--plate); color: var(--ink); }
+  .B .sc .hd { padding: 10px 12px; font-size: 11px; display:flex; justify-content:space-between; opacity:.8; }
+  .B .sc .cards { display:flex; gap: 8px; padding: 0 10px; flex:1; }
+  .B .sc .side { flex:1; display:flex; flex-direction:column; gap: 6px; }
+  .B .sc .nm { font-size: 12px; font-weight:600; border-bottom: 3px solid var(--a); padding-bottom: 3px; }
+  .B .sc .side.r .nm { border-color: var(--b); }
+  .B .sc .flip { flex:1; perspective: 400px; position: relative; }
+  .B .sc .face { position:absolute; inset:0; background: var(--card); border-radius: 6px; display:flex; align-items:center; justify-content:center; font-family:'Big Shoulders Display'; font-weight:800; font-size: 86px; }
+  .B .sc .face::after { content:''; position:absolute; left:0; right:0; top:50%; border-top: 2px solid var(--plate); }
+  .B .sc .face.go { animation: Bflip .32s ease-in-out; transform-origin: 50% 50%; }
+  @keyframes Bflip { 0% { transform: rotateX(0) } 50% { transform: rotateX(-90deg) } 100% { transform: rotateX(0) } }
+  .B .sc .gw { font-size: 11px; opacity:.75; text-align:center; }
+  .B .sc .ft { display:flex; gap:8px; padding: 10px; font-size: 11px; }
+  .B .sc .ft span { flex:1; text-align:center; padding:8px 0; background: var(--card); border-radius: 6px; }
+  .B .ph.lb { background: var(--floor); color: #202326; }
+  .B .lb .hd { padding: 14px 12px 8px; font-family:'Big Shoulders Display'; font-weight:800; font-size: 26px; }
+  .B .lb .it { display:flex; align-items:center; gap:10px; margin: 0 10px 6px; padding: 8px 10px; background:#fff; border-radius: 6px; font-size: 13px; }
+  .B .lb .it b { font-family:'Big Shoulders Display'; font-size: 20px; }
+  .B .lb .it .e { margin-left:auto; font-weight:600; font-variant-numeric: tabular-nums; }
+  .B .lb .fab { margin: auto 10px 12px; text-align:center; background: var(--plate); color: var(--ink); padding: 10px; border-radius: 6px; font-weight:600; font-size: 13px; }
+  .B .tv { background: var(--plate); color: var(--ink); display:flex; align-items:center; justify-content:center; gap: 16px; }
+  .B .tv .col { display:flex; flex-direction:column; align-items:center; gap: 6px; }
+  .B .tv .nm { font-size: 18px; font-weight:600; border-bottom: 4px solid var(--a); padding-bottom: 2px; }
+  .B .tv .col.r .nm { border-color: var(--b); }
+  .B .tv .big { font-family:'Big Shoulders Display'; font-weight:800; font-size: 110px; line-height:1; background: var(--card); border-radius: 8px; width: 140px; text-align:center; position: relative; }
+  .B .tv .big::after { content:''; position:absolute; left:0; right:0; top:50%; border-top: 3px solid var(--plate); }
+  .B .tv .games { font-family:'Big Shoulders Display'; font-size: 46px; opacity:.85; }
+
+  /* ---------- C: Rubber ---------- */
+  .C { --red:#D2232A; --black:#1C1C1E; --white:#FFFFFF; --grey:#EDEDED; font-family:'Archivo', sans-serif; }
+  .C .ph.sc { background: var(--white); }
+  .C .sc .half { flex:1; display:flex; align-items:center; justify-content:space-between; padding: 0 16px; color: var(--white); position: relative; overflow:hidden; }
+  .C .sc .half.a { background: var(--red); } .C .sc .half.b { background: var(--black); }
+  .C .sc .nm { font-weight: 700; font-stretch: 112%; font-size: 14px; }
+  .C .sc .gw { font-size: 11px; opacity:.8; display:block; font-stretch: 100%; font-weight:400; }
+  .C .sc .pts { font-weight: 900; font-stretch: 125%; font-size: 72px; font-variant-numeric: tabular-nums; }
+  .C .sc .mid { height: 34px; background: var(--white); display:flex; align-items:center; justify-content:space-around; font-size: 11px; color: var(--black); font-weight:600; }
+  .C .sc .ripple { position:absolute; border-radius:50%; background: rgba(255,255,255,.35); width: 20px; height: 20px; transform: scale(0); animation: Crip .45s ease-out forwards; pointer-events:none; }
+  @keyframes Crip { to { transform: scale(18); opacity: 0 } }
+  .C .ph.lb { background: var(--white); color: var(--black); }
+  .C .lb .hd { padding: 14px 12px; font-weight: 900; font-stretch: 125%; font-size: 20px; border-bottom: 4px solid var(--red); }
+  .C .lb .it { display:flex; align-items:center; gap:10px; padding: 10px 12px; border-bottom: 1px solid var(--grey); font-size: 13px; }
+  .C .lb .it b { font-weight:900; font-stretch: 125%; width: 18px; }
+  .C .lb .it .e { margin-left:auto; font-weight: 800; font-stretch: 110%; }
+  .C .lb .it:first-of-type { background: var(--red); color: var(--white); }
+  .C .lb .fab { margin: auto 12px 12px; background: var(--black); color: var(--white); text-align:center; padding: 11px; font-weight: 700; font-stretch: 110%; font-size: 13px; }
+  .C .tv { display:grid; grid-template-rows: 1fr 1fr; }
+  .C .tv .r { display:flex; align-items:center; padding: 0 22px; gap: 14px; color: var(--white); }
+  .C .tv .r.a { background: var(--red); } .C .tv .r.b { background: var(--black); }
+  .C .tv .nm { font-size: 30px; font-weight: 800; font-stretch: 115%; flex:1; }
+  .C .tv .g { font-size: 30px; font-weight: 600; opacity:.75; width: 40px; text-align:center; }
+  .C .tv .p { font-size: 60px; font-weight: 900; font-stretch: 125%; width: 96px; text-align:center; }
+  .C .tv .s { width: 12px; height: 12px; background: var(--white); border-radius: 50%; }
+</style>
+
+<h2>Step 2. Visual direction</h2>
+<p class="subtitle">Three characters on the same screens: phone scoring, league rating, TV scoreboard. <b>Tap the halves of the scoring screen</b> to see the point animation in each variant. Fonts in the mock-ups load from Google Fonts for display only; in the app they will be local (offline, CSP).</p>
+
+<!-- A -->
+<div class="dir A">
+  <div class="option" data-choice="a" onclick="toggleSelect(this)" style="display:block">
+  <h3>A. "Table" - the world of the table itself</h3>
+  <p class="why">Colour and geometry of a table-tennis table: a blue playing surface, white lines, a centre line that splits the scoring screen into two sides like the table. The orange ball is the only accent: it marks the server. Digits use a narrow sports grotesque (Saira Condensed). Animation: the digit "bounces" up from below, the serve ball glides to the other side.</p>
+  </div>
+  <div class="row3">
+    <div><div class="ph sc">
+      <div class="hd"><span>Office · Bo5</span><span>Game 4</span></div>
+      <div class="court"><span class="srv" id="Asrv"></span>
+        <div class="half tap" onclick="Ahit(0)"><div class="nm">Anna</div><div class="pts" id="A0">8</div><div class="gw">games 2</div></div>
+        <div class="half tap" onclick="Ahit(1)"><div class="nm">Igor</div><div class="pts" id="A1">6</div><div class="gw">games 1</div></div>
+      </div>
+      <div class="ft"><span>Undo</span><span>Referee</span><span>Edit</span></div>
+    </div><div class="cap">Scorer</div></div>
+    <div><div class="ph lb">
+      <div class="hd">Office ▾</div>
+      <div class="it"><b>1</b>Anna<span class="up">▲12</span><span class="e">1612</span></div>
+      <div class="it"><b>2</b>Pavel<span class="dn">▼8</span><span class="e">1580</span></div>
+      <div class="it"><b>3</b>Igor<span class="e">1544</span></div>
+      <div class="it"><b>4</b>Maria<span class="up">▲5</span><span class="e">1521</span></div>
+      <div class="it"><b>5</b>Oleg<span class="e">1490</span></div>
+      <div class="fab">+ Match</div>
+    </div><div class="cap">Rating</div></div>
+    <div><div class="tv">
+      <div class="n"><i></i>Anna</div><div class="g">2</div><div class="p">8</div>
+      <div class="n">Igor</div><div class="g">1</div><div class="p">6</div>
+    </div><div class="cap">Display (TV)</div></div>
+  </div>
+</div>
+
+<!-- B -->
+<div class="dir B">
+  <div class="option" data-choice="b" onclick="toggleSelect(this)" style="display:block">
+  <h3>B. "Flip score" - a counter card at the table</h3>
+  <p class="why">A nod to the hand-flipped scoreboard that stands at every table in clubs: big digits on "cards" with a cut line. Each side is tied to a colour (red / light blue) by a thin stripe under the name. A tall stadium typeface (Big Shoulders). Animation: the card with the digit flips over - the most "physical" feel of a point.</p>
+  </div>
+  <div class="row3">
+    <div><div class="ph sc">
+      <div class="hd"><span>Office · Bo5</span><span>Game 4</span></div>
+      <div class="cards">
+        <div class="side tap" onclick="Bhit(0)"><div class="nm">● Anna</div><div class="flip"><div class="face" id="B0">8</div></div><div class="gw">games 2</div></div>
+        <div class="side r tap" onclick="Bhit(1)"><div class="nm">Igor</div><div class="flip"><div class="face" id="B1">6</div></div><div class="gw">games 1</div></div>
+      </div>
+      <div class="ft"><span>Undo</span><span>Referee</span><span>Edit</span></div>
+    </div><div class="cap">Scorer</div></div>
+    <div><div class="ph lb">
+      <div class="hd">Office</div>
+      <div class="it"><b>1</b>Anna<span class="e">1612 ▲12</span></div>
+      <div class="it"><b>2</b>Pavel<span class="e">1580 ▼8</span></div>
+      <div class="it"><b>3</b>Igor<span class="e">1544</span></div>
+      <div class="it"><b>4</b>Maria<span class="e">1521 ▲5</span></div>
+      <div class="it"><b>5</b>Oleg<span class="e">1490</span></div>
+      <div class="fab">+ Match</div>
+    </div><div class="cap">Rating</div></div>
+    <div><div class="tv">
+      <div class="col"><div class="nm">● Anna</div><div class="big">8</div></div>
+      <div class="games">2 : 1</div>
+      <div class="col r"><div class="nm">Igor</div><div class="big">6</div></div>
+    </div><div class="cap">Display (TV)</div></div>
+  </div>
+</div>
+
+<!-- C -->
+<div class="dir C">
+  <div class="option" data-choice="c" onclick="toggleSelect(this)" style="display:block">
+  <h3>C. "Rubber" - the red and black side of the bat</h3>
+  <p class="why">By the rules a bat has one red side and one black side - and that is the system: player A is always red, player B always black, on the score, the scoreboard and in history. The scoring screen is two huge halves filling the screen, easy to hit with one hand. A wide bold grotesque (Archivo Expanded), white background, nothing extra. Animation: a wave spreads from the finger across the half.</p>
+  </div>
+  <div class="row3">
+    <div><div class="ph sc">
+      <div class="half a tap" onclick="Chit(event,0)"><div class="nm">● Anna<span class="gw">games 2</span></div><div class="pts" id="C0">8</div></div>
+      <div class="mid"><span>Undo</span><span>Game 4 · Bo5</span><span>Referee</span><span>Edit</span></div>
+      <div class="half b tap" onclick="Chit(event,1)"><div class="nm">Igor<span class="gw">games 1</span></div><div class="pts" id="C1">6</div></div>
+    </div><div class="cap">Scorer</div></div>
+    <div><div class="ph lb">
+      <div class="hd">Office ▾</div>
+      <div class="it"><b>1</b>Anna<span class="e">1612 ▲12</span></div>
+      <div class="it"><b>2</b>Pavel<span class="e">1580 ▼8</span></div>
+      <div class="it"><b>3</b>Igor<span class="e">1544</span></div>
+      <div class="it"><b>4</b>Maria<span class="e">1521 ▲5</span></div>
+      <div class="it"><b>5</b>Oleg<span class="e">1490</span></div>
+      <div class="fab">+ Match</div>
+    </div><div class="cap">Rating</div></div>
+    <div><div class="tv">
+      <div class="r a"><span class="s"></span><span class="nm">Anna</span><span class="g">2</span><span class="p">8</span></div>
+      <div class="r b"><span class="s" style="visibility:hidden"></span><span class="nm">Igor</span><span class="g">1</span><span class="p">6</span></div>
+    </div><div class="cap">Display (TV)</div></div>
+  </div>
+</div>
+
+<p class="subtitle">Choose by clicking the direction description. You can also "mix": for example, colours of C + the flip animation of B - say so in the terminal.</p>
+
+<script>
+  const st = { A:[8,6], B:[8,6], C:[8,6] };
+  function bump(el){ el.classList.remove('pop','go'); void el.offsetWidth; }
+  function Ahit(s){ st.A[s]++; const el=document.getElementById('A'+s); bump(el); el.textContent=st.A[s]; el.classList.add('pop');
+    const total=st.A[0]+st.A[1]; const srv=document.getElementById('Asrv'); srv.style.transform = (Math.floor(total/2)%2) ? 'translateX(76px)' : 'none'; }
+  function Bhit(s){ st.B[s]++; const el=document.getElementById('B'+s); bump(el); el.classList.add('go'); setTimeout(()=>{el.textContent=st.B[s]},160); }
+  function Chit(e,s){ st.C[s]++; document.getElementById('C'+s).textContent=st.C[s];
+    const h=e.currentTarget, r=h.getBoundingClientRect(), d=document.createElement('span'); d.className='ripple';
+    d.style.left=(e.clientX-r.left-10)+'px'; d.style.top=(e.clientY-r.top-10)+'px'; h.appendChild(d); setTimeout(()=>d.remove(),500); }
+</script>
+
+</div></div>
+</body>
+</html>

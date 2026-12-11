@@ -8,6 +8,7 @@
 | **ADRs** | `docs/adr/NNNN-*.md` | Record *why* a decision was made. Immutable once accepted; a revised decision is a new ADR marked `Supersedes ADR-NNNN`. |
 | **Specs** | `docs/specs/YYYY-MM-DD-<topic>-design.md` | Design of one feature/sub-project, produced by brainstorming. Snapshot — not edited after its plan is executed. |
 | **Plans** | `docs/plans/YYYY-MM-DD-<feature>.md` | Step-by-step implementation plan for one spec. Snapshot. |
+| **Design records** | `docs/design/` | Kept mock-ups (standalone HTML + self-hosted fonts) approved in the Phase 5 brainstorm, with an index. Snapshot: not edited later. |
 | **References** | `docs/references/<source>/` | Pointers to external authoritative documents (official link, verified edition, hash — not the documents themselves) and checklists derived from them, e.g. the ITTF audit checklist. |
 
 Reading order: **PRD → stack → architecture → auth → live scoring → engineering rules → observability**.
@@ -38,3 +39,4 @@ Reading order: **PRD → stack → architecture → auth → live scoring → en
 | Area | Decision | ADR |
 |---|---|---|
 | Local mode | Permanent serverless mode on web and Android: leagues, matches, live scoring, rating and tournaments on one device; use cases in a shared, framework-free application core; IndexedDB on the device, export/import to a file; APK on phones, a local Node.js server for the web; the same core on the server later | [0011](adr/0011-local-mode-and-shared-app-core.md) |
+| Client UI | Overlays on native `<dialog>`/Popover (CSP stays strict); Motion in the React client only, WAAPI in the display; `popLayout` forbidden; plain CSS + Tailwind | [0013](adr/0013-client-ui-native-overlays-and-motion.md) |

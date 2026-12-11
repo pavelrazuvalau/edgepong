@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EdgePong mock-up 12-chart-bracket-rally</title>
+<style>
+@font-face { font-family: 'Saira'; font-style: normal; font-display: swap; font-weight: 400; src: url('fonts/saira-latin-400-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Saira'; font-style: normal; font-display: swap; font-weight: 600; src: url('fonts/saira-latin-600-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Saira'; font-style: normal; font-display: swap; font-weight: 700; src: url('fonts/saira-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Saira Condensed'; font-style: normal; font-display: swap; font-weight: 500; src: url('fonts/saira-condensed-latin-500-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Saira Condensed'; font-style: normal; font-display: swap; font-weight: 700; src: url('fonts/saira-condensed-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Saira Condensed'; font-style: normal; font-display: swap; font-weight: 800; src: url('fonts/saira-condensed-latin-800-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-display: swap; font-weight: 400; src: url('fonts/fira-sans-latin-400-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-display: swap; font-weight: 400; src: url('fonts/fira-sans-cyrillic-400-normal.woff2') format('woff2'); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-display: swap; font-weight: 600; src: url('fonts/fira-sans-latin-600-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-display: swap; font-weight: 600; src: url('fonts/fira-sans-cyrillic-600-normal.woff2') format('woff2'); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-display: swap; font-weight: 700; src: url('fonts/fira-sans-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-display: swap; font-weight: 700; src: url('fonts/fira-sans-cyrillic-700-normal.woff2') format('woff2'); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+@font-face { font-family: 'Fira Sans Condensed'; font-style: normal; font-display: swap; font-weight: 600; src: url('fonts/fira-sans-condensed-latin-600-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Fira Sans Condensed'; font-style: normal; font-display: swap; font-weight: 600; src: url('fonts/fira-sans-condensed-cyrillic-600-normal.woff2') format('woff2'); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+@font-face { font-family: 'Fira Sans Condensed'; font-style: normal; font-display: swap; font-weight: 700; src: url('fonts/fira-sans-condensed-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Fira Sans Condensed'; font-style: normal; font-display: swap; font-weight: 700; src: url('fonts/fira-sans-condensed-cyrillic-700-normal.woff2') format('woff2'); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+@font-face { font-family: 'Fira Sans Condensed'; font-style: normal; font-display: swap; font-weight: 800; src: url('fonts/fira-sans-condensed-latin-800-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Fira Sans Condensed'; font-style: normal; font-display: swap; font-weight: 800; src: url('fonts/fira-sans-condensed-cyrillic-800-normal.woff2') format('woff2'); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+</style>
+<style>
+    /*
+     * BRAINSTORM COMPANION FRAME TEMPLATE
+     *
+     * This template provides a consistent frame with:
+     * - OS-aware light/dark theming
+     * - Header branding and connection status
+     * - Scrollable main content area
+     * - CSS helpers for common UI patterns
+     *
+     * Content is injected via placeholder comment in #frame-content.
+     */
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; }
+
+    /* ===== THEME VARIABLES ===== */
+    :root {
+      --bg-primary: #f5f5f7;
+      --bg-secondary: #ffffff;
+      --bg-tertiary: #e5e5e7;
+      --border: #d1d1d6;
+      --text-primary: #1d1d1f;
+      --text-secondary: #86868b;
+      --text-tertiary: #aeaeb2;
+      --accent: #0071e3;
+      --accent-hover: #0077ed;
+      --success: #34c759;
+      --warning: #ff9f0a;
+      --error: #ff3b30;
+      --selected-bg: #e8f4fd;
+      --selected-border: #0071e3;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #1d1d1f;
+        --bg-secondary: #2d2d2f;
+        --bg-tertiary: #3d3d3f;
+        --border: #424245;
+        --text-primary: #f5f5f7;
+        --text-secondary: #86868b;
+        --text-tertiary: #636366;
+        --accent: #0a84ff;
+        --accent-hover: #409cff;
+        --selected-bg: rgba(10, 132, 255, 0.15);
+        --selected-border: #0a84ff;
+      }
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+    }
+
+    /* ===== FRAME STRUCTURE ===== */
+    .brand { display: flex; align-items: center; min-width: 0; overflow: hidden; color: var(--text-secondary); line-height: 1; }
+    .brand a { color: inherit; text-decoration: none; display: flex; align-items: center; gap: 0.5rem; min-width: 0; max-width: 100%; line-height: 1; }
+    .brand-copy { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1; transform: translateY(-1px); }
+    .brand-logo { display: block; height: 1em; width: auto; max-width: 180px; flex-shrink: 0; filter: invert(1); }
+    @media (prefers-color-scheme: dark) {
+      .brand-logo { filter: none; }
+    }
+    .status { font-size: 0.7rem; color: var(--status-color, var(--success)); display: flex; align-items: center; gap: 0.4rem; justify-self: end; white-space: nowrap; line-height: 1; }
+    .status::before { content: ''; width: 6px; height: 6px; background: var(--status-color, var(--success)); border-radius: 50%; }
+
+    .main { flex: 1; overflow-y: auto; }
+    #frame-content { padding: 2rem; min-height: 100%; }
+
+    .header {
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+      padding: 0.5rem 1.5rem;
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 1rem;
+      min-height: 42px;
+    }
+    .header .brand { justify-self: start; width: 100%; font-size: 0.75rem; line-height: 1; }
+    .header .status { grid-column: 2; line-height: 1; }
+    .header span {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+    .header .selected-text {
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    /* ===== TYPOGRAPHY ===== */
+    h2 { font-size: 1.5rem; font-weight: 600; margin-bottom: 0.5rem; }
+    h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
+    .subtitle { color: var(--text-secondary); margin-bottom: 1.5rem; }
+    .section { margin-bottom: 2rem; }
+    .label { font-size: 0.7rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem; }
+
+    /* ===== OPTIONS (for A/B/C choices) ===== */
+    .options { display: flex; flex-direction: column; gap: 0.75rem; }
+    .option {
+      background: var(--bg-secondary);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+    .option:hover { border-color: var(--accent); }
+    .option.selected { background: var(--selected-bg); border-color: var(--selected-border); }
+    .option .letter {
+      background: var(--bg-tertiary);
+      color: var(--text-secondary);
+      width: 1.75rem; height: 1.75rem;
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 600; font-size: 0.85rem; flex-shrink: 0;
+    }
+    .option.selected .letter { background: var(--accent); color: white; }
+    .option .content { flex: 1; }
+    .option .content h3 { font-size: 0.95rem; margin-bottom: 0.15rem; }
+    .option .content p { color: var(--text-secondary); font-size: 0.85rem; margin: 0; }
+
+    /* ===== CARDS (for showing designs/mockups) ===== */
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+    .card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .card.selected { border-color: var(--selected-border); border-width: 2px; }
+    .card-image { background: var(--bg-tertiary); aspect-ratio: 16/10; display: flex; align-items: center; justify-content: center; }
+    .card-body { padding: 1rem; }
+    .card-body h3 { margin-bottom: 0.25rem; }
+    .card-body p { color: var(--text-secondary); font-size: 0.85rem; }
+
+    /* ===== MOCKUP CONTAINER ===== */
+    .mockup {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+    .mockup-header {
+      background: var(--bg-tertiary);
+      padding: 0.5rem 1rem;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border);
+    }
+    .mockup-body { padding: 1.5rem; }
+
+    /* ===== SPLIT VIEW (side-by-side comparison) ===== */
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 700px) { .split { grid-template-columns: 1fr; } }
+
+    /* ===== PROS/CONS ===== */
+    .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0; }
+    .pros, .cons { background: var(--bg-secondary); border-radius: 8px; padding: 1rem; }
+    .pros h4 { color: var(--success); font-size: 0.85rem; margin-bottom: 0.5rem; }
+    .cons h4 { color: var(--error); font-size: 0.85rem; margin-bottom: 0.5rem; }
+    .pros ul, .cons ul { margin-left: 1.25rem; font-size: 0.85rem; color: var(--text-secondary); }
+    .pros li, .cons li { margin-bottom: 0.25rem; }
+
+    /* ===== PLACEHOLDER (for mockup areas) ===== */
+    .placeholder {
+      background: var(--bg-tertiary);
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      padding: 2rem;
+      text-align: center;
+      color: var(--text-tertiary);
+    }
+
+    /* ===== INLINE MOCKUP ELEMENTS ===== */
+    .mock-nav { background: var(--accent); color: white; padding: 0.75rem 1rem; display: flex; gap: 1.5rem; font-size: 0.9rem; }
+    .mock-sidebar { background: var(--bg-tertiary); padding: 1rem; min-width: 180px; }
+    .mock-content { padding: 1.5rem; flex: 1; }
+    .mock-button { background: var(--accent); color: white; border: none; padding: 0.5rem 1rem; border-radius: 6px; font-size: 0.85rem; }
+    .mock-input { background: var(--bg-primary); border: 1px solid var(--border); border-radius: 6px; padding: 0.5rem; width: 100%; }
+  </style>
+</head>
+<body>
+<script>function toggleSelect(el) { /* no-op: the companion's selection helper */ }</script>
+<div class="main"><div id="frame-content">
+<style>
+  .S { --blue:#1F4E8C; --deep:#16375F; --line:#F5F7FA; --ball:#FF8A1F; --mist:#E8EEF6; --ink:#13243A; --rule:#CBD6E4; font-family:'Saira',sans-serif; }
+  .S .grid { display:flex; flex-wrap:wrap; gap:28px; align-items:flex-start; }
+  .S .cap { font-size:12px; margin-top:8px; line-height:1.45; opacity:.85; }
+  .S .cap b { display:block; font-size:13px; }
+  .S .replay { font-size:11px; text-decoration:underline; cursor:pointer; }
+  .S .ph { width:260px; height:500px; border-radius:24px; overflow:hidden; box-shadow:0 0 0 2px #444; display:flex; flex-direction:column; position:relative; font-size:12px; background:var(--mist); color:var(--ink); }
+  .S .top { background:var(--deep); color:var(--line); padding:12px; display:flex; justify-content:space-between; align-items:center; font-weight:600; font-size:14px; }
+  .S .top small { font-weight:400; opacity:.7; font-size:11px; }
+  /* chart */
+  .S .chart { margin:10px 12px; background:#fff; border:1px solid var(--rule); border-radius:6px; padding:8px 6px 4px; position:relative; }
+  .S .chart svg { display:block; overflow:visible; }
+  .S .tip { position:absolute; background:var(--deep); color:var(--line); font-size:11px; padding:4px 7px; border-radius:4px; pointer-events:none; white-space:nowrap; opacity:0; transition:opacity .15s; }
+  .S .elo { margin:12px 12px 0; display:flex; align-items:baseline; gap:8px; }
+  .S .elo b { font-family:'Saira Condensed'; font-size:40px; font-weight:800; line-height:1; }
+  .S .elo span { color:#1B7F4B; font-weight:600; }
+  .S .addm { margin:4px 12px; padding:8px; text-align:center; border:1px solid var(--blue); border-radius:4px; color:var(--blue); cursor:pointer; }
+  /* bracket viewport */
+  .S .vp { flex:1; position:relative; overflow:hidden; touch-action:none; cursor:grab; background:
+      radial-gradient(circle, #CBD6E4 1px, transparent 1.2px) 0 0/16px 16px; }
+  .S .vp.drag { cursor:grabbing; }
+  .S .canvas { position:absolute; left:0; top:0; transform-origin:0 0; display:flex; gap:28px; padding:16px; }
+  .S .rd { display:flex; flex-direction:column; justify-content:space-around; gap:10px; width:130px; }
+  .S .rd h5 { margin:0 0 2px; font-size:11px; font-weight:600; opacity:.6; }
+  .S .mt { background:#fff; border:1px solid var(--rule); border-radius:5px; font-size:12px; }
+  .S .mt div { display:flex; justify-content:space-between; padding:4px 7px; }
+  .S .mt div + div { border-top:1px solid var(--rule); }
+  .S .mt .win { font-weight:700; box-shadow: inset 3px 0 var(--ball); }
+  .S .mt .slot { opacity:.5; font-style:italic; }
+  .S .mt.live { border-color:var(--blue); box-shadow:0 0 0 1px var(--blue); }
+  .S .mt.me { outline:2px dashed var(--ball); outline-offset:2px; }
+  .S .ctl { z-index:2; position:absolute; right:10px; bottom:10px; display:flex; flex-direction:column; gap:6px; }
+  .S .ctl span { width:34px; height:34px; display:flex; align-items:center; justify-content:center; background:#fff; border:1px solid var(--rule); border-radius:6px; cursor:pointer; font-weight:700; user-select:none; }
+  .S .chips { z-index:2; position:absolute; left:10px; bottom:10px; display:flex; gap:6px; }
+  .S .chips span { background:var(--deep); color:var(--line); font-size:11px; padding:5px 9px; border-radius:14px; cursor:pointer; }
+  .S .mini { z-index:2; position:absolute; right:10px; top:10px; width:72px; height:40px; background:rgba(255,255,255,.85); border:1px solid var(--rule); border-radius:4px; }
+  .S .mini i { position:absolute; border:1.5px solid var(--blue); border-radius:2px; }
+  /* rally */
+  .S .dark { background:var(--deep); color:var(--line); }
+  .S .hero { margin-top:18px; height:200px; position:relative; }
+  .S .hero canvas { width:100%; height:100%; display:block; }
+  .S .wt { padding:14px 16px 6px; font-family:'Saira Condensed'; font-weight:800; font-size:30px; line-height:1.05; }
+  .S .wp { padding:0 16px; font-size:12.5px; opacity:.85; line-height:1.5; }
+  .S .go { margin:auto 16px 16px; background:var(--ball); color:#1a1205; text-align:center; padding:11px; border-radius:4px; font-weight:600; }
+  .S .inp { margin:12px 16px 0; background:#fff; color:var(--ink); border-radius:5px; padding:9px 10px; }
+  .S .wide { width:520px; height:300px; border-radius:10px; overflow:hidden; box-shadow:0 0 0 2px #444; background:var(--deep); }
+</style>
+
+<div class="S">
+<h2>Refinements: Elo chart, bracket navigation, a rally on the first screen</h2>
+
+<div class="grid">
+  <!-- 1. Chart -->
+  <div>
+    <div class="ph">
+      <div class="top"><span>← Anna</span><small>Office</small></div>
+      <div class="elo"><b id="eloV">1612</b><span id="eloD">▲12</span></div>
+      <div class="chart" id="chartBox">
+        <svg id="chart" width="100%" height="140" viewBox="0 0 236 140"></svg>
+        <div class="tip" id="tip"></div>
+      </div>
+      <div class="addm" onclick="addMatch()">Simulate: Anna wins another match</div>
+      <div class="cap" style="padding:0 12px">Tap/hover on a point - the match and the delta.</div>
+    </div>
+    <div class="cap" style="max-width:260px"><b>1. Animated Elo chart</b>On opening the line is drawn left to right, a light fill appears under it, and the last point (orange) "lands" with a bounce. A new match - the line grows by one step, the axis is recomputed, the Elo number counts up. <span class="replay" onclick="drawChart(true)">▶ replay</span></div>
+  </div>
+
+  <!-- 2. Bracket -->
+  <div>
+    <div class="ph">
+      <div class="top"><span>← Spring Cup</span><small>Bracket · 16</small></div>
+      <div class="vp" id="vp">
+        <div class="canvas" id="cv"></div>
+        <div class="mini" id="mini"><i id="miniV"></i></div>
+        <div class="chips"><span onclick="focusOn('live')">Live</span><span onclick="focusOn('me')">My match</span></div>
+        <div class="ctl"><span onclick="zoomBy(1.25)">+</span><span onclick="zoomBy(0.8)">−</span><span onclick="fit()" title="Fit">⤢</span></div>
+      </div>
+    </div>
+    <div class="cap" style="max-width:260px"><b>2. Bracket: zoom and pan</b>The bracket does not shrink - it is a "canvas". Drag with a finger/mouse; pinch or wheel zooms around a point; a double tap zooms into a round. Buttons: +, -, "fit all". The quick jumps "Live" and "My match" fly smoothly to the match. A mini-map shows where you are.</div>
+  </div>
+
+  <!-- 3. Rally -->
+  <div>
+    <div class="ph dark">
+      <div class="hero"><canvas id="rally"></canvas></div>
+      <div class="wt">Keep score.<br>Keep the rating.</div>
+      <div class="wp">Matches, Elo and tournaments for your table — stored on this device, no account, no network.</div>
+      <div class="inp">Your name: <b>Pavel</b></div>
+      <div class="go">Start</div>
+    </div>
+    <div class="cap" style="max-width:260px"><b>3. A rally on the first screen</b>The table is on top. Every shot is a new trajectory: random speed, height, bounce point and side spin (an arc). The ball's height shows in its shadow and size; there is one bounce on each side with a fading mark; over the net the ball is always above it. The rally is endless: each shot starts where the last one ended - the ball never "jumps".</div>
+  </div>
+</div>
+
+<h3 style="margin-top:26px">A larger rally (to judge the physics)</h3>
+<div class="wide"><canvas id="rally2" style="width:100%;height:100%;display:block"></canvas></div>
+</div>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------------- 1. Elo chart ----------------
+  let data = [1500,1512,1508,1521,1515,1530,1526,1541,1537,1552,1549,1560,1556,1571,1566,1580,1588,1584,1600,1612];
+  const W = 236, H = 140, PAD = 8;
+  const svg = document.getElementById('chart'), tip = document.getElementById('tip');
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
+  function scale(d) {
+    const lo = Math.min(...d) - 10, hi = Math.max(...d) + 10;
+    return d.map((v, i) => [PAD + i * (W - 2 * PAD) / (d.length - 1), PAD + (H - 2 * PAD) * (1 - (v - lo) / (hi - lo))]);
+  }
+  window.drawChart = (fresh, grow) => {
+    svg.innerHTML = '';
+    const pts = scale(data);
+    const grid = el('g', {}); [0.25, .5, .75].forEach(f => grid.appendChild(el('line', { x1:0, x2:W, y1:H*f, y2:H*f, stroke:'#E3EAF3' }))); svg.appendChild(grid);
+    const area = el('path', { d: 'M' + pts.map(p => p.join(',')).join('L') + `L${pts.at(-1)[0]},${H}L${pts[0][0]},${H}Z`, fill:'rgba(31,78,140,.10)', opacity: 0 });
+    const line = el('polyline', { points: pts.map(p => p.join(',')).join(' '), fill:'none', stroke:'#1F4E8C', 'stroke-width':2.2, 'stroke-linejoin':'round', 'stroke-linecap':'round' });
+    svg.appendChild(area); svg.appendChild(line);
+    const dots = el('g', {}); svg.appendChild(dots);
+    pts.forEach((p, i) => { const c = el('circle', { cx:p[0], cy:p[1], r:9, fill:'transparent' }); c.style.cursor = 'pointer';
+      c.addEventListener('pointerenter', () => { tip.textContent = `Match ${i + 1}: ${data[i]} (${i ? (data[i] - data[i-1] > 0 ? '+' : '') + (data[i] - data[i-1]) : 'start'})`;
+        tip.style.left = Math.min(p[0], W - 90) + 'px'; tip.style.top = (p[1] - 22) + 'px'; tip.style.opacity = 1; });
+      c.addEventListener('pointerleave', () => tip.style.opacity = 0); dots.appendChild(c); });
+    const last = el('circle', { cx: pts.at(-1)[0], cy: pts.at(-1)[1], r:4.5, fill:'#FF8A1F' }); svg.appendChild(last);
+    const len = line.getTotalLength();
+    if (reduce) { area.setAttribute('opacity', 1); return; }
+    if (fresh) {
+      line.style.strokeDasharray = len; line.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 900, easing: 'cubic-bezier(.3,.7,.4,1)', fill:'forwards' });
+      area.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 700, fill:'forwards' });
+      last.animate([{ transform:'translateY(-14px)', opacity:0 }, { transform:'none', opacity:1 }], { duration: 420, delay: 850, easing:'cubic-bezier(.3,1.6,.5,1)', fill:'backwards' });
+      last.style.transformBox = 'fill-box';
+    } else if (grow) {
+      // old point i+1 becomes new point i (window of the last 20 slides left); the new last point grows out of the old last one
+      const prev = scale(grow);
+      const from = prev.slice(1).concat([prev.at(-1)]);
+      const t0 = performance.now(), D = 600;
+      const step = now => { const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3);
+        const cur = pts.map((p, i) => { const f = from[i]; return [f[0] + (p[0] - f[0]) * e, f[1] + (p[1] - f[1]) * e]; });
+        line.setAttribute('points', cur.map(p => p.join(',')).join(' '));
+        area.setAttribute('d', 'M' + cur.map(p => p.join(',')).join('L') + `L${cur.at(-1)[0]},${H}L${cur[0][0]},${H}Z`);
+        last.setAttribute('cx', cur.at(-1)[0]); last.setAttribute('cy', cur.at(-1)[1]);
+        if (k < 1) requestAnimationFrame(step); };
+      area.setAttribute('opacity', 1); requestAnimationFrame(step);
+    } else area.setAttribute('opacity', 1);
+  };
+  window.addMatch = () => {
+    const before = data.slice(), d = 6 + Math.round(Math.random() * 8), prevVal = data.at(-1);
+    data = data.slice(1).concat([prevVal + d]);      // keep the last 20
+    drawChart(false, before);
+    const v = document.getElementById('eloV'), t0 = performance.now();
+    const tick = now => { const k = Math.min(1, (now - t0) / 600); v.textContent = Math.round(prevVal + d * k); if (k < 1) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick); document.getElementById('eloD').textContent = '▲' + d;
+  };
+  drawChart(true);
+
+  // ---------------- 2. Bracket pan / zoom ----------------
+  const names = ['Anna','Ignat','Igor','Oleg','Maria','Pavel','Lena','Kirill','Sasha','Dima','Olga','Ivan','Nina','Petr','Vera','Yuri'];
+  const cv = document.getElementById('cv'), vp = document.getElementById('vp');
+  const rounds = [['R16', 8], ['Quarterfinals', 4], ['Semifinals', 2], ['Final', 1]];
+  rounds.forEach(([t, n], r) => {
+    const col = document.createElement('div'); col.className = 'rd'; col.innerHTML = `<h5>${t}</h5>`;
+    for (let i = 0; i < n; i++) {
+      const m = document.createElement('div'); m.className = 'mt';
+      if (r === 0) { const a = names[i * 2], b = names[i * 2 + 1], aw = i % 3 !== 1;
+        m.innerHTML = `<div class="${aw ? 'win' : ''}"><span>${a}</span><span>${aw ? 3 : 1}</span></div><div class="${aw ? '' : 'win'}"><span>${b}</span><span>${aw ? 1 : 3}</span></div>`; }
+      else if (r === 1 && i === 1) { m.className += ' live'; m.dataset.k = 'live'; m.innerHTML = `<div><span>Maria</span><span>1</span></div><div><span>Kirill</span><span>2</span></div>`; }
+      else if (r === 1 && i === 0) { m.innerHTML = `<div class="win"><span>Anna</span><span>3</span></div><div><span>Oleg</span><span>0</span></div>`; }
+      else if (r === 1 && i === 2) { m.className += ' me'; m.dataset.k = 'me'; m.innerHTML = `<div><span>Sasha</span><span></span></div><div><span>Pavel</span><span></span></div>`; }
+      else m.innerHTML = `<div class="slot"><span>Winner ${r === 1 ? 'R16' : r === 2 ? 'QF' : 'SF'}-${i * 2 + 1}</span><span></span></div><div class="slot"><span>Winner ${r === 1 ? 'R16' : r === 2 ? 'QF' : 'SF'}-${i * 2 + 2}</span><span></span></div>`;
+      col.appendChild(m);
+    }
+    cv.appendChild(col);
+  });
+  let s = 1, tx = 0, ty = 0;
+  const apply = (anim) => {
+    if (anim && !reduce) cv.animate([{ transform: cv.style.transform || 'none' }, { transform: `translate(${tx}px,${ty}px) scale(${s})` }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    cv.style.transform = `translate(${tx}px,${ty}px) scale(${s})`;
+    const V = vp.getBoundingClientRect(), cw = cv.scrollWidth, ch = cv.scrollHeight, mv = document.getElementById('miniV');
+    const k = 72 / cw;
+    mv.style.left = Math.max(0, -tx / s * k) + 'px'; mv.style.top = Math.max(0, -ty / s * (40 / ch)) + 'px';
+    mv.style.width = Math.min(70, V.width / s * k) + 'px'; mv.style.height = Math.min(38, V.height / s * (40 / ch)) + 'px';
+  };
+  const clampS = v => Math.min(2.2, Math.max(0.35, v));
+  const zoomAt = (f, cx, cy, anim) => { const ns = clampS(s * f); tx = cx - (cx - tx) * ns / s; ty = cy - (cy - ty) * ns / s; s = ns; apply(anim); };
+  window.zoomBy = f => { const V = vp.getBoundingClientRect(); zoomAt(f, V.width / 2, V.height / 2, true); };
+  window.fit = () => { const V = vp.getBoundingClientRect(); s = clampS(Math.min(V.width / cv.scrollWidth, V.height / cv.scrollHeight)); tx = (V.width - cv.scrollWidth * s) / 2; ty = (V.height - cv.scrollHeight * s) / 2; apply(true); };
+  window.focusOn = k => { const m = cv.querySelector(`[data-k="${k}"]`), V = vp.getBoundingClientRect();
+    s = 1.3; const mx = m.offsetLeft + m.offsetWidth / 2, my = m.offsetTop + m.offsetHeight / 2;   // offsetParent is the canvas
+    tx = V.width / 2 - mx * s; ty = V.height / 2 - my * s; apply(true); };
+  const ptrs = new Map(); let last = null, pinch = null;
+  vp.addEventListener('pointerdown', e => { if (e.target.closest('.ctl,.chips')) return; vp.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); vp.classList.add('drag'); last = [e.clientX, e.clientY]; });
+  vp.addEventListener('pointermove', e => {
+    if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+    const V = vp.getBoundingClientRect();
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (pinch) zoomAt(d / pinch, (a[0] + b[0]) / 2 - V.left, (a[1] + b[1]) / 2 - V.top); pinch = d; return; }
+    tx += e.clientX - last[0]; ty += e.clientY - last[1]; last = [e.clientX, e.clientY]; apply();
+  });
+  const up = e => { ptrs.delete(e.pointerId); pinch = null; if (!ptrs.size) vp.classList.remove('drag'); const v = [...ptrs.values()][0]; if (v) last = v; };
+  vp.addEventListener('pointerup', up); vp.addEventListener('pointercancel', up);
+  vp.addEventListener('wheel', e => { e.preventDefault(); const V = vp.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - V.left, e.clientY - V.top); }, { passive: false });
+  vp.addEventListener('dblclick', e => { const V = vp.getBoundingClientRect(); zoomAt(1.6, e.clientX - V.left, e.clientY - V.top, true); });
+  requestAnimationFrame(() => focusOn('live'));
+
+  // ---------------- 3. Rally (top-down table, simple ballistics) ----------------
+  function rally(canvas) {
+    const ctx = canvas.getContext('2d');
+    let Wc, Hc, T;            // canvas size, table rect
+    const resize = () => { const r = canvas.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+      canvas.width = r.width * dpr; canvas.height = r.height * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); Wc = r.width; Hc = r.height;
+      const tw = Wc * 0.62, th = Math.min(Hc * 0.62, tw * 0.556); T = { x:(Wc - tw) / 2, y:(Hc - th) / 2, w:tw, h:th }; };
+    resize(); addEventListener('resize', resize);
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const marks = [];
+    let shot = null, side = 0;
+    // table units: u in [0,1] along length (0 = left end), v in [0,1] across; z = height (table lengths)
+    // A shot starts exactly where the previous one ended (the hitter meets the ball there), so the ball never jumps.
+    function newShot(from, start) {
+      const u0 = start ? start.u : (from === 0 ? -0.08 : 1.08), v0 = start ? start.v : 0.5, z0 = start ? start.z : 0.1;
+      const ub = from === 0 ? rnd(0.64, 0.9) : rnd(0.1, 0.36);          // bounce on the far half
+      // moderate angles only (≤ 0.3 sideways), drawn evenly from the reachable band and gently pulled toward the
+      // centre: clamping a free walk piled bounces on the edge lines and let the rally cling to one side for a minute
+      const c = v0 + (0.5 - v0) * 0.25;
+      const vb = rnd(Math.max(0.12, c - 0.3, v0 - 0.3), Math.min(0.88, c + 0.3, v0 + 0.3));
+      const u1 = from === 0 ? rnd(1.06, 1.16) : rnd(-0.16, -0.06);
+      const v1 = Math.min(0.92, Math.max(0.08, vb + (vb - v0) * rnd(0.15, 0.35)));
+      const h1 = rnd(0.12, 0.22), h2 = rnd(0.08, 0.16), z1 = rnd(0.06, 0.11);
+      const spin = rnd(-0.06, 0.06);              // gentle sideways curve
+      const speed = rnd(0.95, 1.25);              // table lengths per second
+      const d1 = Math.hypot(ub - u0, (vb - v0) * 0.55), d2 = Math.hypot(u1 - ub, (v1 - vb) * 0.55);
+      return { from, u0, v0, ub, vb, u1, v1, z0, h1, h2, z1, spin, t:0, t1: d1 / speed, t2: d2 / (speed * 0.85), bounced:false };
+    }
+    const arc = (a, b, h, k) => a + (b - a) * k + 4 * h * k * (1 - k);
+    function pos(s) {
+      if (s.t <= s.t1) { const k = s.t / s.t1;
+        return { u: s.u0 + (s.ub - s.u0) * k, v: s.v0 + (s.vb - s.v0) * k + s.spin * Math.sin(Math.PI * k), z: Math.max(0, arc(s.z0, 0, s.h1, k)) }; }
+      const k = Math.min(1, (s.t - s.t1) / s.t2);
+      return { u: s.ub + (s.u1 - s.ub) * k, v: s.vb + (s.v1 - s.vb) * k + s.spin * 0.6 * Math.sin(Math.PI * k), z: arc(0, s.z1, s.h2, k) };
+    }
+    const toXY = p => [T.x + p.u * T.w, T.y + p.v * T.h];
+    function draw(p) {
+      ctx.clearRect(0, 0, Wc, Hc);
+      ctx.fillStyle = '#1F4E8C'; ctx.fillRect(T.x, T.y, T.w, T.h);
+      ctx.strokeStyle = '#F5F7FA'; ctx.lineWidth = 2; ctx.strokeRect(T.x + 1, T.y + 1, T.w - 2, T.h - 2);
+      ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(T.x + T.w / 2, T.y - 4); ctx.lineTo(T.x + T.w / 2, T.y + T.h + 4); ctx.stroke();
+      ctx.lineWidth = 1; ctx.globalAlpha = .35; ctx.beginPath(); ctx.moveTo(T.x, T.y + T.h / 2); ctx.lineTo(T.x + T.w, T.y + T.h / 2); ctx.stroke(); ctx.globalAlpha = 1;
+      const now = performance.now();
+      // no bounce mark: the shadow meeting the ball shows the bounce
+      if (!p) return;
+      const [x, y] = toXY(p), lift = p.z * T.w;      // shadow offset grows with height
+      const r = Math.max(2.5, T.w * 0.022) * (1 + p.z * 1.6);
+      // the shadow falls on the table only: clipped to the table rect (off the table it would land on the floor)
+      ctx.save(); ctx.beginPath(); ctx.rect(T.x, T.y, T.w, T.h); ctx.clip();
+      ctx.fillStyle = `rgba(0,0,0,${0.35 - Math.min(.25, p.z * .8)})`;
+      ctx.beginPath(); ctx.ellipse(x + lift * .35, y + lift * .55, r * .95, r * .75, 0, 0, 7); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = '#FF8A1F'; ctx.beginPath(); ctx.arc(x, y - lift * .15, r, 0, 7); ctx.fill();
+    }
+    if (reduce) { draw({ u: .3, v: .55, z: 0 }); return; }
+    let prev = performance.now();
+    shot = newShot(0);
+    function frame(now) {
+      const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+      shot.t += dt;
+      const p = pos(shot);
+      draw(p);
+      if (shot.t >= shot.t1 + shot.t2) {
+        const end = pos(Object.assign({}, shot, { t: shot.t1 + shot.t2 }));
+        side = 1 - side;
+        shot = newShot(side, end);              // endless rally, continuous path
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  rally(document.getElementById('rally'));
+  rally(document.getElementById('rally2'));
+})();
+</script>
+
+</div></div>
+</body>
+</html>

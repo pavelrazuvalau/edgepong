@@ -72,6 +72,16 @@ Client (FSD): `app → pages → widgets → features → entities → shared` (
 through its `index.ts` (`fsd-slice-via-index`); slices of the same layer do not import each other (`fsd-no-same-layer-slices`).
 `display/` (the read-only scoreboard entry, `display.html`) is a top-level entry beside `app`: it may import only
 `widgets`, `entities` and `shared`, and no layer imports it. Its bundle must not contain React (checked by the web build).
+`catalog/` (the component catalog, `catalog.html`, a separate build) plays the `app` role: it may import any layer
+(slices through their `index.ts`), and nothing else in `apps/web/src` imports it (`catalog-isolated`); the production
+build must contain no catalog file (checked by the web build). The catalog has its own stylesheet (`catalog/catalog.css`)
+and `app/styles.css` excludes `src/catalog` from Tailwind's scan (`@source not`), so catalog-only utilities never reach the app CSS.
+Colours come only from the tokens in `shared/ui/tokens.css`: no raw hex in `shared/ui/**/*.tsx` (`tokens.spec.ts`).
+Only `catalog/`, spec files (`*.spec.ts(x)`) and the spec helpers in `src/test-utils/` may import
+`@edgepong/app-core/in-memory` (`in-memory-only-catalog`): the app never runs on the in-memory store.
+The import resolves into `packages/app-core/dist/`, so depcruise keeps workspace build output as a dependency target
+(`doNotFollow`, not `exclude`).
+`src/test-utils/` itself is imported only by spec files, `src/test-setup.ts` and `test-utils/` (`test-utils-only-specs`).
 
 ## 3. TypeScript
 
@@ -95,6 +105,12 @@ through its `index.ts` (`fsd-slice-via-index`); slices of the same layer do not 
 | WS types | lowercase `domain.action`: `match.events.append` |
 | Error codes | `UPPER_SNAKE` in `contracts/errors`: `INVITE_EXPIRED`, `LEASE_REVOKED` |
 
+**Repository language: English.** Everything committed is written in English: code, identifiers, comments, docs, ADRs,
+specs, plans, commit messages, design mock-ups and their captions, story labels. Only two kinds of non-English text are
+allowed: translations in i18n locale files (PL-3) and deliberate test data that proves rendering of other scripts
+(e.g. Cyrillic player names, font samples), kept to the stories and tests that need it. Discussion with the owner may
+be in any language; what lands in the repo is translated first.
+
 ## 5. Testing
 
 | Level | Where | Tool | Requirement |
@@ -106,6 +122,7 @@ through its `index.ts` (`fsd-slice-via-index`); slices of the same layer do not 
 | Infrastructure | repositories | Vitest + real SQLite in a temp file | |
 | API / WS | `apps/server/test` | Fastify inject + `ws` client | contracts checked against Zod schemas |
 | Client | `apps/web` | Vitest + Testing Library | features and widgets |
+| Catalog | `apps/web/src/catalog` (dev-only entry, not in the production build) | Playwright against the built catalog (`pnpm --filter @edgepong/e2e run test:catalog`); snapshots only in the pinned container (`e2e/scripts/catalog-in-container.sh`) | every `shared/ui` component has stories for its states and content extremes (spec §4.5); add a story: a file `src/catalog/stories/<group>/<item>.stories.tsx` exporting `item` (states that open an overlay, lock scroll or follow the real viewport are `layout: 'screen'`; a `shared/ui` component shown only inside another component's states goes into `keywords`, so search finds it by name), then baseline its snapshots with `e2e/scripts/catalog-in-container.sh --update-snapshots` and run the script again without the flag: `ids.spec` must pass (in the baseline run it may check before the sweep has written the files); sweep: visual snapshot, axe, no overflow, CSP; navigation: home map and every group page at phone and desktop pass axe, CSP and no overflow, with nothing open |
 | E2E | `e2e/` | Playwright | the key journeys J1–J8 (PRD §1.3) over HTTPS (Caddy `tls internal`); security headers (CSP, HSTS) are asserted |
 | Security | `platform/observability` | Vitest | known secrets fed through the logger never appear in output (07 §4) |
 
@@ -120,6 +137,10 @@ New behavior is written test-first (red → green → refactor).
 - **Deterministic.** Time only via `Clock` / fake timers, randomness via `RandomSource` or a fixed seed,
   IDs injected; no real network, no `sleep`; each test gets its own temp-file DB. Tests do not depend on
   order: CI runs Vitest with `--sequence.shuffle` and prints the seed, so a failure is reproducible.
+- **Motion review.** Every UI feature states where motion helps, which kind, and how it degrades under reduced motion
+  (reduced motion shows the final frame). Motion comes from `shared/ui/motion` (tokens, `createSequence`, `RandomSource`);
+  ESLint forbids `AnimatePresence mode="popLayout"` (it injects a `<style>`, blocked by the CSP) and any `motion` import
+  under `src/display/`.
 - **Flaky = broken.** No retries that hide failures (Playwright `retries: 0` in CI); a flaky test is
   fixed or deleted with the reason in the commit.
 
@@ -134,7 +155,16 @@ Job `check` (every push and PR):
 5. `pnpm depcruise` — architecture boundary check
 6. `turbo run build`
 
-Pipeline: `check` -> `build` -> `e2e` -> `publish`. The image is built exactly once.
+Pipeline: `check` -> `build` -> `e2e` -> `publish`, and `check` -> `catalog` beside it. The image is built exactly once.
+- `catalog` (after `check`, all events): runs in the pinned `mcr.microsoft.com/playwright:v1.65.2-noble` container (Node
+  from `.nvmrc`), builds `@edgepong/web` and its dependencies, then the catalog (`catalog:build` → `dist-catalog/`), and
+  runs `pnpm --filter @edgepong/e2e run test:catalog`: every story at every viewport preset gets a visual snapshot, axe
+  (WCAG 2.2 AA) and the no-overflow check, served by `e2e/catalog/serve.mjs` with the production security headers; a
+  CSP violation on any story fails, and so does any uncaught page error, console error or failed request a story raises,
+  also after it rendered (the error-boundary stories expect React's log of the error they show, and only that).
+  Snapshots are compared only in that container (`CATALOG_IN_CONTAINER`); locally
+  `e2e/scripts/catalog-in-container.sh [--update-snapshots]` runs the same image. Outside it the suite skips only the
+  pixel comparison. The report is uploaded on failure.
 - `build` (after `check`, all events): one Buildx build of `infra/docker/Dockerfile` (`APP_VERSION` = `X.Y.Z` on tags, else
   `X.Y.Z+<sha7>`), tagged `edgepong:ci` plus the metadata-action tags, exported as a tar artifact (`image`, 1 day). No push.
 - `e2e` (after `build`, all events): loads that tar, starts `infra/dev/compose.e2e.yml` (`EDGEPONG_IMAGE=edgepong:ci`), asserts

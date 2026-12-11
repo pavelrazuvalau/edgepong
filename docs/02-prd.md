@@ -222,6 +222,7 @@ The decision and its consequences: [ADR-0011](adr/0011-local-mode-and-shared-app
 | LM-4 | **Local data safety:** the app asks the browser for persistent storage (`navigator.storage.persist()`) and says plainly, when refused, that the data may be cleared by the browser; it always shows that local data lives only on this device (lost with the app data, an uninstall or the phone) | M |
 | LM-5 | **Local export/import:** all local data (players, leagues, matches with their state and event logs, rating, tournaments) is exported to one versioned file and imported back from it, validated on import | M |
 | LM-6 | **Web local mode via Node.js:** a minimal local HTTP server (Node.js only) serves the built client on `localhost`; it is also the target for local-mode Playwright e2e. Phones use the APK | M |
+| LM-7 | **Local scoreboard window:** in local mode the scoreboard page can be opened in another window or tab of the same browser on the same device (e.g. a laptop with a TV as a second screen) and follows the match being scored; phones need the server (Phase 9) | S |
 
 ## 5. Non-functional requirements
 
@@ -274,8 +275,8 @@ Each phase from 2 onward goes through its own spec (`docs/specs/`) and plan (`do
 | 2 | Monorepo skeleton: packages, linters, depcruise, CI, Docker, empty modules | green CI, `docker compose up` | — |
 | 3 | `packages/domain`: scoring rules, Elo, tournament formats + test vectors | ≥ 90% coverage | — |
 | 4 | Application core (`packages/app-core`): use cases, repository ports, in-memory and IndexedDB adapters ([ADR-0011](adr/0011-local-mode-and-shared-app-core.md)). **4a (done):** players, leagues, matches (after the fact and live events), rating projection, in-memory and IndexedDB stores (LM-2, LM-3 migrations, LM-1 without tournaments). **4b (done):** tournaments, export/import (LM-1 tournaments, LM-3 export and IndexedDB schema v2, LM-5) | the local parts of J2, J3 and J8 (record and score matches, Elo, separate ratings per league), J4 (a seeded group → knockout tournament with a correction and a withdrawal) and J9's export → import pass as core-level tests on the in-memory and the IndexedDB store, no UI; ≥ 90% coverage | — |
-| 5 | Design: research, design system, key flows, clickable mock-ups, a thin prototype on the real stack | design spec | — |
-| 6 | Local client: PWA + Android APK over the app core (LM-1…LM-6) | local mode end-to-end | **local pilot** (J9) |
+| 5 | Design: research, design system, key flows, clickable mock-ups, a thin prototype on the real stack ([spec](specs/2026-12-10-design-system-design.md), [ADR-0013](adr/0013-client-ui-native-overlays-and-motion.md)) | design spec | — |
+| 6 | Local client: PWA + Android APK over the app core (LM-1…LM-6); scorer clocks deferred from Phase 5: the time-out 1-minute countdown and the expedite suggestion after 10 minutes of a game (05 §1.1) | local mode end-to-end | **local pilot** (J9) |
 | 7 | `identity`: invites, keys, sessions, devices, recovery | sign-in works on Web and APK | — |
 | 8 | Server `leagues`, `matches` (after-the-fact), `rating`, `notifications` over the same app core; online mode in the client | leagues, leaderboard online | **v0.1** — online dogfooding starts (J1–J3, J6, J8) |
 | 9 | Live: scorer, scoreboard, WS, offline queue | live match end-to-end | **v0.2** (+ J5, J7) |

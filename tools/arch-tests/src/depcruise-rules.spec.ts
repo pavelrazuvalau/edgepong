@@ -28,6 +28,9 @@ const RULES = [
   'fsd-layer-order',
   'fsd-no-same-layer-slices',
   'fsd-slice-via-index',
+  'catalog-isolated',
+  'in-memory-only-catalog',
+  'test-utils-only-specs',
 ] as const;
 
 // Each fixture tree is cruised on its own with baseDir = the tree, so the unanchored rule paths
@@ -168,6 +171,26 @@ const EXPECTED: Record<string, string[]> = {
     ...at('fsd-layer-order', `${W}/shared/main.ts`),
   ],
   'fsd-slice-via-index--from-display': at('fsd-slice-via-index', `${W}/display/main.ts`),
+  'fsd-slice-via-index--from-catalog': at('fsd-slice-via-index', `${W}/catalog/main.ts`),
+  'catalog-isolated': at(
+    'catalog-isolated',
+    ...['app/app.ts', 'pages/home/index.ts', 'shared/ui/x.ts', 'display/main.ts'].map(
+      (f) => `${W}/${f}`,
+    ),
+  ),
+  'in-memory-only-catalog': at(
+    'in-memory-only-catalog',
+    ...[
+      'app/core.ts',
+      'pages/scorer/resolved.ts',
+      'shared/api/core.ts',
+      'widgets/scorer/model/session.bench.ts',
+    ].map((f) => `${W}/${f}`),
+  ),
+  'test-utils-only-specs': at(
+    'test-utils-only-specs',
+    ...['catalog/main.ts', 'pages/home/probe.ts'].map((f) => `${W}/${f}`),
+  ),
 };
 
 describe('dependency-cruiser boundaries', () => {

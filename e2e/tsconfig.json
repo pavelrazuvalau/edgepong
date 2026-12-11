@@ -1,5 +1,14 @@
 {
   "extends": "@edgepong/config/tsconfig.node.json",
   "compilerOptions": { "noEmit": true, "lib": ["ES2023", "DOM"] },
-  "include": ["tests", "reporters", "vitest.config.ts", "playwright.config.ts", "eslint.config.js"]
+  "include": [
+    "tests",
+    "catalog",
+    "support",
+    "reporters",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    "playwright.catalog.config.ts",
+    "eslint.config.js"
+  ]
 }

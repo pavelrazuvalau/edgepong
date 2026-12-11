@@ -6,15 +6,22 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && node scripts/check-build-output.mjs",
+    "catalog:dev": "vite -c vite.catalog.config.ts --open /catalog.html",
+    "catalog:build": "vite build -c vite.catalog.config.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
+    "@edgepong/app-core": "workspace:*",
     "@edgepong/contracts": "workspace:*",
+    "@edgepong/domain": "workspace:*",
+    "@fontsource/fira-sans": "5.3.1",
+    "@fontsource/fira-sans-condensed": "5.3.1",
     "@tanstack/react-query": "5.108.7",
     "clsx": "2.1.1",
     "i18next": "27.2.11",
+    "motion": "15.0.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-i18next": "18.0.3",
