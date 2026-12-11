@@ -1,9 +1,10 @@
-import type { LiveMatchState, ScoreEvent } from '@edgepong/contracts';
+import type { LiveMatchState } from '@edgepong/contracts';
 import type { Side } from '@edgepong/domain';
 import { useState } from 'react';
 import type { ScorerSession } from '../../../features/score-match';
 import { cn } from '../../../shared/lib/utils';
 import { useEnds } from '../model/use-ends';
+import { useScorerActions } from '../model/use-scorer-actions';
 import { CourtArea } from './court-area';
 import { ScorerControls } from './scorer-controls';
 import { ScorerHeader } from './scorer-header';
@@ -24,14 +25,11 @@ export type LiveScorerProps = {
  */
 export function LiveScorer({ session, state, names, remote }: LiveScorerProps) {
   const [panel, setPanel] = useState<'referee' | 'edit' | null>(null);
-  // An edit's batch acknowledges the games it adds without the game-end pause, until the next action.
-  const [quiet, setQuiet] = useState(false);
-  const ends = useEnds(state, quiet);
-  const act = (run: () => Promise<unknown>) => {
-    setQuiet(false);
-    void run();
-  };
-  const onEvent = (event: ScoreEvent) => act(() => session.referee(event));
+  const actions = useScorerActions(session);
+  const ends = useEnds(state, actions.quiet);
+  // A held decision (a decisive point, a penalty point, an abandonment) hands over to the summary: no sheet
+  // may stay open over it (adjusted during render, so the summary never sees a modal on top).
+  if (session.pending !== null && panel !== null) setPanel(null);
 
   return (
     <div
@@ -49,7 +47,7 @@ export function LiveScorer({ session, state, names, remote }: LiveScorerProps) {
           names={names}
           ends={ends}
           remote={remote}
-          onPoint={(side) => act(() => session.point(side))}
+          onPoint={actions.point}
         />
       </div>
       <div
@@ -58,9 +56,15 @@ export function LiveScorer({ session, state, names, remote }: LiveScorerProps) {
           !remote && 'short:w-48 short:shrink-0 short:justify-end',
         )}
       >
-        <ScorerStatus state={state} names={names} error={session.error} onEvent={onEvent} />
+        <ScorerStatus
+          state={state}
+          names={names}
+          error={session.error}
+          lets={actions.lets}
+          onEvent={actions.event}
+        />
         <ScorerControls
-          onUndo={() => act(() => session.undo())}
+          onUndo={actions.undo}
           onReferee={remote ? undefined : () => setPanel('referee')}
           onEdit={() => setPanel('edit')}
         />
@@ -71,11 +75,8 @@ export function LiveScorer({ session, state, names, remote }: LiveScorerProps) {
         onClose={() => setPanel(null)}
         state={state}
         names={names}
-        onEvent={onEvent}
-        onApply={(target) => {
-          setQuiet(true);
-          return session.applyEdit(target);
-        }}
+        onEvent={actions.event}
+        onApply={actions.applyEdit}
       />
     </div>
   );

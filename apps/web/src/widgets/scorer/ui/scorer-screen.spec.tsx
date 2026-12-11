@@ -260,12 +260,49 @@ describe('ScorerScreen', () => {
     expect((await s.stored()).status).toBe('finished');
   });
 
+  it('a card whose penalty point ends the match closes the referee sheet and calls onFinished', async () => {
+    const s = await scorer();
+    await editTo([[11, 0]], [10, 0]);
+    await storedIs(s, [10, 0]);
+    const sheet = await openSheet('Referee', 'Referee');
+    const bob = within(sheet.getByRole('region', { name: 'Bob' }));
+    fireEvent.click(bob.getByRole('button', { name: 'Yellow' }));
+    fireEvent.click(await bob.findByRole('button', { name: 'Yellow-red' }));
+    await waitFor(() => expect(s.onFinished).toHaveBeenCalledTimes(1));
+    expect(s.onFinished.mock.calls[0]?.[0].final).toMatchObject({
+      status: 'finished',
+      winner: 'A',
+    });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect((await s.stored()).status).toBe('live');
+  });
+
+  it('a let restarts the expedite return count', async () => {
+    await scorer();
+    fireEvent.click(screen.getByRole('button', { name: 'Referee' }));
+    const sheet = within(await screen.findByRole('dialog', { name: 'Referee' }));
+    fireEvent.click(sheet.getByRole('button', { name: 'Expedite' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Between rallies' }));
+    const ret = await screen.findByRole('button', { name: 'Return by Bob' });
+    fireEvent.click(ret);
+    fireEvent.click(ret);
+    expect(screen.getByText('2 of 13')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Referee' }));
+    fireEvent.click(
+      within(await screen.findByRole('dialog', { name: 'Referee' })).getByRole('button', {
+        name: 'Let',
+      }),
+    );
+    await waitFor(() => expect(screen.getByText('0 of 13')).toBeInTheDocument());
+  });
+
   it('phone: the referee is a sheet behind a button; remote: a permanent column', async () => {
     await scorer();
     expect(screen.getByRole('button', { name: 'Referee' })).toBeInTheDocument();
     expect(screen.queryByRole('complementary', { name: 'Referee' })).toBeNull();
     act(() => setMediaMatches(REMOTE_QUERY, true));
     const column = await screen.findByRole('complementary', { name: 'Referee' });
+    expect(within(column).getByRole('heading', { level: 2, name: 'Referee' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Referee' })).toBeNull();
     expect(within(column).getByRole('region', { name: 'Ann' })).toBeInTheDocument();
     expect(within(column).getByRole('button', { name: 'Let' })).toBeInTheDocument();

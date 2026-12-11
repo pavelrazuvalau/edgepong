@@ -1,5 +1,5 @@
 import type { ScoreEvent } from '@edgepong/contracts';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import '../../../shared/i18n';
 import { liveState, points } from '../../../test-utils/live-state';
@@ -105,6 +105,28 @@ describe('RefereePanel', () => {
     ]);
     panel([...points('A', 1), { type: 'expedite.started', ballInPlay: false }]);
     expect(screen.getByRole('button', { name: 'Expedite on' })).toBeDisabled();
+  });
+
+  it('Expedite is disabled once the game has reached its expedite threshold (18 points)', () => {
+    panel([...points('A', 9), ...points('B', 8)]);
+    expect(screen.getByRole('button', { name: 'Expedite' })).toBeEnabled();
+    cleanup();
+    panel([...points('A', 9), ...points('B', 9)]);
+    expect(screen.getByRole('button', { name: 'Expedite' })).toBeDisabled();
+  });
+
+  it('the end-match dialog starts afresh each time it opens, with the left player preselected', () => {
+    panel([...points('A', 11)]); // ends changed: Bob is on the left
+    fireEvent.click(screen.getByRole('button', { name: 'Retired / walkover…' }));
+    let dialog = within(screen.getByRole('dialog', { name: 'End the match' }));
+    expect(dialog.getByRole('radio', { name: 'Bob' })).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(dialog.getByRole('radio', { name: 'Walkover' }));
+    fireEvent.click(dialog.getByRole('radio', { name: 'Ann' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retired / walkover…' }));
+    dialog = within(screen.getByRole('dialog', { name: 'End the match' }));
+    expect(dialog.getByRole('radio', { name: 'Retired' })).toHaveAttribute('aria-checked', 'true');
+    expect(dialog.getByRole('radio', { name: 'Bob' })).toHaveAttribute('aria-checked', 'true');
   });
 
   it('Retired / walkover… sends match.abandoned with the reason and the winner', () => {

@@ -11,7 +11,7 @@ const REASONS: readonly Reason[] = ['retired', 'walkover', 'disqualified', 'othe
 export type AbandonDialogProps = {
   open: boolean;
   onClose: () => void;
-  /** The players in table order; the first is the preselected winner. */
+  /** The players in table order; each opening starts with reason Retired and the first (left) player as winner. */
   order: readonly [Side, Side];
   names: Readonly<Record<Side, string>>;
   onAbandon: (event: Extract<ScoreEvent, { type: 'match.abandoned' }>) => void;
@@ -25,6 +25,15 @@ export function AbandonDialog({ open, onClose, order, names, onAbandon }: Abando
   const { t } = useTranslation();
   const [reason, setReason] = useState<Reason>('retired');
   const [winner, setWinner] = useState<Side>(order[0]);
+  // Each opening starts afresh (React's "adjust state when a prop changes": reset during render).
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setReason('retired');
+      setWinner(order[0]);
+    }
+  }
   const end = () =>
     onAbandon(
       reason === 'other'

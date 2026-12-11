@@ -1,5 +1,6 @@
 import type { LiveMatchState } from '@edgepong/contracts';
 import type { Side } from '@edgepong/domain';
+import { thresholds } from '@edgepong/domain/scoring';
 import type { BadgeKind } from '../../../shared/ui';
 
 export type Card = 'yellow' | 'yellow-red' | 'red';
@@ -32,3 +33,10 @@ export const tableOrder = (state: LiveMatchState): [Side, Side] => [
   state.leftEnd,
   other(state.leftEnd),
 ];
+
+/**
+ * Whether expedite can still start: not yet on, and fewer points in the game than the domain's limit
+ * (Law 2.15.2: 18, or 38 in 21-point games).
+ */
+export const canStartExpedite = (state: LiveMatchState): boolean =>
+  !state.expedite && state.current[0] + state.current[1] < thresholds(state.rules).expediteMaxTotal;

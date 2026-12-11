@@ -10,11 +10,13 @@ export type ScorerStatusProps = {
   state: LiveMatchState;
   names: Readonly<Record<Side, string>>;
   error: AppCoreError | null;
+  /** Lets called so far: a replayed rally restarts the return count. */
+  lets: number;
   onEvent: (event: ScoreEvent) => void;
 };
 
 /** Above the controls: the core's last refusal, a red-card suspension, and the expedite counter while it is on. */
-export function ScorerStatus({ state, names, error, onEvent }: ScorerStatusProps) {
+export function ScorerStatus({ state, names, error, lets, onEvent }: ScorerStatusProps) {
   const { t } = useTranslation();
   return (
     <>
@@ -31,7 +33,8 @@ export function ScorerStatus({ state, names, error, onEvent }: ScorerStatusProps
       {state.expedite ? (
         <ExpediteCounter
           receiverName={names[state.receiver]}
-          resetKey={`${state.games.length}:${state.current[0]}:${state.current[1]}`}
+          // any end of a rally (a point, a let) or a new receiver (a server correction) starts the count again
+          resetKey={`${state.games.length}:${state.current[0]}:${state.current[1]}:${lets}:${state.receiver}`}
           onThirteen={() =>
             onEvent({ type: 'point.won', side: state.receiver, reason: 'expedite-13-returns' })
           }

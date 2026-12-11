@@ -4,7 +4,7 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import '../../../shared/i18n';
 import { Button, type Surface } from '../../../shared/ui';
-import { tableOrder } from '../model/referee-rules';
+import { canStartExpedite, tableOrder } from '../model/referee-rules';
 import { AbandonDialog } from './abandon-dialog';
 import { ExpediteDialog } from './expedite-dialog';
 import { ServerDialog } from './server-dialog';
@@ -46,7 +46,7 @@ export function RefereeCommon({ state, names, surface, onEvent, onDone }: Refere
         {action(
           state.expedite ? t('scorer.ref.expediteOn') : t('scorer.ref.expedite'),
           () => setOpen('expedite'),
-          suspended || state.expedite,
+          suspended || !canStartExpedite(state),
         )}
         {action(t('scorer.ref.abandon'), () => setOpen('abandon'), false)}
       </div>
