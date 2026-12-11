@@ -1,11 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Story } from './registry';
+import { SURFACE } from './surface';
 import type { Viewport } from './viewports';
-
-const SURFACE: Record<Story['surface'], string> = {
-  page: 'bg-page text-ink',
-  table: 'bg-table-deep text-line',
-};
 
 /**
  * One story on its surface. Without a frame it fills the window: the sweep sets the real viewport. With a frame

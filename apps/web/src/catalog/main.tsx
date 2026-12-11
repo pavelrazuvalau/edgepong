@@ -24,7 +24,7 @@ if (!root) throw new Error('#root element missing');
 createRoot(root).render(
   <StrictMode>
     <MotionProvider>
-      <CatalogApp search={window.location.search} />
+      <CatalogApp search={window.location.search} hash={window.location.hash} />
     </MotionProvider>
   </StrictMode>,
 );

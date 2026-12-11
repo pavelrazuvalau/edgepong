@@ -1,0 +1,158 @@
+import { readdirSync } from 'node:fs';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { cspViolations, recordCspViolations } from './catalog-page.js';
+
+const STORIES = new URL('../../apps/web/src/catalog/stories/', import.meta.url);
+
+// The groups in navigation order (apps/web/src/catalog/model/groups.ts); each is a folder of `<item>.stories.tsx`.
+const GROUPS = [
+  { slug: 'foundations', title: 'Foundations' },
+  { slug: 'controls', title: 'Controls' },
+  { slug: 'structure', title: 'Structure' },
+  { slug: 'overlays', title: 'Overlays' },
+  { slug: 'table', title: 'Table' },
+  { slug: 'screens', title: 'Screens' },
+  { slug: 'flows', title: 'Flows' },
+] as const;
+
+const itemSlugs = (group: string): string[] =>
+  readdirSync(new URL(`${group}/`, STORIES))
+    .filter((f) => f.endsWith('.stories.tsx'))
+    .map((f) => f.replace(/\.stories\.tsx$/, ''));
+
+const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
+
+async function axeViolations(page: Page): Promise<string[]> {
+  const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+  return violations.map(
+    (v) => `${v.id}: ${v.help} — ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
+  );
+}
+
+/** Waits until a group page has rendered every tile, finished async content and loaded its fonts. */
+async function groupPageReady(page: Page, title: string): Promise<void> {
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+  await expect(page.locator('[data-catalog-pending]')).toHaveCount(0);
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+}
+
+/** The item's section heading (`<section id={item} aria-labelledby>` → `<h2>`). */
+const itemHeading = (page: Page, item: string) =>
+  page.locator(`section#${item}`).getByRole('heading', { level: 2 }).first();
+
+test('the home map lists every group and every item', async ({ page }) => {
+  await page.goto('/catalog.html');
+  await expect(page.getByRole('heading', { level: 1, name: 'EdgePong catalog' })).toBeVisible();
+  await expect(page).toHaveTitle('EdgePong catalog');
+  const groupHeadings = page.getByRole('heading', { level: 2 });
+  await expect(groupHeadings).toHaveText([...GROUPS.map((g) => g.title), 'Viewport presets']);
+  for (const group of GROUPS) {
+    await expect(
+      page.getByRole('heading', { level: 2, name: group.title }).getByRole('link'),
+      `group link ${group.slug}`,
+    ).toHaveAttribute('href', `?group=${group.slug}`);
+    for (const item of itemSlugs(group.slug)) {
+      await expect(
+        page.locator(`a[href="?group=${group.slug}#${item}"]`),
+        `item link ${group.slug}#${item}`,
+      ).toHaveCount(1);
+    }
+  }
+});
+
+test('an item link opens its group page scrolled to the item', async ({ page }) => {
+  await page.goto('/catalog.html');
+  await page.locator('a[href="?group=table#score-digit"]').click();
+  await expect(page).toHaveURL(/\/catalog\.html\?group=table#score-digit$/);
+  await groupPageReady(page, 'Table');
+  await expect(page).toHaveTitle('Table · EdgePong catalog');
+  await expect(itemHeading(page, 'score-digit')).toHaveText('Score digit');
+  await expect(itemHeading(page, 'score-digit')).toBeInViewport();
+  await expect(itemHeading(page, 'score-digit')).toBeFocused();
+  // The last item of a long page: it is in view because the page scrolled, not because it was there anyway.
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+});
+
+test('a deep link scrolls to its item after async content and fonts', async ({ page }) => {
+  await page.goto('/catalog.html?group=screens#summary');
+  await groupPageReady(page, 'Screens');
+  await expect(itemHeading(page, 'summary')).toHaveText('Summary');
+  await expect(itemHeading(page, 'summary')).toBeInViewport();
+  await expect(itemHeading(page, 'summary')).toBeFocused();
+});
+
+test('the Open menu links the story alone and in each viewport frame', async ({ page }) => {
+  await page.goto('/catalog.html?group=table#score-digit');
+  await groupPageReady(page, 'Table');
+  const section = page.locator('section#score-digit');
+  await section
+    .getByRole('button', { name: /^Open / })
+    .first()
+    .click();
+  const menu = page.locator(':popover-open');
+  await expect(menu).toHaveCount(1);
+  await expect(menu.getByRole('link')).toHaveCount(8);
+  await menu.getByRole('link', { name: 'phone 390 × 844' }).click();
+  await expect(page).toHaveURL(/\?story=score-digit%2F[^&]+&frame=phone$/);
+  await expect(page.locator('[data-catalog-story]')).toBeVisible();
+});
+
+test('an unknown group shows the home map with a banner', async ({ page }) => {
+  await page.goto('/catalog.html?group=nope');
+  await expect(page.getByRole('status')).toHaveText('Nothing called “nope” in the catalog');
+  await expect(page.getByRole('heading', { level: 1, name: 'EdgePong catalog' })).toBeVisible();
+});
+
+const PAGE_VIEWPORTS = [
+  { name: 'phone', width: 390, height: 844 },
+  { name: 'desktop', width: 1280, height: 800 },
+] as const;
+
+for (const viewport of PAGE_VIEWPORTS) {
+  test.describe(`at ${viewport.name}`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    test('the home map: axe, CSP, no overflow', async ({ page }) => {
+      await recordCspViolations(page);
+      await page.goto('/catalog.html');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      expect.soft(await axeViolations(page)).toEqual([]);
+      expect.soft(await cspViolations(page)).toEqual([]);
+      expect.soft(await pageOverflowPx(page)).toBe(0);
+    });
+
+    for (const group of GROUPS) {
+      test(`the ${group.slug} page: axe, CSP, no overflow, nothing open, scrolls`, async ({
+        page,
+      }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await recordCspViolations(page);
+        await page.goto(`/catalog.html?group=${group.slug}`);
+        await groupPageReady(page, group.title);
+        expect.soft(await page.locator('main').count(), 'one main landmark').toBe(1);
+        expect.soft(await page.locator('dialog[open]').count(), 'open dialogs').toBe(0);
+        expect.soft(await page.locator(':popover-open').count(), 'open popovers').toBe(0);
+        expect.soft(await scrollLocked(page), 'scroll lock on the page').toBe(false);
+        expect.soft(await axeViolations(page), 'axe').toEqual([]);
+        expect.soft(await cspViolations(page), 'CSP').toEqual([]);
+        expect.soft(await pageOverflowPx(page), 'horizontal overflow').toBe(0);
+      });
+    }
+  });
+}
+
+async function pageOverflowPx(page: Page): Promise<number> {
+  return page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - window.innerWidth));
+}
+
+async function scrollLocked(page: Page): Promise<boolean> {
+  return page.evaluate(() =>
+    [document.documentElement, document.body].some((el) => {
+      const { overflow, overflowY } = getComputedStyle(el);
+      return [overflow, overflowY].some((v) => v === 'hidden' || v === 'clip');
+    }),
+  );
+}

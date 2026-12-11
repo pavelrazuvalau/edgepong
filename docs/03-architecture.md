@@ -475,8 +475,12 @@ apps/web/
    ├─ display/                    scoreboard entry: minimal WS client + widgets/scoreboard
    ├─ catalog/                    component catalog (app role, imported by nothing): registry.ts (import.meta.glob of
    │                              stories/<group>/<item>.stories.tsx, one file per item), model/ (catalog build, groups,
-   │                              search, routes), single-story view, viewport frame, own catalog.css, flows/
-   │                              (prototype world on the in-memory app core: new-match, live-match, enter-result)
+   │                              search, routes), shell/ (home map of every group and item; group pages: one section
+   │                              per item, `id` = item slug, inline states as tiles, `layout: 'screen'` states as
+   │                              cards, an Open menu per state; deep links `?group=<g>#<item>` scroll once async
+   │                              content and fonts are ready; a left-column slot), single-story view `?story=<id>`,
+   │                              viewport frame, own catalog.css, flows/ (prototype world on the in-memory app core:
+   │                              new-match, live-match, enter-result)
    └─ shared/
       ├─ api/                     HTTP client (types from contracts), WS client (reconnect, subscriptions),
       │                           core/: CoreProvider/useCore (app core, ctx, event ids), systemClock, uuidV7Ids, noopLogger

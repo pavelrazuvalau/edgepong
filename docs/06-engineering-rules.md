@@ -118,7 +118,7 @@ be in any language; what lands in the repo is translated first.
 | Infrastructure | repositories | Vitest + real SQLite in a temp file | |
 | API / WS | `apps/server/test` | Fastify inject + `ws` client | contracts checked against Zod schemas |
 | Client | `apps/web` | Vitest + Testing Library | features and widgets |
-| Catalog | `apps/web/src/catalog` (dev-only entry, not in the production build) | Playwright against the built catalog (`pnpm --filter @edgepong/e2e run test:catalog`); snapshots only in the pinned container (`e2e/scripts/catalog-in-container.sh`) | every `shared/ui` component has stories for its states and content extremes (spec §4.5); sweep: visual snapshot, axe, no overflow, CSP |
+| Catalog | `apps/web/src/catalog` (dev-only entry, not in the production build) | Playwright against the built catalog (`pnpm --filter @edgepong/e2e run test:catalog`); snapshots only in the pinned container (`e2e/scripts/catalog-in-container.sh`) | every `shared/ui` component has stories for its states and content extremes (spec §4.5); add a story: a file `src/catalog/stories/<group>/<item>.stories.tsx` exporting `item` (states that open an overlay, lock scroll or follow the real viewport are `layout: 'screen'`); sweep: visual snapshot, axe, no overflow, CSP; navigation: home map and every group page at phone and desktop pass axe, CSP and no overflow, with nothing open |
 | E2E | `e2e/` | Playwright | the key journeys J1–J8 (PRD §1.3) over HTTPS (Caddy `tls internal`); security headers (CSP, HSTS) are asserted |
 | Security | `platform/observability` | Vitest | known secrets fed through the logger never appear in output (07 §4) |
 
