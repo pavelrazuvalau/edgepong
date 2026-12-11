@@ -386,7 +386,8 @@ version.
 One screen on the table surface: the rally on top, "Keep score. Keep the rating.", one line on local storage, the
 name field, **Start**. The rally: the table from above; each shot starts where the last one ended; random speed,
 arc height, bounce point on the far half and a gentle side curve, within bounds (lateral change ≤ 0.3 of the table
-width); the ball's height shows through its size and the offset of its shadow, and the shadow
+width; the bounce point is drawn evenly from the reachable band with a gentle pull toward the centre line, so the
+rally never clings to one edge); the ball's height shows through its size and the offset of its shadow, and the shadow
 is drawn only within the table (clipped to its edges); exactly one bounce per side; it never
 stops. Reduced motion: a still ball on the table. Rendered on a `<canvas>`.
 
