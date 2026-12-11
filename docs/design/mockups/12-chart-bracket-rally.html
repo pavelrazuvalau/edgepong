@@ -470,8 +470,11 @@
       if (!p) return;
       const [x, y] = toXY(p), lift = p.z * T.w;      // shadow offset grows with height
       const r = Math.max(2.5, T.w * 0.022) * (1 + p.z * 1.6);
+      // the shadow falls on the table only: clipped to the table rect (off the table it would land on the floor)
+      ctx.save(); ctx.beginPath(); ctx.rect(T.x, T.y, T.w, T.h); ctx.clip();
       ctx.fillStyle = `rgba(0,0,0,${0.35 - Math.min(.25, p.z * .8)})`;
       ctx.beginPath(); ctx.ellipse(x + lift * .35, y + lift * .55, r * .95, r * .75, 0, 0, 7); ctx.fill();
+      ctx.restore();
       ctx.fillStyle = '#FF8A1F'; ctx.beginPath(); ctx.arc(x, y - lift * .15, r, 0, 7); ctx.fill();
     }
     if (reduce) { draw({ u: .3, v: .55, z: 0 }); return; }
