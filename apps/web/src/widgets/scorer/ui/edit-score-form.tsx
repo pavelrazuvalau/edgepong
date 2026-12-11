@@ -15,8 +15,8 @@ export type EditScoreFormProps = {
   state: LiveMatchState;
   names: Readonly<Record<Side, string>>;
   /**
-   * Adds the points that reach the target (`useScorerSession().applyEdit`); the error is shown in place. A rejection
-   * (a storage failure) is reported and shown too.
+   * Adds the points that reach the target (`useScorerSession().applyEdit`); the error is shown in place. A storage
+   * failure (`EditThrew`, or a rejection) is reported and shown too, with how many points were stored.
    */
   onApply: (target: ScoreEditTarget) => Promise<Result<void, ApplyEditError>>;
   /** After the score is applied. */

@@ -1,7 +1,7 @@
 import { appError } from '@edgepong/app-core';
 import type { Result } from '@edgepong/domain';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../../shared/i18n';
 import type { ScoreEditTarget } from '../../../entities/match';
 import type { ApplyEditError } from '../../../features/score-match';
@@ -31,6 +31,10 @@ const step = (name: string, dir: 'Increase' | 'Decrease', times = 1) => {
   for (let i = 0; i < times; i += 1) fireEvent.click(stepper.getByRole('button', { name: dir }));
 };
 const apply = () => fireEvent.click(screen.getByRole('button', { name: 'Apply score' }));
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('EditScoreForm', () => {
   it('shows finished games read-only and the game in play with steppers from its score', () => {
@@ -128,7 +132,6 @@ describe('EditScoreForm', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent(message);
       expect(report).toHaveBeenCalledExactlyOnceWith(thrown);
       expect(onDone).not.toHaveBeenCalled();
-      vi.unstubAllGlobals();
     },
   );
 
@@ -147,6 +150,5 @@ describe('EditScoreForm', () => {
     apply();
     expect(onApply).toHaveBeenCalledTimes(2);
     await vi.waitFor(() => expect(report).toHaveBeenCalledTimes(2));
-    vi.unstubAllGlobals();
   });
 });

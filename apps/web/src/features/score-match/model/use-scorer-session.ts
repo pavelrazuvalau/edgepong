@@ -96,7 +96,9 @@ export function useScorerSession(matchId: string): ScorerSession {
         refs.view = r.value;
         setShown({ ...nothingFor(matchId), view: r.value });
       })
-      // A load superseded by another match or by an unmount has no screen to throw on: reported instead.
+      // A load superseded by another match or by an unmount has no screen to throw on: reported instead. Under a dev
+      // StrictMode remount, a failing load is so reported twice (abandoned, then thrown); dropping the abandoned
+      // one's error to avoid that could lose it, and production does not remount.
       .catch((thrown: unknown) => (active ? setFatal({ matchId, thrown }) : reportError(thrown)));
     return () => {
       active = false;

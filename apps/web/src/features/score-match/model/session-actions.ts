@@ -60,8 +60,9 @@ export function sessionActions(port: SessionPort): Actions {
   };
   /**
    * Fire-and-forget actions (point, undo, referee) have no caller to tell: a throw goes to the error boundary (or is
-   * reported when no screen shows the match any more) and the call resolves. `applyEdit` and `confirm` reject instead, and their caller (the edit form, the summary)
-   * shows and reports it, so it is reported once and the caller's own failure state stays visible.
+   * reported when no screen shows the match any more) and the call resolves. `confirm` rejects and `applyEdit`
+   * answers `EditThrew` with the points stored before it; their caller (the edit form, the summary) reports and
+   * shows it, so it is reported once and the caller's own failure state stays visible.
    */
   const submit = (event: ScoreEvent) =>
     enqueue(() => submitEvent(port, event)).catch((thrown: unknown) => show.fatal(thrown));
