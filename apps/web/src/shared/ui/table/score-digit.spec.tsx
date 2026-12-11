@@ -61,6 +61,11 @@ describe('ScoreDigit', () => {
     expect(screen.getByText('1').className).toContain('vmin');
   });
 
+  it('has a numeral size for the summary (spec §4.2 numeral)', () => {
+    render(<ScoreDigit value={2} size="numeral" />);
+    expect(screen.getByText('2').className).toContain('text-numeral');
+  });
+
   it('does not re-animate when re-rendered with the same value', () => {
     const { rerender } = render(<ScoreDigit value={3} size="phone" />);
     rerender(<ScoreDigit value={3} size="remote" />);

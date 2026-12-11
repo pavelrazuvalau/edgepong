@@ -3,6 +3,7 @@ import { structureStories } from './stories/structure.stories';
 import { overlaysStories } from './stories/overlays.stories';
 import { tableStories } from './stories/table.stories';
 import { scorerStories } from './stories/scorer.stories';
+import { summaryStories } from './stories/summary.stories';
 import { foundationsStories } from './stories/foundations.stories';
 import type { Story } from './story';
 
@@ -43,3 +44,4 @@ registerStories(structureStories);
 registerStories(overlaysStories);
 registerStories(tableStories);
 registerStories(scorerStories);
+registerStories(summaryStories);

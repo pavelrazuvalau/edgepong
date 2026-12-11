@@ -3,12 +3,14 @@ import { cn } from '../../lib/utils';
 import { MOTION } from '../motion';
 import { usePlay } from './use-play';
 
-export type ScoreDigitProps = { value: number; size: 'phone' | 'remote' | 'tv' };
+export type ScoreDigitProps = { value: number; size: 'phone' | 'remote' | 'tv' | 'numeral' };
 
 const SIZE: Record<ScoreDigitProps['size'], string> = {
   phone: 'text-score',
   remote: 'text-[length:min(9rem,24vw)]',
   tv: 'text-[22vmin]',
+  /** The match summary's score (§4.2 `numeral`). */
+  numeral: 'text-numeral',
 };
 
 /**

@@ -455,7 +455,9 @@ apps/web/
    │                              tournament, notifications, settings-profile, settings-devices,
    │                              join, recover, admin-invites, admin-users
    ├─ widgets/                    scorer (court, referee sheet or remote column, edit form, expedite counter;
-   │                              stays mounted while the summary shows), scoreboard, bracket-view, group-table,
+   │                              stays mounted while the summary shows), match-summary (the confirmation
+   │                              screen: story, Confirm / Back to scoring, saving, Elo from the rating
+   │                              projection, final actions), scoreboard, bracket-view, group-table,
    │                              leaderboard-table, device-list, notification-list
    ├─ features/                   score-match (point, undo, referee, edit: one session holding the decisive
    │                              point), start-match, record-result,

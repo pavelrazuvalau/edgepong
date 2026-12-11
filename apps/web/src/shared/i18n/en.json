@@ -147,5 +147,33 @@
     "loading": "Loading the match",
     "notLive": "This match is not in play",
     "editButton": "Edit"
+  },
+  "summary": {
+    "title": "Match result",
+    "confirm": "Confirm result",
+    "back": "Back to scoring",
+    "saving": "Saving…",
+    "saveFailed": "The result was not saved. Try again, or go back to scoring.",
+    "playAgain": "Play again",
+    "backToLeague": "Back to league",
+    "elo": {
+      "title": "Rating change",
+      "change": "{{before}} → {{after}}"
+    },
+    "note": {
+      "unrated": "Friendly match: not rated",
+      "notPlayedOut": "Not rated: the match was not played to the end",
+      "eloMissing": "The rating change will show in the league table"
+    },
+    "reason": {
+      "retired": "{{name}} retired",
+      "disqualified": "{{name}} disqualified",
+      "walkover": "Walkover: {{name}} wins",
+      "other": "Ended without a result"
+    },
+    "announce": {
+      "decision": "Check the result, then confirm it or go back to scoring",
+      "saved": "Result saved"
+    }
   }
 }

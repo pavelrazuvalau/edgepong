@@ -9,10 +9,14 @@ export async function storyIds(page: Page): Promise<string[]> {
   return page.evaluate(() => (window as CatalogWindow).__CATALOG__?.ids ?? []);
 }
 
-/** Opens one story alone (`?story=<id>`) and waits until it is rendered with its fonts. */
+/**
+ * Opens one story alone (`?story=<id>`) and waits until it is rendered with its fonts. A story that builds its data
+ * asynchronously (an in-memory core) shows a `[data-catalog-pending]` element until it is ready.
+ */
 export async function openStory(page: Page, id: string): Promise<void> {
   await page.goto(`/catalog.html?story=${encodeURIComponent(id)}`);
   await expect(page.locator('[data-catalog-story]')).toBeVisible();
+  await expect(page.locator('[data-catalog-pending]')).toHaveCount(0);
   await page.evaluate(async () => {
     await document.fonts.ready;
   });
