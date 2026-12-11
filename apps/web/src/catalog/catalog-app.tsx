@@ -32,7 +32,7 @@ export function CatalogApp({ search, hash }: { search: string; hash: string }) {
   }
   if (route.kind === 'home') {
     return (
-      <CatalogShell catalog={catalog()}>
+      <CatalogShell catalog={catalog()} nav={<CatalogTree catalog={catalog()} />}>
         <HomeMap
           catalog={catalog()}
           {...(route.notFound === undefined ? {} : { notFound: route.notFound })}

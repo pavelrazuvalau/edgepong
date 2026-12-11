@@ -24,6 +24,7 @@ export const item: CatalogItem = {
   title: 'Court',
   description:
     'The scorer court: serve, 10 : 10, two-digit scores, long names, remote digits, keyboard focus.',
+  keywords: ['Serve ball'],
   order: 1,
   stories: [
     court('start', 'Court 0:0, serve left', {

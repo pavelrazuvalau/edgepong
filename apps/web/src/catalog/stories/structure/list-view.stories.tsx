@@ -13,6 +13,7 @@ export const item: CatalogItem = {
   title: 'List view',
   description:
     'A windowed list: empty, one row, typical, 250 rows, long and Cyrillic names, loading, error.',
+  keywords: ['List row', 'Empty state', 'Inline error'],
   stories: [
     story('structure/list-empty', 'List: empty', () => <List items={[]} />),
     story('structure/list-one', 'List: one item', () => <List items={players(NAMES, 1)} />),

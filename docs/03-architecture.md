@@ -478,7 +478,11 @@ apps/web/
    │                              search, routes), shell/ (home map of every group and item; group pages: one section
    │                              per item, `id` = item slug, inline states as tiles, `layout: 'screen'` states as
    │                              cards, an Open menu per state; deep links `?group=<g>#<item>` scroll once async
-   │                              content and fonts are ready; a left-column slot), single-story view `?story=<id>`,
+   │                              content and fonts are ready; on the home map and every group page a left tree:
+   │                              groups as disclosures, the current one open; search over titles, keywords and
+   │                              story ids: `/` focuses it, Enter opens the first match, Escape clears; a scroll spy
+   │                              marks the item in view; below 820 px a Menu disclosure above the content),
+   │                              single-story view `?story=<id>`,
    │                              viewport frame, own catalog.css, flows/ (prototype world on the in-memory app core:
    │                              new-match, live-match, enter-result)
    └─ shared/

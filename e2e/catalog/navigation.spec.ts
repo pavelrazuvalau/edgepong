@@ -47,16 +47,18 @@ test('the home map lists every group and every item', async ({ page }) => {
   await page.goto('/catalog.html');
   await expect(page.getByRole('heading', { level: 1, name: 'EdgePong catalog' })).toBeVisible();
   await expect(page).toHaveTitle('EdgePong catalog');
-  const groupHeadings = page.getByRole('heading', { level: 2 });
+  // The map is the page's content; the tree beside it links the same items.
+  const map = page.getByRole('main');
+  const groupHeadings = map.getByRole('heading', { level: 2 });
   await expect(groupHeadings).toHaveText([...GROUPS.map((g) => g.title), 'Viewport presets']);
   for (const group of GROUPS) {
     await expect(
-      page.getByRole('heading', { level: 2, name: group.title }).getByRole('link'),
+      map.getByRole('heading', { level: 2, name: group.title }).getByRole('link'),
       `group link ${group.slug}`,
     ).toHaveAttribute('href', `?group=${group.slug}`);
     for (const item of itemSlugs(group.slug)) {
       await expect(
-        page.locator(`a[href="?group=${group.slug}#${item}"]`),
+        map.locator(`a[href="?group=${group.slug}#${item}"]`),
         `item link ${group.slug}#${item}`,
       ).toHaveCount(1);
     }
@@ -65,7 +67,7 @@ test('the home map lists every group and every item', async ({ page }) => {
 
 test('an item link opens its group page scrolled to the item', async ({ page }) => {
   await page.goto('/catalog.html');
-  await page.locator('a[href="?group=table#score-digit"]').click();
+  await page.getByRole('main').locator('a[href="?group=table#score-digit"]').click();
   await expect(page).toHaveURL(/\/catalog\.html\?group=table#score-digit$/);
   await groupPageReady(page, 'Table');
   await expect(page).toHaveTitle('Table · EdgePong catalog');
@@ -102,7 +104,9 @@ test('the Open menu links the story alone and in each viewport frame', async ({ 
 
 test('an unknown group shows the home map with a banner', async ({ page }) => {
   await page.goto('/catalog.html?group=nope');
-  await expect(page.getByRole('status')).toHaveText('Nothing called “nope” in the catalog');
+  await expect(page.getByRole('main').getByRole('status')).toHaveText(
+    'Nothing called “nope” in the catalog',
+  );
   await expect(page.getByRole('heading', { level: 1, name: 'EdgePong catalog' })).toBeVisible();
 });
 
@@ -154,6 +158,20 @@ test('at desktop the tree is a sticky column with no Menu toggle', async ({ page
   await expect(tree(page).getByRole('searchbox', { name: 'Search the catalog' })).toBeInViewport();
 });
 
+test('crossing 820 px folds the tree into Menu and unfolds it into the column', async ({
+  page,
+}) => {
+  await page.goto('/catalog.html?group=table');
+  await groupPageReady(page, 'Table');
+  const link = tree(page).getByRole('link', { name: 'Saving ball' });
+  await expect(link).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(tree(page).getByText('Menu', { exact: true })).toBeVisible();
+  await expect(link).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(link).toBeVisible();
+});
+
 test('search filters the tree and Enter opens the first match', async ({ page }) => {
   await page.goto('/catalog.html?group=table');
   await groupPageReady(page, 'Table');
@@ -167,6 +185,35 @@ test('search filters the tree and Enter opens the first match', async ({ page })
   await box.press('Enter');
   await expect(page).toHaveURL(/\?group=table$/);
   await box.fill('stepper');
+  await box.press('Enter');
+  await expect(page).toHaveURL(/\/catalog\.html\?group=controls#controls$/);
+  await groupPageReady(page, 'Controls');
+  await expect(page.locator('section#controls')).toBeInViewport();
+});
+
+test('the home map has the tree and search: "/" focuses it, Enter opens the first match', async ({
+  page,
+}) => {
+  await page.goto('/catalog.html');
+  await expect(page.getByRole('heading', { level: 1, name: 'EdgePong catalog' })).toBeVisible();
+  // Every group is listed, folded (no group page is current).
+  await expect(tree(page).locator('summary').filter({ hasNotText: 'Menu' })).toHaveText(
+    GROUPS.map((g) => g.title),
+  );
+  await page.keyboard.press('/');
+  const box = tree(page).getByRole('searchbox', { name: 'Search the catalog' });
+  await expect(box).toBeFocused();
+  // Components shown only inside another item's states are found by their own names.
+  for (const [name, item] of [
+    ['List row', 'List view'],
+    ['Empty state', 'List view'],
+    ['Inline error', 'List view'],
+  ] as const) {
+    await box.fill(name);
+    await expect(tree(page).getByRole('link', { name: item }), name).toBeVisible();
+  }
+  await box.fill('stepper');
+  await expect(tree(page).getByRole('link')).toHaveText(['Controls']);
   await box.press('Enter');
   await expect(page).toHaveURL(/\/catalog\.html\?group=controls#controls$/);
   await groupPageReady(page, 'Controls');
@@ -201,6 +248,8 @@ test.describe('at phone', () => {
 
 const PAGE_VIEWPORTS = [
   { name: 'phone', width: 390, height: 844 },
+  // Wide enough for the tree column but too short for it: the column scrolls.
+  { name: 'phone-land', width: 844, height: 390 },
   { name: 'desktop', width: 1280, height: 800 },
 ] as const;
 

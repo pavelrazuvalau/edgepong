@@ -5,7 +5,7 @@ import type { CatalogItem } from '../../model/types';
 export const item: CatalogItem = {
   title: 'Parts',
   description: 'Badges, rating deltas, a sticky section header and banners.',
-  keywords: ['Badge', 'Delta', 'Section header', 'Banner'],
+  keywords: ['Badge', 'Delta', 'Section header', 'Banner', 'List row'],
   stories: [
     {
       id: 'structure/parts',
