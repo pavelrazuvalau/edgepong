@@ -61,6 +61,11 @@ describe('ScoreDigit', () => {
     expect(screen.getByText('1').className).toContain('vmin');
   });
 
+  it('has a court size, as large as the court half it sits in allows', () => {
+    render(<ScoreDigit value={4} size="court" />);
+    expect(screen.getByText('4').className).toContain('min(88cqi,40cqb)');
+  });
+
   it('has a numeral size for the summary (spec §4.2 numeral)', () => {
     render(<ScoreDigit value={2} size="numeral" />);
     expect(screen.getByText('2').className).toContain('text-numeral');

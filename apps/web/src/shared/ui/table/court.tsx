@@ -23,8 +23,10 @@ export type CourtProps = {
   /** Change it when the ends change: the halves slide past each other (the caller also swaps `left` and `right`). */
   swapKey: number;
   onPoint?: (side: 'left' | 'right') => void;
-  /** Digit size; `phone` unless the screen is a remote or TV layout. */
+  /** Digit size; by default sized by the court half. */
   size?: ScoreDigitProps['size'];
+  /** The games chip on the net (left : right); off for a one-game match. */
+  showGames?: boolean;
 };
 
 /** The most characters (graphemes) of a name the court shows; a longer name ends with "…". */
@@ -99,7 +101,6 @@ function Half({ side, data, describedBy, size, nameClass, halfRef, onPoint }: Ha
         {limitName(data.name)}
       </span>
       <ScoreDigit value={data.points} size={size} />
-      <span className="text-body">{t('table.gamesWon', { count: data.gamesWon })}</span>
       {/* the marks row is always there, empty or not, so a card does not lift one half */}
       <span className="flex min-h-7 flex-wrap justify-center gap-1">
         {data.marks?.map((kind, i) => (
@@ -111,12 +112,48 @@ function Half({ side, data, describedBy, size, nameClass, halfRef, onPoint }: Ha
 }
 
 /**
+ * Games won, straddling the net at the near end: the left number is the left player's, so it reads like the court.
+ * Two boxes, one each side of the centre line, with the net drawn over them, so the net itself is the divider.
+ * Decorative for assistive technology (each half's description says the games won); taps pass through to the halves.
+ */
+function GamesChip({ left, right }: { left: number; right: number }) {
+  const box =
+    'border-line bg-table-deep text-line font-display pointer-events-none absolute bottom-[clamp(0.5rem,3cqb,2rem)] min-w-[1.6em] border-2 px-[0.2em] py-[0.15em] text-center text-[length:clamp(1.5rem,min(9cqi,7cqb),5rem)] leading-none font-extrabold tabular-nums';
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        data-testid="games-left"
+        className={cn(box, 'rounded-l-control right-1/2 border-r-0')}
+      >
+        {left}
+      </span>
+      <span
+        aria-hidden="true"
+        data-testid="games-right"
+        className={cn(box, 'rounded-r-control left-1/2 border-l-0')}
+      >
+        {right}
+      </span>
+    </>
+  );
+}
+
+/**
  * The table seen from the net: two halves, each one "+1" button, with the net as the centre line. The left half
  * is the player standing on the left. On `swapKey` change the two buttons stay mounted (focus is kept) and their
  * contents slide past each other; the serve ball follows `server`. Reduced motion: no movement.
  * The score and the serve are the buttons' description; the name is the accessible name ("Point to Anna").
  */
-export function Court({ left, right, server, swapKey, onPoint, size = 'phone' }: CourtProps) {
+export function Court({
+  left,
+  right,
+  server,
+  swapKey,
+  onPoint,
+  size = 'court',
+  showGames = true,
+}: CourtProps) {
   const { t } = useTranslation();
   const uid = useId();
   const play = usePlay();
@@ -141,7 +178,7 @@ export function Court({ left, right, server, swapKey, onPoint, size = 'phone' }:
   };
 
   return (
-    <div className="border-line bg-table text-line rounded-control relative flex h-full min-h-48 w-full min-w-0 overflow-hidden border-2">
+    <div className="border-line bg-table text-line rounded-control relative flex h-full min-h-48 w-full min-w-0 overflow-hidden border-2 [container-type:size]">
       <span id={scoreId('left')} className="sr-only">
         {description('left', left)}
       </span>
@@ -170,8 +207,10 @@ export function Court({ left, right, server, swapKey, onPoint, size = 'phone' }:
         }}
         onPoint={onPoint}
       />
+      {showGames ? <GamesChip left={left.gamesWon} right={right.gamesWon} /> : null}
       <span
         aria-hidden="true"
+        data-testid="net"
         className="border-line pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 border-l-[3px]"
       />
       {server ? <ServeBall side={server} /> : null}

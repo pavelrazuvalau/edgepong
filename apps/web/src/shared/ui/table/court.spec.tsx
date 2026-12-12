@@ -106,6 +106,47 @@ describe('Court', () => {
     );
   });
 
+  it('sizes the score by its half unless told otherwise', () => {
+    render(<Court {...base} />);
+    expect(screen.getAllByText('10')[0]?.className).toContain('min(88cqi,40cqb)');
+  });
+
+  it('shows the games on the net, left number for the left half, hidden from assistive technology', () => {
+    render(<Court {...base} />); // Anna 1 game on the left, Boris 0 on the right
+    const left = screen.getByTestId('games-left');
+    const right = screen.getByTestId('games-right');
+    expect([left.textContent, right.textContent]).toEqual(['1', '0']);
+    for (const box of [left, right]) {
+      expect(box).toHaveAttribute('aria-hidden', 'true');
+      expect(box.className).toContain('pointer-events-none');
+    }
+    expect(left.className).toContain('right-1/2');
+    expect(right.className).toContain('left-1/2');
+    expect(screen.queryByText(/Games \d/)).toBeNull();
+  });
+
+  it('the games chip follows the halves after a change of ends', () => {
+    const { rerender } = render(<Court {...base} />);
+    rerender(<Court {...base} left={base.right} right={base.left} swapKey={1} />);
+    expect([
+      screen.getByTestId('games-left').textContent,
+      screen.getByTestId('games-right').textContent,
+    ]).toEqual(['0', '1']);
+  });
+
+  it('draws no games chip when showGames is false', () => {
+    render(<Court {...base} showGames={false} />);
+    expect(screen.queryByTestId('games-left')).toBeNull();
+    expect(screen.queryByTestId('games-right')).toBeNull();
+  });
+
+  it('paints the net over the games chip, so the net is its divider', () => {
+    render(<Court {...base} />);
+    const net = screen.getByTestId('net');
+    const order = screen.getByTestId('games-right').compareDocumentPosition(net);
+    expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('renders marks as badges with text', () => {
     render(<Court {...base} left={{ ...base.left, marks: ['yellow'] }} />);
     expect(screen.getByText('Yellow card')).toBeInTheDocument();
