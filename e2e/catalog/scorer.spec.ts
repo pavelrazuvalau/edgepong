@@ -167,3 +167,45 @@ for (const name of ['tablet', 'desktop'] as const) {
     });
   });
 }
+
+/** The top edges of the matching parts of the two halves: names (`[title]`) and score digits. */
+async function halfRows(page: Page): Promise<{ names: number[]; scores: number[] }> {
+  const tops = (selector: string) =>
+    page
+      .locator(`button[aria-label^="Point to"] ${selector}`)
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
+  return { names: await tops('[title]'), scores: await tops('.tabular-nums') };
+}
+
+/** Left and right edges of an element found by test id. */
+const edges = (page: Page, testId: string) =>
+  page.getByTestId(testId).evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { left: r.left, right: r.right };
+  });
+
+for (const name of ['phone', 'phone-land', 'tv'] as const) {
+  test.describe(`court rows and games chip at ${name}`, () => {
+    test.use({ viewport: viewport(name) });
+
+    test('a card on one side does not lift that half: names and scores stay on one level', async ({
+      page,
+    }) => {
+      await openStory(page, 'scorer/long-names');
+      const { names, scores } = await halfRows(page);
+      expect(names).toHaveLength(2);
+      expect(scores).toHaveLength(2);
+      expect(Math.abs((names[0] ?? 0) - (names[1] ?? 0))).toBeLessThanOrEqual(1);
+      expect(Math.abs((scores[0] ?? 0) - (scores[1] ?? 0))).toBeLessThanOrEqual(1);
+    });
+
+    test('the games chip meets at the net: the net line is its divider', async ({ page }) => {
+      await openStory(page, 'scorer/ten-all');
+      const left = await edges(page, 'games-left');
+      const right = await edges(page, 'games-right');
+      const net = await edges(page, 'net');
+      expect(Math.abs(left.right - right.left)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs((net.left + net.right) / 2 - right.left)).toBeLessThanOrEqual(0.5);
+    });
+  });
+}
