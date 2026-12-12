@@ -48,13 +48,40 @@ describe('Court', () => {
     expect(onPoint.mock.calls).toEqual([['left'], ['right']]);
   });
 
-  it('truncates a 45-character name on one line and keeps the full name in title', () => {
-    const name = 'Alexandrovich-Konstantinopolsky Ivan Petrovich'.slice(0, 45);
-    expect(name).toHaveLength(45);
-    render(<Court {...base} left={{ name, points: 0, gamesWon: 0 }} />);
-    const label = screen.getByTitle(name);
+  const STEP_S = 'min(24cqi,10cqb)';
+  const STEP_M = 'min(19cqi,9cqb)';
+  const STEP_L = 'min(14.5cqi,8cqb)';
+
+  it.each([
+    ['Alexandrovich-Konstantinopolsky Ivan Petrovic', 'Alexandrovi…'],
+    ['Константинопольский-Преображенский', 'Константино…'],
+    ['Abcdefghijkl', 'Abcdefghijkl'], // exactly 12: whole
+    ['Anna Marie Smith', 'Anna Marie…'], // the space before "…" is trimmed
+    ['Abcdefghije\u0308xyz', 'Abcdefghije\u0308…'], // a combined grapheme is not split
+  ])('shows %j as %j on one line, the full name in title and in the button name', (full, shown) => {
+    render(<Court {...base} left={{ name: full, points: 0, gamesWon: 0 }} />);
+    const label = screen.getByTitle(full);
+    expect(label.textContent).toBe(shown);
     expect(label.className).toContain('truncate');
-    expect(screen.getByRole('button', { name: `Point to ${name}` })).toBeInTheDocument();
+    expect(label.className).toContain('font-display');
+    expect(screen.getByRole('button', { name: `Point to ${full}` })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['Anna', 'Boris', STEP_S],
+    ['Anna', 'Alexandra', STEP_M], // 9
+    ['Anna', 'Konstantin', STEP_L], // 10
+    ['Anna', 'Alexandrovich-Konstantinopolsky', STEP_L], // shown as 12
+  ])('%s vs %s: both halves share the size step of the longer name', (a, b, step) => {
+    render(
+      <Court
+        {...base}
+        left={{ name: a, points: 0, gamesWon: 0 }}
+        right={{ name: b, points: 0, gamesWon: 0 }}
+      />,
+    );
+    expect(screen.getByTitle(a).className).toContain(step);
+    expect(screen.getByTitle(b).className).toContain(step);
   });
 
   it('shows two-digit scores in fixed slots (23 : 21)', () => {
@@ -79,9 +106,59 @@ describe('Court', () => {
     );
   });
 
-  it('renders marks as badges with text', () => {
-    render(<Court {...base} left={{ ...base.left, marks: ['yellow'] }} />);
-    expect(screen.getByText('Yellow card')).toBeInTheDocument();
+  it('sizes the score by its half', () => {
+    render(<Court {...base} />);
+    expect(screen.getAllByText('10')[0]?.className).toContain('min(88cqi,40cqb)');
+  });
+
+  it('shows the games on the net, left number for the left half, hidden from assistive technology', () => {
+    render(<Court {...base} />); // Anna 1 game on the left, Boris 0 on the right
+    const left = screen.getByTestId('games-left');
+    const right = screen.getByTestId('games-right');
+    expect([left.textContent, right.textContent]).toEqual(['1', '0']);
+    for (const box of [left, right]) {
+      expect(box).toHaveAttribute('aria-hidden', 'true');
+      expect(box.className).toContain('pointer-events-none');
+    }
+    expect(left.className).toContain('right-1/2');
+    expect(right.className).toContain('left-1/2');
+    expect(screen.queryByText(/Games \d/)).toBeNull();
+  });
+
+  it('the games chip follows the halves after a change of ends', () => {
+    const { rerender } = render(<Court {...base} />);
+    rerender(<Court {...base} left={base.right} right={base.left} swapKey={1} />);
+    expect([
+      screen.getByTestId('games-left').textContent,
+      screen.getByTestId('games-right').textContent,
+    ]).toEqual(['0', '1']);
+  });
+
+  it('draws no games chip when showGames is false', () => {
+    render(<Court {...base} showGames={false} />);
+    expect(screen.queryByTestId('games-left')).toBeNull();
+    expect(screen.queryByTestId('games-right')).toBeNull();
+  });
+
+  it('paints the net over the games chip, so the net is its divider', () => {
+    render(<Court {...base} />);
+    const net = screen.getByTestId('net');
+    const order = screen.getByTestId('games-right').compareDocumentPosition(net);
+    expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('draws marks as cards in one row that never wraps, named for assistive technology', () => {
+    render(<Court {...base} left={{ ...base.left, marks: ['yellow', 'yellow-red', 'timeout'] }} />);
+    const half = screen.getByRole('button', { name: 'Point to Anna' });
+    const marks = half.querySelectorAll('[role="img"]');
+    expect([...marks].map((m) => m.getAttribute('aria-label'))).toEqual([
+      'Yellow card',
+      'Yellow-red card',
+      'Timeout',
+    ]);
+    const row = marks[0]?.parentElement;
+    expect(row?.className).toContain('flex-nowrap');
+    expect(row?.classList.contains('flex-wrap')).toBe(false);
   });
 
   it('draws no serve ball without a server', () => {

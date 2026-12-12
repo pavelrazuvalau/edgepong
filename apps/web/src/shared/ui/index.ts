@@ -31,6 +31,7 @@ export {
   SavingBall,
   ScoreDigit,
   ServeBall,
+  type CourtMarkKind,
   type CourtProps,
   type CourtSide,
   type GameChipProps,

@@ -34,6 +34,18 @@ describe('ScorerScreen: ends (Law 2.13.7, 2.14.2)', () => {
     },
   );
 
+  it('a one-game match shows no games chip on the net', async () => {
+    await scorer(BO1_11);
+    expect(screen.queryByTestId('games-left')).toBeNull();
+    expect(screen.queryByTestId('games-right')).toBeNull();
+  });
+
+  it('a best of 3 shows the games chip on the net, 0 : 0 at the start', async () => {
+    await scorer();
+    expect(screen.getByTestId('games-left')).toHaveTextContent('0');
+    expect(screen.getByTestId('games-right')).toHaveTextContent('0');
+  });
+
   it('Swap ends in the referee sheet stores sides.swapped, the halves follow, and Undo swaps them back', async () => {
     const s = await scorer();
     tap('Ann', 2);

@@ -1,7 +1,7 @@
 import type { LiveMatchState } from '@edgepong/contracts';
 import type { Side } from '@edgepong/domain';
 import { thresholds } from '@edgepong/domain/scoring';
-import type { BadgeKind } from '../../../shared/ui';
+import type { CourtMarkKind } from '../../../shared/ui';
 
 export type Card = 'yellow' | 'yellow-red' | 'red';
 
@@ -21,7 +21,7 @@ export function nextCard(state: LiveMatchState, side: Side): 'yellow' | 'yellow-
 }
 
 /** What a player has received, as marks by the name: cards in order, the red card while suspended, the timeout. */
-export function marksOf(state: LiveMatchState, side: Side): BadgeKind[] {
+export function marksOf(state: LiveMatchState, side: Side): CourtMarkKind[] {
   const cards = state.cards[side];
   return [
     ...(cards.warned ? (['yellow'] as const) : []),

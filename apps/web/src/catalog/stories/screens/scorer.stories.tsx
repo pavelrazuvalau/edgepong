@@ -63,6 +63,10 @@ export const item: CatalogItem = {
   stories: [
     scorer('fresh', 'Scorer, fresh match', {}),
     scorer('ten-all', 'Scorer at 10 : 10 in game 2', { games: [[11, 7]], current: [10, 10] }),
+    scorer('one-game', 'Scorer, a one-game match: no games chip on the net', {
+      rules: { ...BO3, gamesToWin: 1 },
+      current: [4, 3],
+    }),
     scorer('game-end', 'Scorer, game-end card after 23 : 21', {
       current: [22, 21],
       tap: TAP_A,
@@ -88,6 +92,20 @@ export const item: CatalogItem = {
       current: [3, 2],
       then: [{ type: 'sides.swapped' }],
     }),
+    scorer(
+      'all-marks',
+      'Scorer with every mark on one side: yellow, two yellow-red, red, time-out',
+      {
+        current: [4, 6],
+        then: [
+          { type: 'card.issued', side: 'A', card: 'yellow' },
+          { type: 'card.issued', side: 'A', card: 'yellow-red' },
+          { type: 'card.issued', side: 'A', card: 'yellow-red' },
+          { type: 'timeout.taken', side: 'A' },
+          { type: 'card.issued', side: 'A', card: 'red' },
+        ],
+      },
+    ),
     scorer('red-card', 'Scorer suspended by a red card (End match defaults to Disqualified)', {
       games: [[11, 6]],
       current: [2, 4],

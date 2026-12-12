@@ -3,12 +3,17 @@ import { cn } from '../../lib/utils';
 import { MOTION } from '../motion';
 import { usePlay } from './use-play';
 
-export type ScoreDigitProps = { value: number; size: 'phone' | 'remote' | 'tv' | 'numeral' };
+export type ScoreDigitProps = {
+  value: number;
+  size: 'phone' | 'remote' | 'tv' | 'numeral' | 'court';
+};
 
 const SIZE: Record<ScoreDigitProps['size'], string> = {
   phone: 'text-score',
   remote: 'text-[length:min(9rem,24vw)]',
   tv: 'text-[22vmin]',
+  /** Sized by the court half it sits in (a size container): as large as the half allows. */
+  court: 'text-[length:clamp(3rem,min(88cqi,40cqb),40rem)]',
   /** The match summary's score (§4.2 `numeral`). */
   numeral: 'text-numeral',
 };

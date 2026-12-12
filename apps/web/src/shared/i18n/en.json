@@ -52,7 +52,6 @@
     "point": "Point to {{name}}",
     "serving": "Serving",
     "score_one": "Score {{points}}, {{count}} game won",
-    "gamesWon": "Games {{count}}",
     "games": "Games",
     "chipWon": "won by the winner",
     "chipLost": "winner lost the game",

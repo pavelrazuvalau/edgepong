@@ -23,7 +23,7 @@ const court = (
 export const item: CatalogItem = {
   title: 'Court',
   description:
-    'The scorer court: serve, 10 : 10, two-digit scores, long names, remote digits, keyboard focus.',
+    'The scorer court: serve, 10 : 10, two-digit scores, long names, card marks, games chip, one-game match, keyboard focus.',
   keywords: ['Serve ball'],
   order: 1,
   stories: [
@@ -57,12 +57,12 @@ export const item: CatalogItem = {
       right: side('Ёжик', 4, 0),
       server: 'right',
     }),
-    court(
-      'remote',
-      'Court, remote layout digits',
-      { left: side('Anna', 23, 2), right: side('Boris', 21, 1), server: 'left', size: 'remote' },
-      true,
-    ),
+    court('one-game', 'Court in a one-game match: no games chip', {
+      left: side('Anna', 4),
+      right: side('Boris', 3),
+      server: 'left',
+      showGames: false,
+    }),
     {
       id: 'court/focus-table',
       title: 'Court, keyboard focus on the left half',
