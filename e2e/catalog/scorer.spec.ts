@@ -210,6 +210,17 @@ for (const name of ['phone', 'phone-land', 'tv'] as const) {
   });
 }
 
+/** Both names and both scores are found and stand on one level. */
+async function expectLevel(page: Page) {
+  const { names, scores } = await halfRows(page);
+  expect(names).toHaveLength(2);
+  expect(scores).toHaveLength(2);
+  const [nameL = NaN, nameR = NaN] = names;
+  const [scoreL = NaN, scoreR = NaN] = scores;
+  expect(Math.abs(nameL - nameR)).toBeLessThanOrEqual(1);
+  expect(Math.abs(scoreL - scoreR)).toBeLessThanOrEqual(1);
+}
+
 type Box = { left: number; right: number; top: number; bottom: number };
 
 /** Boxes of the games chip and of every card mark on the court, with the half each mark sits in. */
@@ -241,15 +252,34 @@ for (const name of ['phone-s', 'phone-land'] as const) {
       page,
     }) => {
       await openStory(page, 'scorer/referee-cards');
-      const { names, scores } = await halfRows(page);
-      expect(Math.abs((names[0] ?? 0) - (names[1] ?? 0))).toBeLessThanOrEqual(1);
-      expect(Math.abs((scores[0] ?? 0) - (scores[1] ?? 0))).toBeLessThanOrEqual(1);
+      await expectLevel(page);
       const { marks, chip } = await markBoxes(page);
       expect(marks).toHaveLength(3); // Anna: yellow, yellow-red; Boris: timeout
       expect(chip).toHaveLength(2);
       for (const { mark, half } of marks) {
         expect(mark.left).toBeGreaterThanOrEqual(half.left);
         expect(mark.right).toBeLessThanOrEqual(half.right);
+        for (const c of chip) expect(overlaps(mark, c)).toBe(false);
+      }
+    });
+  });
+}
+
+for (const name of ['phone-s', 'phone-land', 'tv'] as const) {
+  test.describe(`court with every mark on one side at ${name}`, () => {
+    test.use({ viewport: viewport(name) });
+
+    test('all five marks fit their half, clear the chip, and the halves stay level', async ({
+      page,
+    }) => {
+      await openStory(page, 'scorer/all-marks');
+      await expectLevel(page);
+      const { marks, chip } = await markBoxes(page);
+      expect(marks).toHaveLength(5);
+      for (const { mark, half } of marks) {
+        expect(mark.left).toBeGreaterThanOrEqual(half.left);
+        expect(mark.right).toBeLessThanOrEqual(half.right);
+        expect(mark.bottom).toBeLessThanOrEqual(half.bottom);
         for (const c of chip) expect(overlaps(mark, c)).toBe(false);
       }
     });

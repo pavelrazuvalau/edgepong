@@ -5,7 +5,7 @@ import { cn } from '../../lib/utils';
 import { MOTION } from '../motion';
 import { FOCUS_RING_INSET } from '../surface';
 import { CourtMark, type CourtMarkKind } from './court-mark';
-import { ScoreDigit, type ScoreDigitProps } from './score-digit';
+import { ScoreDigit } from './score-digit';
 import { ServeBall } from './serve-ball';
 import { EASE_IN_OUT, usePlay } from './use-play';
 
@@ -23,9 +23,7 @@ export type CourtProps = {
   /** Change it when the ends change: the halves slide past each other (the caller also swaps `left` and `right`). */
   swapKey: number;
   onPoint?: (side: 'left' | 'right') => void;
-  /** Digit size; by default sized by the court half. */
-  size?: ScoreDigitProps['size'];
-  /** The games chip on the net (left : right); off for a one-game match. */
+  /** The games chip on the net (left : right); on by default, the scorer turns it off for a one-game match. */
   showGames?: boolean;
 };
 
@@ -70,13 +68,12 @@ type HalfProps = {
   side: 'left' | 'right';
   data: CourtSide;
   describedBy: string;
-  size: NonNullable<CourtProps['size']>;
   nameClass: string;
   halfRef: (element: HTMLButtonElement | null) => void;
   onPoint: CourtProps['onPoint'];
 };
 
-function Half({ side, data, describedBy, size, nameClass, halfRef, onPoint }: HalfProps) {
+function Half({ side, data, describedBy, nameClass, halfRef, onPoint }: HalfProps) {
   const { t } = useTranslation();
   return (
     <button
@@ -100,7 +97,7 @@ function Half({ side, data, describedBy, size, nameClass, halfRef, onPoint }: Ha
       >
         {limitName(data.name)}
       </span>
-      <ScoreDigit value={data.points} size={size} />
+      <ScoreDigit value={data.points} size="court" />
       {/* the marks row is always there and one line high, so a card does not lift one half or reach the chip */}
       <span className="flex h-[1.15em] flex-nowrap items-end justify-center gap-[0.35em] text-[length:clamp(1rem,min(17cqi,7cqb),2.5rem)]">
         {data.marks?.map((kind, i) => (
@@ -145,15 +142,7 @@ function GamesChip({ left, right }: { left: number; right: number }) {
  * contents slide past each other; the serve ball follows `server`. Reduced motion: no movement.
  * The score and the serve are the buttons' description; the name is the accessible name ("Point to Anna").
  */
-export function Court({
-  left,
-  right,
-  server,
-  swapKey,
-  onPoint,
-  size = 'court',
-  showGames = true,
-}: CourtProps) {
+export function Court({ left, right, server, swapKey, onPoint, showGames = true }: CourtProps) {
   const { t } = useTranslation();
   const uid = useId();
   const play = usePlay();
@@ -189,7 +178,6 @@ export function Court({
         side="left"
         data={left}
         describedBy={scoreId('left')}
-        size={size}
         nameClass={nameClass}
         halfRef={(el) => {
           halves.current.left = el;
@@ -200,7 +188,6 @@ export function Court({
         side="right"
         data={right}
         describedBy={scoreId('right')}
-        size={size}
         nameClass={nameClass}
         halfRef={(el) => {
           halves.current.right = el;

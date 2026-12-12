@@ -14,7 +14,7 @@ export type ScorerScreenProps = {
  * The live scoring screen (spec §7.1, §7.2; LV-1, LV-2, LV-9) over `useScorerSession(matchId)`: big "+1" halves,
  * Undo / Referee / Edit, the referee sheet (a permanent column in the remote layout) and the edit form. Layout by
  * the viewport: phone portrait (controls under the table), phone landscape (`short`: controls in a side strip),
- * remote (`REMOTE_QUERY`, wide and tall: digits sized for a distance and the referee column).
+ * remote (`REMOTE_QUERY`, wide and tall: the referee column on the right).
  *
  * Contract with the parent: when the session holds the decisive event, `onFinished(summary)` is called once and
  * nothing is stored as finished. The screen does not unmount itself and must not be remounted: the parent shows

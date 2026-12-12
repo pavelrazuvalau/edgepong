@@ -106,7 +106,7 @@ describe('Court', () => {
     );
   });
 
-  it('sizes the score by its half unless told otherwise', () => {
+  it('sizes the score by its half', () => {
     render(<Court {...base} />);
     expect(screen.getAllByText('10')[0]?.className).toContain('min(88cqi,40cqb)');
   });
@@ -158,7 +158,7 @@ describe('Court', () => {
     ]);
     const row = marks[0]?.parentElement;
     expect(row?.className).toContain('flex-nowrap');
-    expect(row?.className).not.toContain('flex-wrap ');
+    expect(row?.classList.contains('flex-wrap')).toBe(false);
   });
 
   it('draws no serve ball without a server', () => {

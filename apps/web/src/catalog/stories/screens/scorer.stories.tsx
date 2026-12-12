@@ -92,6 +92,20 @@ export const item: CatalogItem = {
       current: [3, 2],
       then: [{ type: 'sides.swapped' }],
     }),
+    scorer(
+      'all-marks',
+      'Scorer with every mark on one side: yellow, two yellow-red, red, time-out',
+      {
+        current: [4, 6],
+        then: [
+          { type: 'card.issued', side: 'A', card: 'yellow' },
+          { type: 'card.issued', side: 'A', card: 'yellow-red' },
+          { type: 'card.issued', side: 'A', card: 'yellow-red' },
+          { type: 'timeout.taken', side: 'A' },
+          { type: 'card.issued', side: 'A', card: 'red' },
+        ],
+      },
+    ),
     scorer('red-card', 'Scorer suspended by a red card (End match defaults to Disqualified)', {
       games: [[11, 6]],
       current: [2, 4],

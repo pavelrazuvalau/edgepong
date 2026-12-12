@@ -18,9 +18,9 @@ function Card({ colour, className }: { colour: 'yellow' | 'red'; className?: str
 }
 
 /**
- * A card mark as scoreboards draw it: a yellow or a red card shape, a yellow and a red card overlapped for yellow-red, and
- * "T" in a box for a time-out. Sized by the surrounding font size (1em high). An image named with the badge text, so
- * assistive technology and the tooltip still say "Yellow card".
+ * A court mark as scoreboards draw it: a yellow or a red card shape, a yellow and a red card fanned (overlapped and
+ * offset) for yellow-red, and "T" in an outlined box for a time-out. Sized by the surrounding font size (about 1em high).
+ * An image named with the badge text, so assistive technology and the tooltip still say "Yellow card".
  */
 export function CourtMark({ kind }: { kind: CourtMarkKind }) {
   const { t } = useTranslation();
