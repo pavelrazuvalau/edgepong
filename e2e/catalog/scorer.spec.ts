@@ -168,13 +168,13 @@ for (const name of ['tablet', 'desktop'] as const) {
   });
 }
 
-/** The top edges of the matching parts of the two halves: names (`[title]`) and score digits. */
+/** The top edges of the matching parts of the two halves: names (`[title]` that are not card marks) and score digits. */
 async function halfRows(page: Page): Promise<{ names: number[]; scores: number[] }> {
   const tops = (selector: string) =>
     page
       .locator(`button[aria-label^="Point to"] ${selector}`)
       .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
-  return { names: await tops('[title]'), scores: await tops('.tabular-nums') };
+  return { names: await tops('[title]:not([role="img"])'), scores: await tops('.tabular-nums') };
 }
 
 /** Left and right edges of an element found by test id. */
@@ -206,6 +206,52 @@ for (const name of ['phone', 'phone-land', 'tv'] as const) {
       const net = await edges(page, 'net');
       expect(Math.abs(left.right - right.left)).toBeLessThanOrEqual(0.5);
       expect(Math.abs((net.left + net.right) / 2 - right.left)).toBeLessThanOrEqual(0.5);
+    });
+  });
+}
+
+type Box = { left: number; right: number; top: number; bottom: number };
+
+/** Boxes of the games chip and of every card mark on the court, with the half each mark sits in. */
+const markBoxes = (page: Page) =>
+  page.evaluate(() => {
+    const box = (el: Element): Box => {
+      const r = el.getBoundingClientRect();
+      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+    };
+    const halves = [...document.querySelectorAll('button[aria-label^="Point to"]')];
+    const marks = halves.flatMap((half) =>
+      [...half.querySelectorAll('[role="img"]')].map((mark) => ({
+        mark: box(mark),
+        half: box(half),
+      })),
+    );
+    const chip = [...document.querySelectorAll('[data-testid^="games-"]')].map(box);
+    return { marks, chip };
+  });
+
+const overlaps = (a: Box, b: Box) =>
+  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+for (const name of ['phone-s', 'phone-land'] as const) {
+  test.describe(`court with two marks on one side at ${name}`, () => {
+    test.use({ viewport: viewport(name) });
+
+    test('names and scores stay level; the marks fit their half and clear the games chip', async ({
+      page,
+    }) => {
+      await openStory(page, 'scorer/referee-cards');
+      const { names, scores } = await halfRows(page);
+      expect(Math.abs((names[0] ?? 0) - (names[1] ?? 0))).toBeLessThanOrEqual(1);
+      expect(Math.abs((scores[0] ?? 0) - (scores[1] ?? 0))).toBeLessThanOrEqual(1);
+      const { marks, chip } = await markBoxes(page);
+      expect(marks).toHaveLength(3); // Anna: yellow, yellow-red; Boris: timeout
+      expect(chip).toHaveLength(2);
+      for (const { mark, half } of marks) {
+        expect(mark.left).toBeGreaterThanOrEqual(half.left);
+        expect(mark.right).toBeLessThanOrEqual(half.right);
+        for (const c of chip) expect(overlaps(mark, c)).toBe(false);
+      }
     });
   });
 }

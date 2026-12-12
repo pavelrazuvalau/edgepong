@@ -147,9 +147,18 @@ describe('Court', () => {
     expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('renders marks as badges with text', () => {
-    render(<Court {...base} left={{ ...base.left, marks: ['yellow'] }} />);
-    expect(screen.getByText('Yellow card')).toBeInTheDocument();
+  it('draws marks as cards in one row that never wraps, named for assistive technology', () => {
+    render(<Court {...base} left={{ ...base.left, marks: ['yellow', 'yellow-red', 'timeout'] }} />);
+    const half = screen.getByRole('button', { name: 'Point to Anna' });
+    const marks = half.querySelectorAll('[role="img"]');
+    expect([...marks].map((m) => m.getAttribute('aria-label'))).toEqual([
+      'Yellow card',
+      'Yellow-red card',
+      'Timeout',
+    ]);
+    const row = marks[0]?.parentElement;
+    expect(row?.className).toContain('flex-nowrap');
+    expect(row?.className).not.toContain('flex-wrap ');
   });
 
   it('draws no serve ball without a server', () => {

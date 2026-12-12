@@ -26,8 +26,14 @@ from there, and the court must fill a large screen.
   net drawn over them, so the net itself is the divider and the line is exact. The chip is decorative for assistive
   technology (each half's description already says the games won) and lets taps through to the halves. It is not
   shown in a one-game match (`rules.gamesToWin === 1`).
-- **Alignment:** every half keeps the same rows (name, score, card marks — the marks row is always there), so a card
-  never lifts one half.
+- **Card marks — option A** (decided after the final review found text badges wrapping on a 320 px phone and running
+  under the games chip in landscape): on the court the marks are drawn as cards, as scoreboards do — yellow = a
+  yellow card shape, yellow-red = a yellow and a red card fanned, red = a red card shape, time-out = "T" in a white
+  box — in one row under the score that never wraps, sized by the half. Each mark is an image named with its text
+  ("Yellow card", "Yellow-red card", "Red card", "Timeout") for assistive technology and in a tooltip. Text badges stay
+  everywhere else (referee sheet, lists).
+- **Alignment:** every half keeps the same rows (name, score, card marks — the marks row is always there and one line
+  high), so a card never lifts one half and the marks never reach the games chip.
 
 ## 3. Approaches considered
 
@@ -35,6 +41,9 @@ Name: A — a fixed size that fits 16 characters (too small for ordinary names: 
 length with a 16-character limit (long names stay ~19 px); C — a fixed size that fits 10 characters (cuts long names
 hard, short names still small); **D (chosen)** — B's steps with a 12-character limit. Two-line names were rejected by
 the owner.
+
+Card marks: **A (chosen)** — card shapes under the score; B — in the outer top corner (far from the eye, shares
+the top edge with the serve ball); C — next to the name (takes width from the name's size step).
 
 Games won: **B (chosen)** — a chip on the net; A — pips toward the match (one dot per game needed); C — a boxed digit
 under the score (two numbers per half); D — marks on the end line (least readable); E — a large digit with a small

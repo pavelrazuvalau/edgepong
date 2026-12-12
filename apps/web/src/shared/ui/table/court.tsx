@@ -2,9 +2,9 @@ import { useId, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
 import { cn } from '../../lib/utils';
-import { Badge, type BadgeKind } from '../badge';
 import { MOTION } from '../motion';
 import { FOCUS_RING_INSET } from '../surface';
+import { CourtMark, type CourtMarkKind } from './court-mark';
 import { ScoreDigit, type ScoreDigitProps } from './score-digit';
 import { ServeBall } from './serve-ball';
 import { EASE_IN_OUT, usePlay } from './use-play';
@@ -13,7 +13,7 @@ export type CourtSide = {
   name: string;
   points: number;
   gamesWon: number;
-  marks?: readonly BadgeKind[];
+  marks?: readonly CourtMarkKind[];
 };
 
 export type CourtProps = {
@@ -101,10 +101,10 @@ function Half({ side, data, describedBy, size, nameClass, halfRef, onPoint }: Ha
         {limitName(data.name)}
       </span>
       <ScoreDigit value={data.points} size={size} />
-      {/* the marks row is always there, empty or not, so a card does not lift one half */}
-      <span className="flex min-h-7 flex-wrap justify-center gap-1">
+      {/* the marks row is always there and one line high, so a card does not lift one half or reach the chip */}
+      <span className="flex h-[1.15em] flex-nowrap items-end justify-center gap-[0.35em] text-[length:clamp(1rem,min(17cqi,7cqb),2.5rem)]">
         {data.marks?.map((kind, i) => (
-          <Badge key={`${kind}-${i}`} kind={kind} />
+          <CourtMark key={`${kind}-${i}`} kind={kind} />
         ))}
       </span>
     </button>
