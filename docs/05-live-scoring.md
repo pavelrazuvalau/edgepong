@@ -81,7 +81,7 @@ end and the opponent chooses Serve or Receive, and Start stays disabled until th
 and a tap on a half overrides it by hand, until Start; Start sends `match.started {firstServer, sides.left}` either
 way.
 
-**Scorer UI:** the main screen keeps the big `+1` halves, Undo, Referee and Edit (casual play). Referee actions sit
+**Scorer UI:** the main screen keeps the big `+1` halves, Undo, Referee and Edit (casual play). Each half shows the player's name on one line (at most 12 characters, the same size on both halves) and the points; the games won sit in one chip on the net (left number = left player), not shown in a one-game match. Referee actions sit
 in the Referee bottom sheet over the table: per-player time-out, next card and Red, Let, Server is…, Swap ends,
 Expedite, and Retired/walkover, so a casual match never needs them and an officiated match logs everything.
 **Swap ends** sends `sides.swapped` (Law 2.14.2: players who did not change ends, or changed wrongly), so the

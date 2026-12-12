@@ -11,7 +11,6 @@ export type CourtAreaProps = {
   state: LiveMatchState;
   names: Readonly<Record<Side, string>>;
   ends: Ends;
-  remote: boolean;
   onPoint: (side: Side) => void;
 };
 
@@ -38,7 +37,7 @@ function useGameEndText(state: LiveMatchState, names: CourtAreaProps['names'], l
  * The court with the game-end card over it. While the card shows, the court is `inert` (Enter on a half cannot
  * score behind it); "Next game" returns focus to the left half once the court is live again.
  */
-export function CourtArea({ state, names, ends, remote, onPoint }: CourtAreaProps) {
+export function CourtArea({ state, names, ends, onPoint }: CourtAreaProps) {
   const { t } = useTranslation();
   const gameEndText = useGameEndText(state, names, ends.left);
   const box = useRef<HTMLDivElement>(null);
@@ -66,7 +65,7 @@ export function CourtArea({ state, names, ends, remote, onPoint }: CourtAreaProp
           right={half(right)}
           server={state.server === left ? 'left' : 'right'}
           swapKey={ends.swapKey}
-          size={remote ? 'remote' : 'phone'}
+          showGames={state.rules.gamesToWin > 1}
           onPoint={(at) => onPoint(at === 'left' ? left : right)}
         />
       </div>

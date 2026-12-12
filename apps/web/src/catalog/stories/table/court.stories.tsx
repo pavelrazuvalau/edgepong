@@ -57,6 +57,12 @@ export const item: CatalogItem = {
       right: side('Ёжик', 4, 0),
       server: 'right',
     }),
+    court('one-game', 'Court in a one-game match: no games chip', {
+      left: side('Anna', 4),
+      right: side('Boris', 3),
+      server: 'left',
+      showGames: false,
+    }),
     court(
       'remote',
       'Court, remote layout digits',

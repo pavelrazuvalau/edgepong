@@ -63,6 +63,10 @@ export const item: CatalogItem = {
   stories: [
     scorer('fresh', 'Scorer, fresh match', {}),
     scorer('ten-all', 'Scorer at 10 : 10 in game 2', { games: [[11, 7]], current: [10, 10] }),
+    scorer('one-game', 'Scorer, a one-game match: no games chip on the net', {
+      rules: { ...BO3, gamesToWin: 1 },
+      current: [4, 3],
+    }),
     scorer('game-end', 'Scorer, game-end card after 23 : 21', {
       current: [22, 21],
       tap: TAP_A,
