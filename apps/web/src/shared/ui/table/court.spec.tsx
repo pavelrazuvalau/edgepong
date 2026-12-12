@@ -48,13 +48,40 @@ describe('Court', () => {
     expect(onPoint.mock.calls).toEqual([['left'], ['right']]);
   });
 
-  it('truncates a 45-character name on one line and keeps the full name in title', () => {
-    const name = 'Alexandrovich-Konstantinopolsky Ivan Petrovich'.slice(0, 45);
-    expect(name).toHaveLength(45);
-    render(<Court {...base} left={{ name, points: 0, gamesWon: 0 }} />);
-    const label = screen.getByTitle(name);
+  const STEP_S = 'min(24cqi,10cqb)';
+  const STEP_M = 'min(19cqi,9cqb)';
+  const STEP_L = 'min(14.5cqi,8cqb)';
+
+  it.each([
+    ['Alexandrovich-Konstantinopolsky Ivan Petrovic', 'Alexandrovi…'],
+    ['Константинопольский-Преображенский', 'Константино…'],
+    ['Abcdefghijkl', 'Abcdefghijkl'], // exactly 12: whole
+    ['Anna Marie Smith', 'Anna Marie…'], // the space before "…" is trimmed
+    ['Abcdefghije\u0308xyz', 'Abcdefghije\u0308…'], // a combined grapheme is not split
+  ])('shows %j as %j on one line, the full name in title and in the button name', (full, shown) => {
+    render(<Court {...base} left={{ name: full, points: 0, gamesWon: 0 }} />);
+    const label = screen.getByTitle(full);
+    expect(label.textContent).toBe(shown);
     expect(label.className).toContain('truncate');
-    expect(screen.getByRole('button', { name: `Point to ${name}` })).toBeInTheDocument();
+    expect(label.className).toContain('font-display');
+    expect(screen.getByRole('button', { name: `Point to ${full}` })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['Anna', 'Boris', STEP_S],
+    ['Anna', 'Alexandra', STEP_M], // 9
+    ['Anna', 'Konstantin', STEP_L], // 10
+    ['Anna', 'Alexandrovich-Konstantinopolsky', STEP_L], // shown as 12
+  ])('%s vs %s: both halves share the size step of the longer name', (a, b, step) => {
+    render(
+      <Court
+        {...base}
+        left={{ name: a, points: 0, gamesWon: 0 }}
+        right={{ name: b, points: 0, gamesWon: 0 }}
+      />,
+    );
+    expect(screen.getByTitle(a).className).toContain(step);
+    expect(screen.getByTitle(b).className).toContain(step);
   });
 
   it('shows two-digit scores in fixed slots (23 : 21)', () => {

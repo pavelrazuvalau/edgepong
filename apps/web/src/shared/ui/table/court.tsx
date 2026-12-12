@@ -27,16 +27,54 @@ export type CourtProps = {
   size?: ScoreDigitProps['size'];
 };
 
+/** The most characters (graphemes) of a name the court shows; a longer name ends with "…". */
+const NAME_LIMIT = 12;
+
+const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+
+const graphemesOf = (text: string): string[] =>
+  Array.from(graphemes.segment(text), (s) => s.segment);
+
+function limitName(name: string): string {
+  const parts = graphemesOf(name);
+  return parts.length <= NAME_LIMIT
+    ? name
+    : `${parts
+        .slice(0, NAME_LIMIT - 1)
+        .join('')
+        .trimEnd()}…`;
+}
+
+/**
+ * Name sizes in steps of the shown length: each step is as large as that many characters allow in the half
+ * (about 0.5 em per character of Fira Sans Condensed), so a short pair is large and a long one still fits one line.
+ */
+const NAME_STEPS = [
+  { upTo: 6, className: 'text-[length:clamp(0.875rem,min(24cqi,10cqb),6rem)]' },
+  { upTo: 9, className: 'text-[length:clamp(0.875rem,min(19cqi,9cqb),5rem)]' },
+  { upTo: NAME_LIMIT, className: 'text-[length:clamp(0.875rem,min(14.5cqi,8cqb),4rem)]' },
+] as const;
+
+/** The step both halves use: the one that fits the longer of the two shown names. */
+function nameStep(left: string, right: string): string {
+  const longest = Math.max(
+    graphemesOf(limitName(left)).length,
+    graphemesOf(limitName(right)).length,
+  );
+  return (NAME_STEPS.find((step) => longest <= step.upTo) ?? NAME_STEPS[2]).className;
+}
+
 type HalfProps = {
   side: 'left' | 'right';
   data: CourtSide;
   describedBy: string;
   size: NonNullable<CourtProps['size']>;
+  nameClass: string;
   halfRef: (element: HTMLButtonElement | null) => void;
   onPoint: CourtProps['onPoint'];
 };
 
-function Half({ side, data, describedBy, size, halfRef, onPoint }: HalfProps) {
+function Half({ side, data, describedBy, size, nameClass, halfRef, onPoint }: HalfProps) {
   const { t } = useTranslation();
   return (
     <button
@@ -46,22 +84,28 @@ function Half({ side, data, describedBy, size, halfRef, onPoint }: HalfProps) {
       aria-describedby={describedBy}
       onClick={() => onPoint?.(side)}
       className={cn(
-        'font-text text-line flex min-h-touch min-w-0 flex-1 basis-0 cursor-pointer flex-col items-center justify-center gap-2 px-2 py-6 active:bg-table-deep/40',
+        'font-text text-line flex min-h-touch min-w-0 flex-1 basis-0 cursor-pointer flex-col items-center justify-center gap-[clamp(0.25rem,2cqb,1.5rem)] px-2 py-6 [container-type:size] active:bg-table-deep/40',
         FOCUS_RING_INSET.table,
       )}
     >
-      <span title={data.name} className="text-lead block max-w-full truncate font-semibold">
-        {data.name}
+      {/* one line of at most NAME_LIMIT characters, in the size step both halves share */}
+      <span
+        title={data.name}
+        className={cn(
+          'font-display block max-w-full truncate leading-tight font-semibold',
+          nameClass,
+        )}
+      >
+        {limitName(data.name)}
       </span>
       <ScoreDigit value={data.points} size={size} />
       <span className="text-body">{t('table.gamesWon', { count: data.gamesWon })}</span>
-      {data.marks?.length ? (
-        <span className="flex flex-wrap justify-center gap-1">
-          {data.marks.map((kind, i) => (
-            <Badge key={`${kind}-${i}`} kind={kind} />
-          ))}
-        </span>
-      ) : null}
+      {/* the marks row is always there, empty or not, so a card does not lift one half */}
+      <span className="flex min-h-7 flex-wrap justify-center gap-1">
+        {data.marks?.map((kind, i) => (
+          <Badge key={`${kind}-${i}`} kind={kind} />
+        ))}
+      </span>
     </button>
   );
 }
@@ -89,6 +133,7 @@ export function Court({ left, right, server, swapKey, onPoint, size = 'phone' }:
     play(halves.current.right, { x: ['-100%', '0%'] }, transition);
   }, [swapKey, play]);
 
+  const nameClass = nameStep(left.name, right.name);
   const scoreId = (side: 'left' | 'right') => `${uid}-${side}`;
   const description = (side: 'left' | 'right', data: CourtSide) => {
     const score = t('table.score', { points: data.points, count: data.gamesWon });
@@ -108,6 +153,7 @@ export function Court({ left, right, server, swapKey, onPoint, size = 'phone' }:
         data={left}
         describedBy={scoreId('left')}
         size={size}
+        nameClass={nameClass}
         halfRef={(el) => {
           halves.current.left = el;
         }}
@@ -118,6 +164,7 @@ export function Court({ left, right, server, swapKey, onPoint, size = 'phone' }:
         data={right}
         describedBy={scoreId('right')}
         size={size}
+        nameClass={nameClass}
         halfRef={(el) => {
           halves.current.right = el;
         }}
